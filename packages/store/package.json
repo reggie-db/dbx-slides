@@ -31,6 +31,7 @@
     "./blob-fake": "./src/blob-fake.ts",
     "./blob-disk": "./src/blob-disk.ts",
     "./blob-postgres": "./src/blob-postgres.ts",
+    "./postgres-connection": "./src/postgres-connection.ts",
     "./blob-scope": "./src/blob-scope.ts",
     "./blob-vercel": "./src/blob-vercel.ts",
     "./copy": "./src/copy.ts",

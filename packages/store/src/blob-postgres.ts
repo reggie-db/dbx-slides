@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 
 import type { BlobCallOptions, BlobClient, BlobEntry, BlobPutOptions } from './blob-store.ts';
 import { BlobExistsError, BlobPreconditionError, BlobStaleReadError } from './blob-store.ts';
+import type { PostgresConnectionEndpoint } from './postgres-connection.ts';
+import { postgresConnectionOptions } from './postgres-connection.ts';
 import { isSafeKey } from './seed.ts';
 
 const TABLE = 'turboslide_blobs';
@@ -26,6 +28,8 @@ type SqlConstructor = new (
     connectionTimeout?: number;
     idleTimeout?: number;
     max?: number;
+    password?: () => Promise<string>;
+    database?: string;
   },
 ) => SqlClient;
 
@@ -46,6 +50,7 @@ type BodyRow = EntryRow & {
 
 export type PostgresBlobClient = BlobClient & {
   close: () => Promise<void>;
+  location: string;
 };
 
 function versionOf(bytes: Uint8Array): string {
@@ -66,6 +71,10 @@ function validatePostgresUrl(raw: string): URL {
     throw new TypeError('The PostgreSQL URL must name a host and database');
   }
   return url;
+}
+
+function connectionLocation(url: URL): string {
+  return `${url.protocol}//${url.host}${url.pathname}`;
 }
 
 function pathnameOf(pathname: string): string {
@@ -113,24 +122,37 @@ async function query<T>(pending: SqlQuery<T>, options: BlobCallOptions | undefin
  * Opens the PostgreSQL byte store used by BlobStore and creates its table when absent.
  * The URL is validated before Bun opens a connection so usage errors never echo credentials.
  */
-export async function postgresBlobClient(rawUrl: string): Promise<PostgresBlobClient> {
-  const url = validatePostgresUrl(rawUrl);
+export async function postgresBlobClient(
+  source: string | PostgresConnectionEndpoint,
+): Promise<PostgresBlobClient> {
+  const connection =
+    typeof source === 'string'
+      ? { url: validatePostgresUrl(source) }
+      : await postgresConnectionOptions(source);
   const { SQL } = (await import(BUN_SQL_MODULE)) as BunSqlModule;
-  const sql = new SQL(url, {
+  const sql = new SQL(connection.url, {
     max: 10,
     idleTimeout: 30_000,
     connectionTimeout: 10_000,
+    ...('password' in connection
+      ? { password: connection.password, database: connection.database }
+      : {}),
   });
-  await sql.connect();
-  await sql`
-    CREATE TABLE IF NOT EXISTS turboslide_blobs (
-      pathname TEXT PRIMARY KEY,
-      body BYTEA NOT NULL,
-      version TEXT NOT NULL,
-      content_type TEXT,
-      uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `;
+  try {
+    await sql.connect();
+    await sql`
+      CREATE TABLE IF NOT EXISTS turboslide_blobs (
+        pathname TEXT PRIMARY KEY,
+        body BYTEA NOT NULL,
+        version TEXT NOT NULL,
+        content_type TEXT,
+        uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+  } catch (error) {
+    await sql.close({ timeout: 0 });
+    throw error;
+  }
 
   const entries = async (prefix: string, options?: BlobCallOptions): Promise<BlobEntry[]> => {
     const rows = await query<EntryRow[]>(
@@ -150,6 +172,7 @@ export async function postgresBlobClient(rawUrl: string): Promise<PostgresBlobCl
   };
 
   return {
+    location: connectionLocation(connection.url),
     async head(pathname, options) {
       const safe = pathnameOf(pathname);
       const rows = await query<EntryRow[]>(

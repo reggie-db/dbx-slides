@@ -22,8 +22,8 @@ import { diffDecks } from '@turboslide/schema/diff';
 import { isCanvasSlide, slideBlocks, slideOrder, slideTitle } from '@turboslide/schema/deck';
 import type { Mutation } from '@turboslide/schema/mutations';
 import { slideFieldOf, slideFieldPath } from '@turboslide/schema/mutations';
-import type { BlockSetInput, SlideUpdateInput } from '../apps/cli/src/store-actions.ts';
-import { createEditHistory } from '../packages/agent/src/window/history.ts';
+import type { BlockSetInput, SlideUpdateInput } from '@turboslide/cli/store-actions';
+import { createEditHistory } from '@turboslide/agent/window/history';
 
 import {
   assetBase,
@@ -34,9 +34,9 @@ import {
   responseJson,
   VIEWER_PATHS,
   VIEWER_USER_HEADER,
-} from './viewer-shared.ts';
-import '../packages/viewer/src/Stage.css';
-import './viewer-editor.css';
+} from './shared.ts';
+import '@turboslide/viewer/Stage.css';
+import './editor.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('The editor root is missing');
@@ -220,7 +220,7 @@ function App() {
   }, [refresh, reportFailure]);
 
   const executeAction = useCallback(
-    async (id: ActionId, input: object, recordHistory: boolean) => {
+    async (id: ActionId, input: unknown, recordHistory: boolean) => {
       if (!input || typeof input !== 'object' || Array.isArray(input))
         throw new TypeError('An action input must be an object');
       const before = current.current;
@@ -419,7 +419,7 @@ function App() {
     if (index < 0) return;
     const next = pagePath('editor', deckId, index + 1, user);
     if (`${location.pathname}${location.search}` !== next) {
-      history.replaceState(null, '', next);
+      window.history.replaceState(null, '', next);
     }
   }, [index]);
 

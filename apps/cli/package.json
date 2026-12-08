@@ -13,6 +13,9 @@
   },
   "exports": {
     "./cli": "./src/cli.ts",
+    "./assets": "./src/assets.ts",
+    "./deck-files": "./src/deck-files.ts",
+    "./deps/theme": "./src/deps/theme.ts",
     "./store-actions": "./src/store-actions.ts",
     "./brand-actions": "./src/brand-actions.ts",
     "./record-actions": "./src/record-actions.ts",

@@ -21,6 +21,7 @@
     "./slide-change": "./src/slide-change.ts",
     "./slide-ahead": "./src/slide-ahead.ts",
     "./Stage": "./src/Stage.tsx",
+    "./Stage.css": "./src/Stage.css",
     "./LiveClone": "./src/LiveClone.tsx",
     "./GridView": "./src/GridView.tsx",
     "./BookView": "./src/BookView.tsx",
@@ -60,6 +61,7 @@
     "./present/PresenterConsole": "./src/present/PresenterConsole.tsx",
     "./present/ShaderLayer": "./src/present/ShaderLayer.tsx",
     "./standalone/source": "./standalone/source.ts",
+    "./standalone/chrome": "./standalone/chrome.ts",
     "./standalone/runtime.ts": "./standalone/runtime.ts",
     "./package.json": "./package.json"
   },

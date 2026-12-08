@@ -57,6 +57,11 @@
       "entry": ["src/main.ts", "src/**/*.test.ts"],
       "project": ["src/**/*.ts"]
     },
+    "apps/server": {
+      "bun": true,
+      "entry": ["bin/*.mjs", "src/main.ts", "src/editor.tsx", "test/**/*.test.ts", "smoke.ts"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "smoke.ts"]
+    },
     "packages/*": {
       "entry": [
         "scripts/**/*.{mjs,ts,mts}",

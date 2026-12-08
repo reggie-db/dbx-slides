@@ -74,7 +74,7 @@ try {
   mkdirSync(join(bundle, 'resources/fonts'), { recursive: true });
 
   await run(
-    ['pnpm', '--filter', '@turboslide/cli...', 'install', '--frozen-lockfile'],
+    ['pnpm', '--filter', '@turboslide/server...', 'install', '--frozen-lockfile'],
     source,
     ciEnvironment,
   );
@@ -88,6 +88,19 @@ try {
       '--legacy',
       '--prod',
       join(bundle, 'apps/cli'),
+    ],
+    source,
+    ciEnvironment,
+  );
+  await run(
+    [
+      'pnpm',
+      '--filter',
+      '@turboslide/server',
+      'deploy',
+      '--legacy',
+      '--prod',
+      join(bundle, 'apps/server'),
     ],
     source,
     ciEnvironment,
@@ -140,6 +153,16 @@ exec bun "$root/apps/cli/dist/main.mjs" "$@"
 `,
   );
   chmodSync(executable, 0o755);
+  const serverExecutable = join(bundle, 'bin/dbx-slides-server');
+  writeFileSync(
+    serverExecutable,
+    `#!/bin/sh
+set -eu
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+exec bun "$root/apps/server/src/main.ts" "$@"
+`,
+  );
+  chmodSync(serverExecutable, 0o755);
 
   const release = {
     formatVersion: 1,
@@ -153,6 +176,7 @@ exec bun "$root/apps/cli/dist/main.mjs" "$@"
     bun: Bun.version,
     entrypoints: {
       cli: 'bin/dbx-slides',
+      server: 'bin/dbx-slides-server',
       skills: 'skills',
     },
     contracts: {
@@ -171,6 +195,7 @@ exec bun "$root/apps/cli/dist/main.mjs" "$@"
   writeFileSync(join(bundle, 'release.json'), `${JSON.stringify(release, null, 2)}\n`);
 
   await run([executable, '--version'], root);
+  await run([serverExecutable, '--help'], root);
   const packagedVersion = JSON.parse(outputOf([executable, '--version', '--json'], root)) as {
     version?: unknown;
   };
@@ -184,6 +209,7 @@ exec bun "$root/apps/cli/dist/main.mjs" "$@"
   mkdirSync(smoke, { recursive: true });
   await run(['tar', '-C', smoke, '-xzf', archive]);
   await run([join(smoke, 'dbx-slides/bin/dbx-slides'), '--version'], root);
+  await run([join(smoke, 'dbx-slides/bin/dbx-slides-server'), '--help'], root);
 
   console.log(JSON.stringify({ archive, checksum, digest, release }, null, 2));
 } finally {

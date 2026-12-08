@@ -6,10 +6,12 @@ packages:
   - packages/native/npm/*
   - tooling/*
 
-# The default catalog pins every shared dependency to one exact version (SPEC 3.2).
+# The default catalog pins shared dependencies to exact versions (SPEC 3.2), except the
+# explicitly compatible Fireargs range used alongside dbx-tools.
 # Packages reference these with "catalog:". Never pin "latest"; a version bump goes
 # through a PR that runs the full acceptance suite.
 catalog:
+  bun-types: 1.4.4
   # The Cloudflare move (docs/CLOUDFLARE.md 3.6.2; the integrator's seam commit, 2026-10-01): the
   # realtime Worker's tooling, each the registry's latest on 2026-10-01; the vitest plugin requires
   # vitest 4.1 or later and pins its own wrangler, so the two move together
@@ -57,8 +59,11 @@ catalog:
   # OKLCH and solved to their WCAG 2.2 floors at build time and in tests (scripts/build-colors.ts);
   # a devDependency, 0 B on any page
   colorjs.io: 0.7.1
+  commander: 14.0.3
   dompurify: 3.4.16
   eslint: 10.10.0
+  # Match dbx-tools' accepted range so a shared install can deduplicate Fireargs.
+  fireargs: ^0.6.2
   # Polish two (docs/POLISH-2.md 5.1, decision C22): /docs in apps/studio, headless. fumadocs-core
   # gives the loader, the page tree, the table of contents and the markdown twins; fumadocs-mdx
   # compiles the MDX at build through its Vite plugin. No fumadocs-ui, Tailwind or Pagefind.

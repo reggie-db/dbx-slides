@@ -60,6 +60,9 @@
       "path": "apps/cli"
     },
     {
+      "path": "apps/server"
+    },
+    {
       "path": "apps/render-worker"
     },
     {
