@@ -82,22 +82,21 @@ const converted = {
 };
 
 /**
- * Zod to JSON Schema for the tool list, with the `$schema` marker dropped so the schema is plain.
- * The target is draft-07, the target the SDK's own McpServer uses for zod v4 and the dialect its
- * default Ajv validator speaks: a draft 2020-12 tuple (`prefixItems` plus `items: false`) fails
- * client-side output validation there because Ajv reads `items: false` alone (measured on the
- * render records' boxes). The committed mcp-tools.json keeps draft 2020-12 for readers.
+ * Zod to JSON Schema for the tool list. The draft-07 marker stays on the wire because an MCP
+ * client may otherwise assume 2020-12 and reject draft-07 tuple `items` arrays before execution.
+ * Repeated input schemas use references to keep the recursive presentation contracts small
+ * without dropping fields or weakening validation.
  */
 export function toJsonSchema(schema: z.ZodType, io: 'input' | 'output'): JsonSchema {
   const cache = converted[io];
   let json = cache.get(schema);
   if (json === undefined) {
-    const { $schema: _dropped, ...rest } = z.toJSONSchema(schema, {
+    json = z.toJSONSchema(schema, {
       target: 'draft-7',
       io,
       unrepresentable: 'any',
+      ...(io === 'input' ? { reused: 'ref' as const } : {}),
     });
-    json = rest;
     cache.set(schema, json);
   }
   return json;
@@ -128,8 +127,9 @@ export function outputShape(outputSchema: JsonSchema): ToolEntry['shape'] {
  */
 function wrappedOutputSchema(outputSchema: JsonSchema, shape: ToolEntry['shape']): JsonSchema {
   if (shape === 'object') return outputSchema;
-  const { definitions, $defs, ...inner } = outputSchema;
+  const { definitions, $defs, $schema, ...inner } = outputSchema;
   const defs = {
+    ...($schema === undefined ? {} : { $schema }),
     ...(definitions === undefined ? {} : { definitions }),
     ...($defs === undefined ? {} : { $defs }),
   };

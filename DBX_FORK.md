@@ -50,10 +50,16 @@ Each archive contains:
 - `bin/dbx-slides`, the stable executable entry for lazy installers.
 - The production CLI deployment under `apps/cli`.
 - The native theme and font resources used by bundled rendering and export.
-- `release.json`, which records the fork revision, upstream repository, version, platform, and
-  architecture.
+- The public Agent Skills under `skills/`.
+- The generated agent manifest, MCP tool catalog, OpenAPI document and agent guides under
+  `contracts/`.
+- `release.json`, the versioned installer manifest. It records the fork revision, upstream
+  repository, platform, architecture, entrypoints, contract paths and MCP schema behavior.
 
 The archive is suitable for a multi-file installer such as `@dbx-tools/core` `bin.ensure()`. Point
-the installer at `bin/dbx-slides` after extraction and verify it with the adjacent checksum asset.
-The launcher requires Bun because Turboslide's distribution keeps workspace TypeScript modules as
-runtime dependencies.
+the installer at `bin/dbx-slides` after extraction, read `release.json` instead of hard-coding the
+other paths, and verify the archive with the adjacent checksum asset. The launcher requires Bun
+because Turboslide's distribution keeps workspace TypeScript modules as runtime dependencies. MCP
+runtime tool schemas retain their draft-07 marker, and repeated input definitions use lossless
+`$ref` deduplication so a client can hydrate selected tools without normalizing or weakening the
+schema.
