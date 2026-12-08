@@ -72,8 +72,18 @@ bun run release:bundle -- --tag v2026.12.8-dbx.1 --out release-out
 ```
 
 Pushing an annotated `v*` semantic-version tag starts the release workflow. The tag must point to
-a commit already on `main`, and that commit's `check` workflow must have passed. The release job
-builds Linux and macOS archives without repeating the test suite.
+a commit already on `main`. The workflow validates that source once, then builds Linux and macOS
+archives. Ordinary pushes and pull requests do not run Actions. The upstream sync workflow checks
+weekly and runs compatibility tests only when it detects upstream changes. Release validation runs
+once per release workflow, with cached dependencies and TypeScript build state. Pull requests are
+optional for repository administrators; non-admin contributors still use pull requests.
+
+To validate an existing tag without creating or changing a release:
+
+```sh
+gh workflow run release.yml --repo reggie-db/dbx-slides \
+  -f tag=v2026.12.8-dbx.6 -F validate_only=true
+```
 
 ## Run the presentation server
 
