@@ -171,6 +171,12 @@ exec bun "$root/apps/cli/dist/main.mjs" "$@"
   writeFileSync(join(bundle, 'release.json'), `${JSON.stringify(release, null, 2)}\n`);
 
   await run([executable, '--version'], root);
+  const packagedVersion = JSON.parse(outputOf([executable, '--version', '--json'], root)) as {
+    version?: unknown;
+  };
+  if (packagedVersion.version === '0.0.0' || typeof packagedVersion.version !== 'string') {
+    throw new Error('the packaged CLI did not resolve its release version');
+  }
   await run(['tar', '-C', stagedRoot, '-czf', archive, 'dbx-slides']);
   const digest = await sha256(archive);
   writeFileSync(checksum, `${digest}  ${archiveName}\n`);
