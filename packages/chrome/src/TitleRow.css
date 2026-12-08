@@ -42,6 +42,25 @@
   flex: 0 0 auto;
 }
 
+.ts-title-row.is-embedded {
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.ts-title-row.is-embedded .ts-title-l {
+  gap: 4px;
+}
+
+.ts-title-row.is-embedded .ts-title-name,
+.ts-title-row.is-embedded .ts-title-field {
+  max-width: 260px;
+}
+
+.ts-title-row.is-embedded .ts-title-clock,
+.ts-title-row.is-embedded .ts-title-save {
+  flex: 0 0 auto;
+}
+
 .ts-title-home {
   display: inline-flex;
   align-items: center;
@@ -307,6 +326,11 @@
   .ts-title-name,
   .ts-title-field {
     max-width: 160px;
+  }
+
+  .ts-title-row.is-embedded .ts-title-name,
+  .ts-title-row.is-embedded .ts-title-field {
+    max-width: 128px;
   }
 }
 

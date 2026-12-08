@@ -700,6 +700,10 @@
   wrap.addEventListener('click', (e) => {
     if (mode !== 'slide') return;
     if ((e.target as Element).closest('a, button, input')) return;
+    if (viewer.classList.contains('is-present')) {
+      show(i + 1);
+      return;
+    }
     const r = sheet.getBoundingClientRect();
     show(i + (e.clientX > r.left + r.width / 2 ? 1 : -1));
   });
@@ -810,7 +814,8 @@
   applyTheme();
   fit();
   show(fromHash(), { hash: false });
-  if (load('gt-deck-mode') === 'book') setMode('book');
+  if (new URLSearchParams(location.search).get('present') === '1') present(true);
+  else if (load('gt-deck-mode') === 'book') setMode('book');
   window.addEventListener('load', () => {
     fit();
     scaleThumbs();

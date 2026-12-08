@@ -1,0 +1,42 @@
+{
+  "n": 40,
+  "revision": 59,
+  "author": {
+    "kind": "human",
+    "name": "johnny",
+    "principalId": "local:johnny"
+  },
+  "note": "",
+  "createdAt": "2026-12-08T16:17:47.662Z",
+  "mutations": [
+    {
+      "op": "block.set",
+      "slideId": "opener-brand",
+      "blockId": "shape",
+      "path": "/pos",
+      "value": {
+        "x": 122,
+        "y": 210,
+        "w": 240,
+        "h": 160,
+        "z": 5
+      }
+    }
+  ],
+  "baseRevision": 58,
+  "inverse": [
+    {
+      "op": "block.set",
+      "slideId": "opener-brand",
+      "blockId": "shape",
+      "path": "/pos",
+      "value": {
+        "x": 387,
+        "y": 370,
+        "w": 240,
+        "h": 160,
+        "z": 5
+      }
+    }
+  ]
+}

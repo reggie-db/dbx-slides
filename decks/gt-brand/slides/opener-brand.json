@@ -1,33 +1,155 @@
 {
   "schemaVersion": 1,
   "id": "opener-brand",
-  "kind": "opener",
-  "sectionId": "brand",
-  "picture": {
-    "asset": "opener-brand",
-    "fit": "cover"
+  "template": "opener",
+  "grammar": {
+    "kind": "opener",
+    "slots": {
+      "plate": [
+        "h",
+        "p1",
+        "credit"
+      ]
+    },
+    "boxes": {
+      "picture": {
+        "x": 0,
+        "y": 0,
+        "w": 1600,
+        "h": 900,
+        "z": 0
+      },
+      "plate": {
+        "x": 137,
+        "y": 538.9375,
+        "w": 740,
+        "h": 232.0625,
+        "z": 1,
+        "group": "plate"
+      },
+      "h": {
+        "x": 163,
+        "y": 560.9375,
+        "w": 688,
+        "h": 76.3125,
+        "z": 2,
+        "group": "plate"
+      },
+      "p1": {
+        "x": 163,
+        "y": 651.25,
+        "w": 688,
+        "h": 66,
+        "z": 3,
+        "group": "plate"
+      },
+      "credit": {
+        "x": 163,
+        "y": 729.25,
+        "w": 688,
+        "h": 21.75,
+        "z": 4,
+        "group": "plate"
+      }
+    },
+    "fields": {
+      "picture": {
+        "asset": "opener-brand",
+        "fit": "cover"
+      },
+      "plate": {
+        "side": "lower-left",
+        "maxWidth": 740
+      },
+      "sectionId": "brand",
+      "autofit": [
+        "h",
+        "p1"
+      ]
+    }
   },
-  "plate": {
-    "side": "lower-left",
-    "maxWidth": 740,
-    "blocks": [
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "plate",
+        "pos": {
+          "x": 137,
+          "y": 538.9375,
+          "w": 740,
+          "h": 232.0625,
+          "z": 1,
+          "group": "plate"
+        },
+        "type": "box",
+        "fill": "paper",
+        "strokeWidth": 0,
+        "padding": {
+          "top": 22,
+          "right": 26,
+          "bottom": 20,
+          "left": 26
+        }
+      },
       {
         "id": "h",
+        "pos": {
+          "x": 163,
+          "y": 560.9375,
+          "w": 688,
+          "h": 76.3125,
+          "z": 2,
+          "group": "plate"
+        },
         "type": "heading",
         "level": "big",
-        "text": "Brand"
+        "text": "Brand",
+        "autofit": "shrink"
       },
       {
         "id": "p1",
+        "pos": {
+          "x": 163,
+          "y": 651.25,
+          "w": 688,
+          "h": 66,
+          "z": 3,
+          "group": "plate"
+        },
         "type": "paragraph",
         "text": "This section covers the company, its values, its voice, the name, and the mark.",
         "measure": 56,
-        "marginTop": 14
+        "marginTop": 14,
+        "autofit": "shrink"
       },
       {
         "id": "credit",
+        "pos": {
+          "x": 163,
+          "y": 729.25,
+          "w": 688,
+          "h": 21.75,
+          "z": 4,
+          "group": "plate"
+        },
         "type": "credit",
         "text": "Material: Event Horizon, a Prototemplate direction"
+      },
+      {
+        "id": "shape",
+        "pos": {
+          "x": 1059,
+          "y": 306,
+          "w": 240,
+          "h": 160,
+          "z": 5
+        },
+        "type": "shape",
+        "shape": "rectangle",
+        "fill": "red"
       }
     ]
   }

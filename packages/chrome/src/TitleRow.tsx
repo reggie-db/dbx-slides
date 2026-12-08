@@ -1,4 +1,4 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useEditorShell } from './editor-shell-context';
@@ -675,6 +675,8 @@ export type TitleRowProps = {
   /** compact mode: the Show the menus chevron at the far right */
   compact: boolean;
   onShowMenus: () => void;
+  /** embedded composition: the menu bar shares this row after the presentation title */
+  menu?: ReactNode;
 };
 
 /**
@@ -717,9 +719,11 @@ export function TitleHomeLink({
   );
 }
 
-export function TitleRow({ compact, onShowMenus }: TitleRowProps) {
+export function TitleRow({ compact, onShowMenus, menu }: TitleRowProps) {
   const shell = useEditorShell();
   const home = itemById('title.appIcon');
+  const account = itemById('title.account');
+  const presence = itemById('title.presence');
   const comments = itemById('title.comments');
   const share = itemById('title.share');
   const homePath = home.effect?.kind === 'route' ? home.effect.path : '/decks';
@@ -732,16 +736,22 @@ export function TitleRow({ compact, onShowMenus }: TitleRowProps) {
      finding 13): tipOf reads the parenthesised chord off the title */
   const assistKey = tooltipKey(assist.key, shell.platform);
   return (
-    <header className="ts-title-row" data-control="title.row">
+    <header
+      className={cn('ts-title-row', menu !== undefined && 'is-embedded')}
+      data-control="title.row"
+    >
       <div className="ts-title-l">
-        <TitleHomeLink
-          to={homePath}
-          link={shell.input.linkComponent}
-          label={home.label}
-          doc={home.doc}
-          menuItem={home.id}
-        />
+        {isPresent(home, shell.menuContext) ? (
+          <TitleHomeLink
+            to={homePath}
+            link={shell.input.linkComponent}
+            label={home.label}
+            doc={home.doc}
+            menuItem={home.id}
+          />
+        ) : null}
         <TitleField />
+        {menu}
         {/* the clock right after the name, the save words after it, so no reserved cell stands
             between the name and the clock (Kevin, 2026-09-25: the clock sat 200 px from the words) */}
         <LastEdit />
@@ -752,11 +762,13 @@ export function TitleRow({ compact, onShowMenus }: TitleRowProps) {
             item 103): a plate that floats under the row's right end (TitleRow.css, NEXT.md 4.1.3
             item 13), never over the sheet and never inside the row, so the deck name keeps its
             width while it shows; a dialog a person opened covers it while open */}
-        {shell.input.account?.namePrompt?.open === true && shell.dialog === null ? (
+        {isPresent(account, shell.menuContext) &&
+        shell.input.account?.namePrompt?.open === true &&
+        shell.dialog === null ? (
           <NamePromptPlate />
         ) : null}
         {/* SPEC-3 0.43: five fixed slots from the first paint, left to right */}
-        <PresenceSlot />
+        {isPresent(presence, shell.menuContext) ? <PresenceSlot /> : null}
         {/* the Assist button (docs/archive/rounds/PRODUCT.md 6.1): the word alone, a toggle of the Assist panel
             like the comments glyph; absent for a reader. No sparkle (NEXT.md 4.1.3 item 16;
             P:deck/slides/39-avoid.html 12: robot and sparkle iconography is not used for AI) */}
@@ -828,30 +840,32 @@ export function TitleRow({ compact, onShowMenus }: TitleRowProps) {
           {isPresent(itemById('title.inbox'), shell.menuContext) ? <InboxPlate /> : null}
         </span>
         <Slideshow />
-        <span
-          className={cn('ts-title-share-slot', pending > 0 && 'has-dot')}
-          data-control="share.slot"
-        >
-          <button
-            type="button"
-            className="pt-ib ts-title-share"
-            data-control="share.open"
-            data-menu-item={share.id}
-            data-pending={pending > 0 ? pending : undefined}
-            onClick={() => shell.runItem(share)}
-            {...tipProps({
-              name: TITLE_ROW.share,
-              doc:
-                pending > 0
-                  ? `${pending === 1 ? 'One person asked' : `${pending} people asked`} for access; ${share.doc ?? ''}`
-                  : share.doc,
-            })}
+        {isPresent(share, shell.menuContext) ? (
+          <span
+            className={cn('ts-title-share-slot', pending > 0 && 'has-dot')}
+            data-control="share.slot"
           >
-            <Icon name="lock-closed" />
-            <span className="pt-lb">{TITLE_ROW.share}</span>
-          </button>
-          <i className="ts-title-dot" aria-hidden="true" />
-        </span>
+            <button
+              type="button"
+              className="pt-ib ts-title-share"
+              data-control="share.open"
+              data-menu-item={share.id}
+              data-pending={pending > 0 ? pending : undefined}
+              onClick={() => shell.runItem(share)}
+              {...tipProps({
+                name: TITLE_ROW.share,
+                doc:
+                  pending > 0
+                    ? `${pending === 1 ? 'One person asked' : `${pending} people asked`} for access; ${share.doc ?? ''}`
+                    : share.doc,
+              })}
+            >
+              <Icon name="lock-closed" />
+              <span className="pt-lb">{TITLE_ROW.share}</span>
+            </button>
+            <i className="ts-title-dot" aria-hidden="true" />
+          </span>
+        ) : null}
         <TitleSignIn />
         <TitleMore />
         {compact ? (

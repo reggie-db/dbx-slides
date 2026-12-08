@@ -12,5 +12,7 @@ describe('standaloneRuntimeSource', () => {
     expect(js).toContain('gt-deck-slide');
     expect(js).toContain("load('gt-theme')");
     expect(js).toContain("'gt-deck-theme'");
+    expect(js).toContain("get('present') === '1'");
+    expect(js).toContain("viewer.classList.contains('is-present')");
   });
 });

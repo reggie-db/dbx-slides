@@ -760,7 +760,7 @@ export type SourceDeckSlides = {
 };
 
 /** The supported editor chrome compositions exposed by ViewerShell. */
-export type EditorChrome = 'full' | 'formatting';
+export type EditorChrome = 'full' | 'embedded' | 'formatting';
 
 export type EditorShellInput = {
   deckId: string;

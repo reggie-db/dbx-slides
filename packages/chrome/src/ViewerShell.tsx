@@ -163,10 +163,11 @@ export type ViewerShellProps = {
    */
   editor?: EditorShellInput;
   /**
-   * The editor chrome composition. `full` is the complete Turboslide editor. `formatting` keeps
-   * the native stage and contextual formatting controls while omitting the title row, menu bar,
-   * general toolbar controls, filmstrip, notes and inactive side-panel shell for an embedded
-   * editor. Defaults to `full` and has no effect without `editor`.
+   * The editor chrome composition. `full` is the complete Turboslide editor. `embedded` keeps the
+   * complete editing surface in one unbranded application row. `formatting` keeps the native
+   * stage and contextual formatting controls while omitting the title row, menu bar, general
+   * toolbar controls, filmstrip, notes and inactive side-panel shell. Defaults to `full` and has
+   * no effect without `editor`.
    */
   editorChrome?: EditorChrome;
   /** the stage content */
@@ -716,7 +717,7 @@ export function ViewerShell({
             className={cn(
               'pt-viewer is-editor',
               present && 'is-present',
-              editorChrome === 'full' && compact && 'is-compact',
+              editorChrome !== 'formatting' && compact && 'is-compact',
               overlayOpen && 'sb-open',
             )}
             data-shell={id}

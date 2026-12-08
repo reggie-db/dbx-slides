@@ -1,0 +1,249 @@
+{
+  "n": 31,
+  "revision": 50,
+  "author": {
+    "kind": "human",
+    "name": "human:local-editor"
+  },
+  "note": "",
+  "createdAt": "2026-12-08T15:52:05.143Z",
+  "mutations": [
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "text"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "text-2"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape-2"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape-3"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "text-3"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "text-4"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape-4"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape-5"
+    },
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape-6"
+    }
+  ],
+  "baseRevision": 49,
+  "inverse": [
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "shape-6",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 15
+        },
+        "type": "shape",
+        "shape": "rectangle"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "shape-5",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 14
+        },
+        "type": "shape",
+        "shape": "rounded"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "shape-4",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 13
+        },
+        "type": "shape",
+        "shape": "rectangle"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "text-4",
+        "pos": {
+          "x": 560,
+          "y": 418,
+          "w": 480,
+          "h": 64,
+          "z": 12
+        },
+        "type": "text",
+        "text": "",
+        "autofit": "grow"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "text-3",
+        "pos": {
+          "x": 560,
+          "y": 418,
+          "w": 480,
+          "h": 64,
+          "z": 11
+        },
+        "type": "text",
+        "text": "",
+        "autofit": "grow"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "shape-3",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 9
+        },
+        "type": "shape",
+        "shape": "snip2DiagRect"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "shape-2",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 8
+        },
+        "type": "shape",
+        "shape": "ellipse"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "shape",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 7
+        },
+        "type": "shape",
+        "shape": "rounded"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "text-2",
+        "pos": {
+          "x": 560,
+          "y": 418,
+          "w": 480,
+          "h": 64,
+          "z": 6
+        },
+        "type": "text",
+        "text": "",
+        "autofit": "grow"
+      }
+    },
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "credit",
+      "block": {
+        "id": "text",
+        "pos": {
+          "x": 560,
+          "y": 418,
+          "w": 480,
+          "h": 64,
+          "z": 5
+        },
+        "type": "text",
+        "text": "",
+        "autofit": "grow"
+      }
+    }
+  ]
+}

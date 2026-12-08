@@ -226,7 +226,14 @@ export function advancedToolsOn(ctx: Pick<MenuContext, 'settings'>): boolean {
 }
 
 /** What `isPresent` reads: a menu row, a menu, a toolbar control or a right-click entry. */
-export type Presentable = { when?: MenuPredicate; status?: MenuStatus; advanced?: true };
+export type Presentable = {
+  id?: string;
+  /** the menu item a toolbar control runs */
+  item?: string;
+  when?: MenuPredicate;
+  status?: MenuStatus;
+  advanced?: true;
+};
 
 /**
  * True when a row is drawn at all in a context (SPEC-3 13.4): its `when` holds, or it has none.
@@ -236,6 +243,9 @@ export type Presentable = { when?: MenuPredicate; status?: MenuStatus; advanced?
  * clause. Every surface that draws or runs a row reads presence through this function.
  */
 export function isPresent(item: Presentable, ctx: MenuContext): boolean {
+  const compositionId = item.id ?? item.item;
+  if (compositionId !== undefined && ctx.hiddenItems?.includes(compositionId) === true)
+    return false;
   if (!advancedToolsOn(ctx) && (item.advanced === true || item.status === 'later')) return false;
   return item.when === undefined || evaluate(item.when, ctx);
 }

@@ -75,36 +75,117 @@ Pushing an annotated `v*` semantic-version tag starts the release workflow. The 
 a commit already on `main`, and that commit's `check` workflow must have passed. The release job
 builds Linux and macOS archives without repeating the test suite.
 
-## Run it on your computer
+## Run the viewer
 
-You need Node 24 and pnpm 11.15.1. Corepack, which ships with Node 24, installs that pnpm from `package.json`.
+Install with Bun, then view the included deck:
 
 ```sh
-git clone --depth 1 https://github.com/reggie-db/dbx-slides.git
-cd dbx-slides
-corepack enable
-pnpm install
-pnpm exec playwright-core install --with-deps chromium
-pnpm dev
+bun install
+bun run viewer
 ```
 
-The studio runs at http://localhost:4321 and needs no environment variables. Each presentation is a folder under `decks/`, and the studio writes every edit there. The studio keeps its own state, such as its session secret, in `.turboslide/`, which git ignores. Chromium draws the thumbnails, the renders and the downloads.
+Open `http://127.0.0.1:4321`. To view another presentation or choose a port:
+
+```sh
+bun run viewer --deck ./decks/my-deck --port 4321
+```
+
+To keep the viewer's presentations in PostgreSQL, put the connection string in an environment
+variable and pass it to the viewer. PostgreSQL becomes the source of truth;
+`.turboslide/viewer-postgres/` is only a local mirror used by the renderer.
+
+```sh
+export TURBOSLIDE_POSTGRES_URL='<local PostgreSQL connection string>'
+bun run viewer --postgres-url "$TURBOSLIDE_POSTGRES_URL"
+```
+
+The adapter creates the `turboslide_blobs` table when it connects. The `user` query parameter
+selects a storage namespace. The first request for a user seeds that namespace with the selected
+deck and its sibling decks. The same deck id can therefore exist independently for two users:
+
+```text
+http://127.0.0.1:4321/?user=reggie.pierce
+http://127.0.0.1:4321/editor?user=another.user
+```
+
+Stored paths are prefixed with the request identity, for example
+`users/local%3Areggie.pierce/decks/gt-brand/deck.json`. The editor sends the same identity as
+`x-turboslide-user` on document and action requests to simulate an upstream request header. Asset
+URLs carry the same development identity in their path, so two open users do not share identity
+through a process-wide browser cookie.
+
+The query parameter and header are development identity inputs, not authentication. Keep this task
+on loopback. If a trusted local proxy supplies `x-turboslide-user`, it must remove any
+client-supplied value and replace it with the authenticated principal. The storage adapter encodes
+that principal as one path segment before every Blob operation, so one namespace cannot overlap
+another.
+
+For a disposable Docker service:
+
+```sh
+read -rsp 'PostgreSQL password: ' POSTGRES_PASSWORD
+echo
+export POSTGRES_PASSWORD
+
+docker run --name turboslide-postgres \
+  -e POSTGRES_USER=turboslide \
+  -e POSTGRES_PASSWORD \
+  -e POSTGRES_DB=turboslide \
+  -p 127.0.0.1:5433:5432 \
+  -d postgres:18
+
+export TURBOSLIDE_POSTGRES_URL='<connection string using the password entered above>'
+bun run viewer --postgres-url "$TURBOSLIDE_POSTGRES_URL"
+```
+
+For an existing Compose service, the viewer runs on the host and therefore uses the service's
+published host port. `docker compose port <service> 5432` prints it. If the service does not
+publish a port, add `127.0.0.1:5433:5432` under `ports`. A viewer running in another container on
+the same Compose network uses the service name instead of `127.0.0.1` and the container's port
+`5432`.
+
+The task uses Bun, not Vite. `/` serves the standalone viewer directly, with the slide list, grid
+and book views, theme switching and presentation mode. `/editor` serves the native canvas editor
+directly. Its title, File menu, presentation picker, rename control, toolbar and filmstrip remain
+inside the editor. Turboslide identity and sharing controls are omitted.
+
+Both pages can be used as an iframe `src`. They do not exchange presentation selection, identity,
+or navigation messages with the parent page. The consuming application owns the iframe URL:
+
+```html
+<iframe
+  src="http://127.0.0.1:4321/?user=reggie.pierce&deck=gt-brand"
+  allow="fullscreen; clipboard-read; clipboard-write"
+></iframe>
+```
+
+Edits write through the same validated action dispatcher and store as the CLI. `--deck` chooses
+the seed presentation for a new PostgreSQL user namespace. The server binds to loopback only;
+Ctrl+C stops it. This loopback-only identity is not hosted authentication.
+
+The viewer task supports ZIP bundle upload and download. It does not expose the Studio's sharing,
+PPTX export worker or MCP surface. It does not require Chromium or a separate build step. The
+inherited `dev` task targets the upstream Studio app, which is not included in this checkout.
 
 ## Embed the editor
 
-`ViewerShell` supports a formatting-only editor composition for applications that supply the
-native editor state and stage but do not want Turboslide application chrome:
+`ViewerShell` defaults to the complete editor chrome for applications that supply the native
+editor state and stage:
 
 ```tsx
-<ViewerShell {...shell} editor={editor} editorChrome="formatting">
+<ViewerShell {...shell} editor={editor} editorChrome="full">
   <Editor {...stage} />
 </ViewerShell>
 ```
 
-The formatting composition keeps native slide editing, contextual formatting controls, their
-pickers, Format options, and snackbar feedback. It omits the title and brand row, menu bar,
-general toolbar controls, filmstrip, notes, source drawer, and non-formatting tail controls from
-the DOM. The default is `editorChrome="full"`. The composition does not replace the host's action
+Use `editorChrome="embedded"` for the full editing surface with one unbranded application row. It
+removes product identity, Assist, comments, account and sharing controls while leaving the editing
+menus, the general toolbar, the filmstrip and the slideshow available.
+
+Set `editorChrome="formatting"` when an application only wants native slide editing, contextual
+formatting controls, their pickers, Format options, and snackbar feedback. That composition omits
+the title and brand row, menu bar, general toolbar controls, filmstrip, notes, source drawer, and
+non-formatting tail controls from the DOM. Neither composition replaces the host's action
 authorization: the host still owns the `EditorShellInput`, current revision, selection, editor
 handle, and `dispatch` implementation.
 
