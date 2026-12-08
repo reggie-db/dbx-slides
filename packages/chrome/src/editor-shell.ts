@@ -759,6 +759,9 @@ export type SourceDeckSlides = {
   slides: ReadonlyArray<{ id: string; title: string; n: number }>;
 };
 
+/** The supported editor chrome compositions exposed by ViewerShell. */
+export type EditorChrome = 'full' | 'formatting';
+
 export type EditorShellInput = {
   deckId: string;
   document: DeckDocument;

@@ -71,6 +71,7 @@ import type {
   ActionRefusal,
   CommentThreadView,
   DialogId,
+  EditorChrome,
   EditorShellInput,
   InsertPicker,
   PanelId,
@@ -155,6 +156,8 @@ import './PhoneEditor.css';
  */
 export type EditorShellProps = {
   input: EditorShellInput;
+  /** the complete app chrome, or the supported contextual formatting embed */
+  chrome?: EditorChrome;
   /** the viewer shell's sidebar (the filmstrip) */
   sidebar: ReactNode;
   /** the stage box the viewer shell measures */
@@ -460,6 +463,7 @@ export function EditorShell({
   stageRef,
   snackbar,
   onCompactChange,
+  chrome = 'full',
   children,
 }: EditorShellProps) {
   const shell = usePtShell();
@@ -715,11 +719,15 @@ export function EditorShell({
 
   const onCompactRef = useRef(onCompactChange);
   onCompactRef.current = onCompactChange;
-  const setCompact = useCallback((on: boolean) => {
-    setCompactState(on);
-    setMenuOpen(null);
-    onCompactRef.current?.(on);
-  }, []);
+  const setCompact = useCallback(
+    (on: boolean) => {
+      if (chrome === 'formatting') return;
+      setCompactState(on);
+      setMenuOpen(null);
+      onCompactRef.current?.(on);
+    },
+    [chrome],
+  );
 
   const openPanel = useCallback((id: PanelId, options?: { section?: FormatSectionId }) => {
     lastPanel.current = id;
@@ -2636,8 +2644,12 @@ export function EditorShell({
 
   return (
     <EditorShellContext value={state}>
-      <TitleRow compact={compact} onShowMenus={() => setCompact(false)} />
-      <MenuBar />
+      {chrome === 'full' ? (
+        <>
+          <TitleRow compact={compact} onShowMenus={() => setCompact(false)} />
+          <MenuBar />
+        </>
+      ) : null}
       {/* View > Mode > Viewing draws no toolbar, as Google's does; Commenting and Editing keep it
           (docs/archive/rounds/RETURN.md 2.14 item 6; EditorShell.css zeroes the row from the root's data-edit-mode).
           A viewer, whose route is always Viewing, keeps the tail's end alone: the View only button
@@ -2645,27 +2657,35 @@ export function EditorShell({
           check reads it (the return round's integration; build/integrator.md section 2) */}
       {mode === 'viewing' ? (
         evaluate('viewOnly', menuContext) ? (
-          <div
-            className="ts-toolbar is-view-only"
-            role="toolbar"
-            aria-label="Toolbar"
-            data-control="toolbar"
-          >
-            <ToolbarTail />
-          </div>
+          chrome === 'full' ? (
+            <div
+              className="ts-toolbar is-view-only"
+              role="toolbar"
+              aria-label="Toolbar"
+              data-control="toolbar"
+            >
+              <ToolbarTail />
+            </div>
+          ) : null
         ) : null
       ) : (
         <div className="ts-toolbar" role="toolbar" aria-label="Toolbar" data-control="toolbar">
-          {/* the phone editor's one Menus key, drawn under 720 px where the menu bar row leaves
-              (NEXT.md 4.1.3 item 18; PhoneEditor.css) */}
-          <MenusKey />
-          <ToolbarHead />
-          <ToolbarTail />
+          {chrome === 'full' ? (
+            <>
+              {/* the phone editor's one Menus key, drawn under 720 px where the menu bar row leaves
+                  (NEXT.md 4.1.3 item 18; PhoneEditor.css) */}
+              <MenusKey />
+              <ToolbarHead />
+            </>
+          ) : null}
+          <ToolbarTail chrome={chrome} />
         </div>
       )}
-      <PanelBoundary place="filmstrip" control="filmstrip.broken" onError={input.onPanelError}>
-        {sidebar}
-      </PanelBoundary>
+      {chrome === 'full' ? (
+        <PanelBoundary place="filmstrip" control="filmstrip.broken" onError={input.onPanelError}>
+          {sidebar}
+        </PanelBoundary>
+      ) : null}
       <section className="pt-main" data-editor-main="">
         <div ref={stageRef} className="pt-stagewrap">
           {wordArtOpen ? (
@@ -2725,26 +2745,28 @@ export function EditorShell({
             </div>
           ) : null}
         </div>
-        {speakerNotes && input.notes !== undefined ? (
+        {chrome === 'full' && speakerNotes && input.notes !== undefined ? (
           <div className="ts-notes-slot">{input.notes}</div>
         ) : null}
-        {input.drawer}
+        {chrome === 'full' ? input.drawer : null}
       </section>
-      <div className="ts-rpanel">
-        {/* the Suspense sits outside the boundary the panel id keys: a switch to a lazy panel is a
-            transition (switchPanel), and React keeps the shown panel only in a boundary that was
-            already mounted; a boundary mounted with the new key drew its empty fallback at once */}
-        <Suspense fallback={null}>
-          <PanelBoundary
-            key={panel ?? ''}
-            place="panel"
-            control="panel.broken"
-            onError={input.onPanelError}
-          >
-            {panelNode}
-          </PanelBoundary>
-        </Suspense>
-      </div>
+      {chrome === 'full' || panel === 'formatOptions' ? (
+        <div className="ts-rpanel">
+          {/* the Suspense sits outside the boundary the panel id keys: a switch to a lazy panel is a
+              transition (switchPanel), and React keeps the shown panel only in a boundary that was
+              already mounted; a boundary mounted with the new key drew its empty fallback at once */}
+          <Suspense fallback={null}>
+            <PanelBoundary
+              key={panel ?? ''}
+              place="panel"
+              control="panel.broken"
+              onError={input.onPanelError}
+            >
+              {panelNode}
+            </PanelBoundary>
+          </Suspense>
+        </div>
+      ) : null}
       {/* the bottom bar left in the product round (docs/archive/rounds/PRODUCT.md section 2 rank 25): its side
           panel toggle sits in the title row's right cluster (TitleRow.tsx `title.sidePanel`) */}
       {layoutPlate}
@@ -2758,47 +2780,53 @@ export function EditorShell({
       >
         <Suspense fallback={null}>{dialogNode}</Suspense>
       </PanelBoundary>
-      <ToolFinder
-        open={toolFinderOpen}
-        document={input.document}
-        slideId={input.slideId}
-        menuContext={menuContext}
-        dispatch={input.dispatch}
-        onRunItem={(item) => {
-          setToolFinderOpen(false);
-          runItem(item);
-        }}
-        onPickLayout={(layout) => {
-          setToolFinderOpen(false);
-          pickLayout(layout, 'new');
-        }}
-        onAsk={(phrase) => {
-          /* "Ask the assistant: <phrase>" opens the panel with the words in the box (docs/archive/rounds/PRODUCT.md 6.1) */
-          setAssistPrompt(phrase);
-          setToolFinderOpen(false);
-          openPanel('assist');
-        }}
-        onClose={() => setToolFinderOpen(false)}
-        onNotice={say}
-      />
-      <Palette
-        open={paletteOpen}
-        entries={input.paletteEntries ?? []}
-        dispatch={input.dispatch}
-        {...(paletteGroups === null ? {} : { groups: paletteGroups })}
-        onClose={() => {
-          setPaletteOpen(false);
-          setPaletteGroups(null);
-        }}
-        onNotice={say}
-      />
+      {chrome === 'full' ? (
+        <>
+          <ToolFinder
+            open={toolFinderOpen}
+            document={input.document}
+            slideId={input.slideId}
+            menuContext={menuContext}
+            dispatch={input.dispatch}
+            onRunItem={(item) => {
+              setToolFinderOpen(false);
+              runItem(item);
+            }}
+            onPickLayout={(layout) => {
+              setToolFinderOpen(false);
+              pickLayout(layout, 'new');
+            }}
+            onAsk={(phrase) => {
+              /* "Ask the assistant: <phrase>" opens the panel with the words in the box (docs/archive/rounds/PRODUCT.md 6.1) */
+              setAssistPrompt(phrase);
+              setToolFinderOpen(false);
+              openPanel('assist');
+            }}
+            onClose={() => setToolFinderOpen(false)}
+            onNotice={say}
+          />
+          <Palette
+            open={paletteOpen}
+            entries={input.paletteEntries ?? []}
+            dispatch={input.dispatch}
+            {...(paletteGroups === null ? {} : { groups: paletteGroups })}
+            onClose={() => {
+              setPaletteOpen(false);
+              setPaletteGroups(null);
+            }}
+            onNotice={say}
+          />
+        </>
+      ) : null}
       <Snackbar message={snackbar.message} onDismiss={snackbar.dismiss} />
-      <AnnouncerRegion
-        on={effectiveSettings.announce === true}
-        presence={input.presence}
-        document={input.document}
-        viewer={viewerFactsOf(input.access, input.presence)}
-      />
+      {chrome === 'full' ? (
+        <AnnouncerRegion
+          on={effectiveSettings.announce === true}
+          presence={input.presence}
+          document={input.document}
+          viewer={viewerFactsOf(input.access, input.presence)}
+        />
+      ) : null}
     </EditorShellContext>
   );
 }

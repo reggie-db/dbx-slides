@@ -8,7 +8,7 @@ import { motionReduced } from '@turboslide/viewer/reduce-motion';
 import { toggleTheme } from '@turboslide/viewer/theme';
 
 import { EditorShell } from './EditorShell';
-import type { EditorShellInput } from './editor-shell';
+import type { EditorChrome, EditorShellInput } from './editor-shell';
 import { tabSnack } from './tab-only';
 import { HelpCard } from './HelpCard';
 import { cn } from './lib/cn';
@@ -35,6 +35,8 @@ import { Toolbar } from './Toolbar';
 import { useShellKeys } from './useShellKeys';
 
 import './ViewerShell.css';
+
+export type { EditorChrome } from './editor-shell';
 
 /** The sidebar preference, shared by every shell: '0' hides the list. */
 const SIDEBAR_KEY = 'gt-shell-sb';
@@ -160,6 +162,13 @@ export type ViewerShellProps = {
    * `onSearch` are ignored while `editor` is set.
    */
   editor?: EditorShellInput;
+  /**
+   * The editor chrome composition. `full` is the complete Turboslide editor. `formatting` keeps
+   * the native stage and contextual formatting controls while omitting the title row, menu bar,
+   * general toolbar controls, filmstrip, notes and inactive side-panel shell for an embedded
+   * editor. Defaults to `full` and has no effect without `editor`.
+   */
+  editorChrome?: EditorChrome;
   /** the stage content */
   children?: ReactNode;
 };
@@ -215,6 +224,7 @@ export function ViewerShell({
   drawer,
   sidebarEdit,
   editor,
+  editorChrome = 'full',
   children,
 }: ViewerShellProps) {
   const items = useMemo(() => flattenShellItems(sections), [sections]);
@@ -667,7 +677,8 @@ export function ViewerShell({
     openSearch: () => onSearchRef.current?.(),
   });
 
-  const overlayOpen = narrow && sidebarShown;
+  const formattingEditor = editorInput !== undefined && editorChrome === 'formatting';
+  const overlayOpen = !formattingEditor && narrow && sidebarShown;
   /* the sidebar column: closed, or open at the density's width */
   const sb = present || narrow || !listOpen ? '0' : density;
 
@@ -705,16 +716,17 @@ export function ViewerShell({
             className={cn(
               'pt-viewer is-editor',
               present && 'is-present',
-              compact && 'is-compact',
+              editorChrome === 'full' && compact && 'is-compact',
               overlayOpen && 'sb-open',
             )}
             data-shell={id}
+            data-editor-chrome={editorChrome}
             data-mode={mode}
             data-active={active}
             data-index={index}
             data-total={total}
             data-dir={dir}
-            data-sb={sb}
+            data-sb={formattingEditor ? '0' : sb}
             data-density={density}
             data-settled={settledState ? '' : undefined}
             data-present-shift={presentShift ? '' : undefined}
@@ -737,6 +749,7 @@ export function ViewerShell({
               stageRef={stageRef}
               snackbar={snackbar}
               onCompactChange={setCompact}
+              chrome={editorChrome}
             >
               {children}
             </EditorShell>

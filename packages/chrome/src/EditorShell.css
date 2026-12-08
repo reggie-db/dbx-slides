@@ -131,6 +131,35 @@
   display: none;
 }
 
+/* The supported formatting-only embed keeps the native canvas and contextual toolbar without
+   the application title, menus, filmstrip, notes or inactive side-panel column. Format options
+   may still open the one formatting panel from the contextual toolbar. */
+.pt-viewer.is-editor[data-editor-chrome='formatting'] {
+  --ts-top-h: var(--pt-tool-h, 40px);
+  grid-template-columns: minmax(0, 1fr) 0;
+  grid-template-rows: var(--pt-tool-h, 40px) minmax(0, 1fr);
+}
+
+.pt-viewer.is-editor[data-editor-chrome='formatting'][data-rpanel='formatOptions'] {
+  grid-template-columns: minmax(0, 1fr) var(--pt-panel-w, 320px);
+}
+
+.pt-viewer.is-editor[data-editor-chrome='formatting'] > .ts-toolbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.pt-viewer.is-editor[data-editor-chrome='formatting'] > .pt-main {
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.pt-viewer.is-editor[data-editor-chrome='formatting'] > .ts-rpanel {
+  grid-column: 2;
+  grid-row: 2;
+}
+
 /* present mode: the chrome leaves, the stage is the window */
 .pt-viewer.is-editor.is-present {
   grid-template-columns: 0 minmax(0, 1fr) 0;
