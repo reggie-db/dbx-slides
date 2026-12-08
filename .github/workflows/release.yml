@@ -120,13 +120,6 @@ jobs:
         with:
           bun-version: '1.4.4'
 
-      - name: Install and build CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          pnpm install --frozen-lockfile
-          pnpm --filter @turboslide/cli build
-
       - name: Assemble lazy-install archive
         id: archive
         shell: bash
@@ -135,79 +128,8 @@ jobs:
           platform="$(node -p 'process.platform')"
           arch="$(node -p 'process.arch')"
           version="${TAG#v}"
-          root="$RUNNER_TEMP/dbx-slides"
           archive="dbx-slides-${version}-${platform}-${arch}.tar.gz"
-          mkdir -p \
-            "$root/apps" \
-            "$root/bin" \
-            "$root/contracts" \
-            "$root/resources/theme/src" \
-            "$root/resources/fonts"
-          pnpm --filter @turboslide/cli deploy --legacy --prod "$root/apps/cli"
-          mkdir -p "$root/apps/cli/dist"
-          cp -R apps/cli/dist/. "$root/apps/cli/dist/"
-          cp -R packages/theme/src/gt-ink-paper "$root/resources/theme/src/gt-ink-paper"
-          cp -R packages/theme/assets "$root/resources/theme/assets"
-          cp -R packages/fonts/assets "$root/resources/fonts/assets"
-          cp -R packages/fonts/export "$root/resources/fonts/export"
-          mkdir -p "$root/resources/fonts/src"
-          cp packages/fonts/src/inter.css "$root/resources/fonts/src/inter.css"
-          cp -R skills "$root/skills"
-          cp packages/agent/generated/describe.json "$root/contracts/describe.json"
-          cp packages/agent/generated/llms.txt "$root/contracts/llms.txt"
-          cp packages/agent/generated/llms-full.txt "$root/contracts/llms-full.txt"
-          cp packages/agent/generated/manifest.json "$root/contracts/manifest.json"
-          cp packages/agent/generated/mcp-tools.json "$root/contracts/mcp-tools.json"
-          cp packages/agent/generated/openapi.json "$root/contracts/openapi.json"
-          cp LICENSE THIRD_PARTY_NOTICES.md "$root/"
-          cat > "$root/bin/dbx-slides" <<'EOF'
-          #!/bin/sh
-          set -eu
-          root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-          export TURBOSLIDE_PACKAGES_DIR="${TURBOSLIDE_PACKAGES_DIR:-$root/resources}"
-          exec bun "$root/apps/cli/dist/main.mjs" "$@"
-          EOF
-          chmod +x "$root/bin/dbx-slides"
-          export BUN_VERSION="$(bun --version)"
-          export RELEASE_REVISION="$(git rev-parse HEAD)"
-          node -e '
-            const fs = require("node:fs");
-            const data = {
-              formatVersion: 1,
-              name: "dbx-slides",
-              version: process.env.TAG.slice(1),
-              revision: process.env.RELEASE_REVISION,
-              upstreamRepository: "Kevin-Liu-01/Turboslide",
-              platform: process.platform,
-              architecture: process.arch,
-              node: process.version,
-              bun: process.env.BUN_VERSION,
-              entrypoints: {
-                cli: "bin/dbx-slides",
-                skills: "skills",
-              },
-              contracts: {
-                describe: "contracts/describe.json",
-                manifest: "contracts/manifest.json",
-                mcpTools: "contracts/mcp-tools.json",
-                openapi: "contracts/openapi.json",
-                llms: "contracts/llms.txt",
-                llmsFull: "contracts/llms-full.txt",
-              },
-              mcp: {
-                runtimeSchemaDialect: "http://json-schema.org/draft-07/schema#",
-                repeatedInputSchemas: "ref",
-              },
-            };
-            fs.writeFileSync(process.argv[1], JSON.stringify(data, null, 2) + "\n");
-          ' "$root/release.json"
-          "$root/bin/dbx-slides" --version
-          tar -C "$RUNNER_TEMP" -czf "$archive" dbx-slides
-          if command -v shasum >/dev/null 2>&1; then
-            shasum -a 256 "$archive" > "$archive.sha256"
-          else
-            sha256sum "$archive" > "$archive.sha256"
-          fi
+          bun run release:bundle -- --tag "$TAG" --out "$PWD"
           echo "file=$archive" >> "$GITHUB_OUTPUT"
 
       - name: Upload release assets

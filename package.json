@@ -14,6 +14,7 @@
     "worker:test": "pnpm --filter @turboslide/realtime-worker test",
     "worker:types": "pnpm --filter @turboslide/realtime-worker types",
     "build": "turbo run build",
+    "release:bundle": "bun scripts/build-release.ts",
     "test": "vitest run",
     "check": "node scripts/check.mjs",
     "probe:new-write": "node scripts/probes/new-write-probe.mjs",
