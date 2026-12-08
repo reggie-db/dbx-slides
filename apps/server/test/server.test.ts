@@ -2,25 +2,27 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { INTER_ITALIC } from '../packages/fonts/src/inter.ts';
-import { workedDocument } from '../packages/schema/src/fixtures.ts';
-import { packDeckDir } from '../packages/store/src/pack.ts';
-import { inspectBundle } from '../packages/store/src/unpack.ts';
+import { INTER_ITALIC } from '@turboslide/fonts/inter';
+import { workedDocument } from '@turboslide/schema/fixtures';
+import { packDeckDir } from '@turboslide/store/pack';
+import { inspectBundle } from '@turboslide/store/unpack';
 import {
   assetBase,
   bundleDownloadPath,
   pagePath,
   VIEWER_PATHS,
   VIEWER_USER_HEADER,
-} from './viewer-shared.ts';
-import { parseViewerArgs, renderViewer, startViewer } from './viewer.ts';
+} from '../src/shared.ts';
+import { SERVER_ENV } from '../src/cli.ts';
+import { renderViewer, startServer } from '../src/server.ts';
 
-describe('Bun viewer', () => {
+describe('Bun presentation server', () => {
   let root: string;
   let directory: string;
   let stateDir: string;
-  let server: Awaited<ReturnType<typeof startViewer>>;
+  let server: Awaited<ReturnType<typeof startServer>>;
   const document = workedDocument();
   const deck = {
     ...document.deck,
@@ -69,12 +71,12 @@ describe('Bun viewer', () => {
         );
       }
     }
-    server = await startViewer({ directory, port: 0, stateDir });
+    server = await startServer({ directory, port: 0, stateDir });
   });
 
   afterAll(async () => {
-    await server?.stop(true);
-    await server?.closeStorage();
+    await server.stop(true);
+    await server.closeStorage();
     await rm(root, { recursive: true, force: true });
   });
 
@@ -115,22 +117,71 @@ describe('Bun viewer', () => {
     expect(await proxiedEditor.text()).toContain('data-user="reggie.pierce"');
   });
 
-  test('parses the one PostgreSQL flag and no iframe mode', () => {
-    expect(parseViewerArgs(['--postgres-url', 'postgresql://127.0.0.1:5432/slides'])).toEqual({
-      port: 4321,
-      postgresUrl: 'postgresql://127.0.0.1:5432/slides',
-      help: false,
-    });
-    expect(() => parseViewerArgs(['--postgresUrl', 'postgresql://127.0.0.1/slides'])).toThrow(
-      "Unknown option '--postgresUrl'",
+  test('starts the package CLI from another directory and serves its browser assets', async () => {
+    const child = Bun.spawn(
+      [process.execPath, fileURLToPath(new URL('../bin/dbx-slides-server.mjs', import.meta.url))],
+      {
+        cwd: root,
+        env: {
+          ...Object.fromEntries(
+            Object.entries(process.env).filter(
+              ([key]) => !key.startsWith('DBX_SLIDES_') && !key.startsWith('TURBOSLIDE_POSTGRES_'),
+            ),
+          ),
+          TURBOSLIDE_DECK: '/not/the/server/deck',
+          [SERVER_ENV.deck]: directory,
+          [SERVER_ENV.port]: '0',
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
     );
-    expect(() => parseViewerArgs(['--postgres', 'postgresql://127.0.0.1/slides'])).toThrow(
-      "Unknown option '--postgres'",
-    );
-    expect(() => parseViewerArgs(['--embed'])).toThrow("Unknown option '--embed'");
-    expect(() => parseViewerArgs(['--port', '70000'])).toThrow(
-      '--port must be an integer from 0 to 65535',
-    );
+    const reader = child.stdout.getReader();
+    const decoder = new TextDecoder();
+    let output = '';
+    try {
+      let origin: string | undefined;
+      while (origin === undefined) {
+        const chunk = await reader.read();
+        if (chunk.done) {
+          throw new Error(
+            `Server CLI exited before startup: ${await new Response(child.stderr).text()}`,
+          );
+        }
+        output += decoder.decode(chunk.value, { stream: true });
+        origin = /^Server: (http:\/\/127\.0\.0\.1:\d+\/)/m.exec(output)?.[1];
+      }
+      const loaded = await fetch(new URL(VIEWER_PATHS.document + '?deck=first', origin));
+      expect(loaded.status).toBe(200);
+      expect(output).toContain('Storage: files');
+      for (const asset of [
+        VIEWER_PATHS.editorScript,
+        VIEWER_PATHS.editorCss,
+        VIEWER_PATHS.themeCss,
+      ]) {
+        const response = await fetch(new URL(asset, origin));
+        expect(response.status).toBe(200);
+        expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
+      }
+    } finally {
+      await reader.cancel();
+      child.kill('SIGTERM');
+      expect(await child.exited).toBe(0);
+    }
+  });
+
+  test('rejects programmatic PostgreSQL source conflicts before opening a database', async () => {
+    await expect(
+      startServer({
+        directory,
+        port: 0,
+        postgresConnectionUri: 'postgresql://127.0.0.1/slides',
+        postgresConnectionEndpoint: {
+          url: 'http://127.0.0.1:8000/api/lakebase/connection',
+          bearerTokenFile: '/missing/broker.token',
+        },
+      }),
+    ).rejects.toThrow('Choose either postgresConnectionUri or postgresConnectionEndpoint');
   });
 
   test('uses the query user as the action author', async () => {

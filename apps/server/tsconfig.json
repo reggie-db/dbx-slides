@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tooling/tsconfig/react.json",
+  "compilerOptions": {
+    "types": ["node", "bun-types"]
+  },
+  "include": ["src", "test", "smoke.ts"],
+  "references": [
+    { "path": "../../packages/agent" },
+    { "path": "../../packages/chrome" },
+    { "path": "../cli" },
+    { "path": "../../packages/fonts" },
+    { "path": "../../packages/headless" },
+    { "path": "../../packages/render" },
+    { "path": "../../packages/schema" },
+    { "path": "../../packages/store" },
+    { "path": "../../packages/viewer" }
+  ]
+}

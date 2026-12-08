@@ -1,0 +1,45 @@
+{
+  "name": "@turboslide/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bun HTTP server for viewing and editing presentations, with file or PostgreSQL storage.",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "test": "bun test ./test --timeout 0",
+    "smoke": "bun smoke.ts"
+  },
+  "bin": {
+    "dbx-slides-server": "./bin/dbx-slides-server.mjs"
+  },
+  "exports": {
+    "./server": "./src/server.ts",
+    "./cli": "./src/cli.ts",
+    "./shared": "./src/shared.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@turboslide/agent": "workspace:*",
+    "@turboslide/chrome": "workspace:*",
+    "@turboslide/cli": "workspace:*",
+    "@turboslide/fonts": "workspace:*",
+    "@turboslide/render": "workspace:*",
+    "@turboslide/schema": "workspace:*",
+    "@turboslide/store": "workspace:*",
+    "@turboslide/viewer": "workspace:*",
+    "commander": "catalog:",
+    "fireargs": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@turboslide/headless": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "bun-types": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -6,14 +6,15 @@ import { join } from 'node:path';
 
 import { expect } from '@playwright/test';
 
-import { launchBrowser } from '../packages/headless/src/launch.ts';
-import { workedDocument } from '../packages/schema/src/fixtures.ts';
-import { startViewer } from './viewer.ts';
+import { launchBrowser } from '@turboslide/headless/launch';
+import { workedDocument } from '@turboslide/schema/fixtures';
+import { startServer } from './src/server.ts';
 
-await mkdir('.turboslide', { recursive: true });
-await mkdir('.turboslide/e2e.lock');
+const lock = new URL('../../.turboslide/e2e.lock', import.meta.url);
+await mkdir(new URL('.', lock), { recursive: true });
+await mkdir(lock);
 let root: string | undefined;
-let server: Awaited<ReturnType<typeof startViewer>> | undefined;
+let server: Awaited<ReturnType<typeof startServer>> | undefined;
 let launched: Awaited<ReturnType<typeof launchBrowser>> | undefined;
 try {
   root = await mkdtemp(join(tmpdir(), 'dbx-slides-viewer-smoke-'));
@@ -39,7 +40,7 @@ try {
     }
   }
 
-  server = await startViewer({
+  server = await startServer({
     directory: join(root, 'first'),
     port: 0,
     stateDir: join(root, 'state'),
@@ -154,5 +155,5 @@ try {
   await server?.stop(true).catch(() => undefined);
   await server?.closeStorage().catch(() => undefined);
   if (root !== undefined) await rm(root, { recursive: true, force: true });
-  await rm('.turboslide/e2e.lock', { recursive: true, force: true });
+  await rm(lock, { recursive: true, force: true });
 }

@@ -108,15 +108,24 @@ catalogs:
     better-auth:
       specifier: 1.7.4
       version: 1.7.4
+    bun-types:
+      specifier: 1.4.4
+      version: 1.4.4
     colorjs.io:
       specifier: 0.7.1
       version: 0.7.1
+    commander:
+      specifier: 14.0.3
+      version: 14.0.3
     dompurify:
       specifier: 3.4.16
       version: 3.4.16
     eslint:
       specifier: 10.10.0
       version: 10.10.0
+    fireargs:
+      specifier: ^0.6.2
+      version: 0.6.2
     fumadocs-core:
       specifier: 16.16.2
       version: 16.16.2
@@ -408,6 +417,70 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.1.11(@types/node@24.13.4)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.2.2(@types/node@24.13.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  apps/server:
+    dependencies:
+      '@turboslide/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
+      '@turboslide/chrome':
+        specifier: workspace:*
+        version: link:../../packages/chrome
+      '@turboslide/cli':
+        specifier: workspace:*
+        version: link:../cli
+      '@turboslide/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
+      '@turboslide/render':
+        specifier: workspace:*
+        version: link:../../packages/render
+      '@turboslide/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
+      '@turboslide/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@turboslide/viewer':
+        specifier: workspace:*
+        version: link:../../packages/viewer
+      commander:
+        specifier: 'catalog:'
+        version: 14.0.3
+      fireargs:
+        specifier: 'catalog:'
+        version: 0.6.2(commander@14.0.3)(zod@4.6.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.0
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.0(react@19.3.0)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.1
+    devDependencies:
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.62.1
+      '@turboslide/headless':
+        specifier: workspace:*
+        version: link:../../packages/headless
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.13.4
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      bun-types:
+        specifier: 'catalog:'
+        version: 1.4.4
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   apps/studio:
     dependencies:
@@ -4607,6 +4680,9 @@ packages:
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
+  bun-types@1.4.4:
+    resolution: {integrity: sha512-yjrJh5oGX7mMPKGd19YXyIjmEuj4G4zNC30bs7PM9Az7NQ3ndF3j6hbeRdvJTRQEhJ/FYQwW0a2moweEi2hMxQ==}
+
   bytes@3.1.2:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
     engines: {node: '>= 0.8'}
@@ -4670,6 +4746,11 @@ packages:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
 
+  cn@0.2.4:
+    resolution: {integrity: sha512-SzQvoh5FwizWtQg9+JueKdjWhlfCZMdu5DqNHm9q1wUlRVmKb9WXlepR9bTTbPwzEOyX1ujJ6lcCppmn3bNUCg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   collapse-white-space@2.1.0:
     resolution: {integrity: sha512-loKTxY1zCOuG4j9f6EPnuyyYkf58RnhhWTvRoZEokgB+WbdXehfjFviyOVYkqzEWz1Q5kRiZdBYS5SwxbQYwzw==}
 
@@ -4685,6 +4766,10 @@ packages:
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
+
+  commander@14.0.3:
+    resolution: {integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==}
+    engines: {node: '>=20'}
 
   comment-parser@1.4.9:
     resolution: {integrity: sha512-+2AvZKjJaNq9GQljm3tr0utwrig5BL+jgJGvz5rDpGKNIp+ojcRXWUwBbh/sGIi1QCprR6PsKFakub+w1v+4hQ==}
@@ -5117,6 +5202,13 @@ packages:
   find-up@5.0.0:
     resolution: {integrity: sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng==}
     engines: {node: '>=10'}
+
+  fireargs@0.6.2:
+    resolution: {integrity: sha512-XEDlrtc5lAbjUFRxQnhC44ZJQT53WKdIKBCS56x5g6T7uh4hzbXP84ifsX6DlpEPl0ZlmmPcBKP+MK/462Q6uQ==}
+    engines: {node: ^24.11.0}
+    peerDependencies:
+      commander: ^14.0.3
+      zod: ^4.4.1
 
   flat-cache@6.1.23:
     resolution: {integrity: sha512-f++BY9pTk+983xK1FLzlLpmM0i0z+jHmx3QESGkURMXujQZz1k5wzwX6hjnQ8goaD0B+sYnDK1yZ6MTyZfUaqA==}
@@ -9630,7 +9722,7 @@ snapshots:
 
   '@types/jsdom@30.0.0':
     dependencies:
-      '@types/node': 22.20.2
+      '@types/node': 24.13.4
       '@types/tough-cookie': 4.0.5
       parse5: 8.0.1
       undici-types: 8.10.2
@@ -9655,7 +9747,7 @@ snapshots:
 
   '@types/pngjs@6.0.5':
     dependencies:
-      '@types/node': 22.20.2
+      '@types/node': 24.13.4
 
   '@types/react-dom@19.3.0(@types/react@19.3.0)':
     dependencies:
@@ -10215,6 +10307,11 @@ snapshots:
       node-releases: 2.0.55
       update-browserslist-db: 1.3.2(browserslist@4.28.9)
 
+  bun-types@1.4.4:
+    dependencies:
+      '@types/node': 24.13.4
+      undici-types: 8.10.2
+
   bytes@3.1.2: {}
 
   cac@7.0.0: {}
@@ -10269,6 +10366,8 @@ snapshots:
 
   clsx@2.1.1: {}
 
+  cn@0.2.4: {}
+
   collapse-white-space@2.1.0: {}
 
   color-convert@2.0.1:
@@ -10280,6 +10379,8 @@ snapshots:
   colorjs.io@0.7.1: {}
 
   comma-separated-tokens@2.0.3: {}
+
+  commander@14.0.3: {}
 
   comment-parser@1.4.9: {}
 
@@ -10797,6 +10898,12 @@ snapshots:
     dependencies:
       locate-path: 6.0.0
       path-exists: 4.0.0
+
+  fireargs@0.6.2(commander@14.0.3)(zod@4.6.1):
+    dependencies:
+      cn: 0.2.4
+      commander: 14.0.3
+      zod: 4.6.1
 
   flat-cache@6.1.23:
     dependencies:

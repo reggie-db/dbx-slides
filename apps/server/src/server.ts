@@ -1,32 +1,30 @@
-#!/usr/bin/env bun
-
-// Loopback viewer and editor over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
+// Loopback presentation server over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { parseArgs } from 'node:util';
 
-import { createDispatcher } from '../packages/agent/src/dispatch.ts';
-import { bindRequestAuthor } from '../packages/agent/src/http/auth.ts';
-import { handleActionRequest, isLocalRequest } from '../packages/agent/src/http/dispatch.ts';
-import { errorResponse, refuse } from '../packages/agent/src/http/errors.ts';
-import { inlineAssets } from '../apps/cli/src/assets.ts';
-import { registerDeckActions } from '../apps/cli/src/commands/deck.ts';
-import type { DeckCopyInput, DeckIdInput, DeckListInput } from '../apps/cli/src/commands/deck.ts';
-import { derivedDir, findDeckDir, loadDeck } from '../apps/cli/src/deck-files.ts';
-import { lintLists } from '../apps/cli/src/deps/theme.ts';
-import { assetFiles, registerStoreActions } from '../apps/cli/src/store-actions.ts';
-import { BUNDLE_MAX_BYTES, BUNDLE_MEDIA_TYPE } from '../packages/store/src/bundle.ts';
-import { noteFreshDeck, pushDeckDir } from '../packages/store/src/blob-store.ts';
-import type { BlobClient } from '../packages/store/src/blob-store.ts';
-import { postgresBlobClient } from '../packages/store/src/blob-postgres.ts';
-import { scopedBlobClient } from '../packages/store/src/blob-scope.ts';
-import { openFileStore } from '../packages/store/src/file-store.ts';
-import { checkRevision, openHostedDecks } from '../packages/store/src/hosted.ts';
-import type { HostedDecks } from '../packages/store/src/hosted.ts';
-import { packDeckDir } from '../packages/store/src/pack.ts';
-import { directorySeed } from '../packages/store/src/seed.ts';
-import type { DeckStore } from '../packages/store/src/store.ts';
+import { createDispatcher } from '@turboslide/agent/dispatch';
+import { bindRequestAuthor } from '@turboslide/agent/http/auth';
+import { handleActionRequest, isLocalRequest } from '@turboslide/agent/http/dispatch';
+import { errorResponse, refuse } from '@turboslide/agent/http/errors';
+import { inlineAssets } from '@turboslide/cli/assets';
+import { registerDeckActions } from '@turboslide/cli/commands/deck';
+import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/commands/deck';
+import { derivedDir, loadDeck } from '@turboslide/cli/deck-files';
+import { lintLists } from '@turboslide/cli/deps/theme';
+import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
+import { BUNDLE_MAX_BYTES, BUNDLE_MEDIA_TYPE } from '@turboslide/store/bundle';
+import { noteFreshDeck, pushDeckDir } from '@turboslide/store/blob-store';
+import type { BlobClient } from '@turboslide/store/blob-store';
+import { postgresBlobClient } from '@turboslide/store/blob-postgres';
+import type { PostgresConnectionEndpoint } from '@turboslide/store/postgres-connection';
+import { scopedBlobClient } from '@turboslide/store/blob-scope';
+import { openFileStore } from '@turboslide/store/file-store';
+import { checkRevision, openHostedDecks } from '@turboslide/store/hosted';
+import type { HostedDecks } from '@turboslide/store/hosted';
+import { packDeckDir } from '@turboslide/store/pack';
+import { directorySeed } from '@turboslide/store/seed';
+import type { DeckStore } from '@turboslide/store/store';
 import {
   copyDeck,
   createDeck,
@@ -36,50 +34,32 @@ import {
   restoreDeck,
   StaleRevisionError,
   trashDeck,
-} from '../packages/store/src/templates.ts';
-import type {
-  CopyDeckInput,
-  CopyDeckResult,
-  CreateDeckInput,
-} from '../packages/store/src/templates.ts';
-import { unpackBundle } from '../packages/store/src/unpack.ts';
-import { catalogFont } from '../packages/fonts/src/catalog.ts';
-import { fontFileUrl } from '../packages/fonts/src/catalog-node.ts';
-import { INTER_ITALIC, INTER_ITALIC_WOFF2 } from '../packages/fonts/src/inter.ts';
-import { FONTS_ROUTE, fontFilePath, parseStylesheetPath } from '../packages/fonts/src/names.ts';
-import { BLOCK_CSS } from '../packages/render/src/block-css.ts';
-import { fontsCss } from '../packages/render/src/fonts.ts';
-import { escapeText } from '../packages/render/src/html.ts';
-import { loadPurifierFor } from '../packages/render/src/sanitize/html.ts';
-import { renderStandalone, themeBootScript } from '../packages/render/src/standalone.ts';
-import { loadThemeBundle } from '../packages/render/src/theme-node.ts';
-import { deckAppearance } from '../packages/schema/src/deck.ts';
-import { ConflictError } from '../packages/schema/src/errors.ts';
-import { FONT_IDS, isFontId } from '../packages/schema/src/fonts.ts';
-import { standaloneChromeHtml } from '../packages/viewer/standalone/chrome.ts';
-import {
-  assetBase,
-  pagePath,
-  viewerIdentity,
-  VIEWER_PATHS,
-  VIEWER_USER_HEADER,
-} from './viewer-shared.ts';
-import type { ViewerIdentity } from './viewer-shared.ts';
-
-const HELP = `Usage: bun run viewer [--deck <directory>] [--port <port>] [--postgres-url <url>]
-
-View presentations at / and edit them at /editor without Vite.
-Defaults to decks/gt-brand on http://127.0.0.1:4321.
-With --postgres-url, ?user=<name> selects an isolated PostgreSQL namespace.
-The normal viewer and unbranded editor can be placed in an iframe without parent-page messaging.
-`;
+} from '@turboslide/store/templates';
+import type { CopyDeckResult, CreateDeckInput } from '@turboslide/store/templates';
+import { unpackBundle } from '@turboslide/store/unpack';
+import { catalogFont } from '@turboslide/fonts/catalog';
+import { fontFileUrl } from '@turboslide/fonts/catalog-node';
+import { INTER_ITALIC, INTER_ITALIC_WOFF2 } from '@turboslide/fonts/inter';
+import { FONTS_ROUTE, fontFilePath, parseStylesheetPath } from '@turboslide/fonts/names';
+import { BLOCK_CSS } from '@turboslide/render/block-css';
+import { fontsCss } from '@turboslide/render/fonts';
+import { escapeText } from '@turboslide/render/html';
+import { loadPurifierFor } from '@turboslide/render/sanitize/html';
+import { renderStandalone, themeBootScript } from '@turboslide/render/standalone';
+import { loadThemeBundle } from '@turboslide/render/theme-node';
+import { deckAppearance } from '@turboslide/schema/deck';
+import { ConflictError } from '@turboslide/schema/errors';
+import { FONT_IDS, isFontId } from '@turboslide/schema/fonts';
+import { standaloneChromeHtml } from '@turboslide/viewer/standalone/chrome';
+import { assetBase, pagePath, viewerIdentity, VIEWER_PATHS, VIEWER_USER_HEADER } from './shared.ts';
+import type { ViewerIdentity } from './shared.ts';
 
 const runtime = new Bun.Transpiler({ loader: 'ts', target: 'browser' }).transformSync(
-  readFileSync(new URL('../packages/viewer/standalone/runtime.ts', import.meta.url), 'utf8'),
+  readFileSync(new URL(import.meta.resolve('@turboslide/viewer/standalone/runtime.ts')), 'utf8'),
 );
 const bundle = loadThemeBundle();
 const editorBrandCss = readFileSync(
-  new URL('../packages/chrome/src/brand.css', import.meta.url),
+  new URL(import.meta.resolve('@turboslide/chrome/brand.css')),
   'utf8',
 );
 
@@ -114,13 +94,13 @@ export async function renderViewer(directory: string): Promise<string> {
     throw new Error(`Cannot display deck: ${rendered.missing.join(', ')}`);
   }
   if (rendered.slides.length === 0) throw new Error('The deck has no visible slides');
-  for (const warning of rendered.warnings) console.warn(`viewer: ${warning}`);
+  for (const warning of rendered.warnings) console.warn(`server: ${warning}`);
   return rendered.html;
 }
 
 async function browserBundles(): Promise<Map<string, Blob>> {
   const result = await Bun.build({
-    entrypoints: [new URL('./viewer-editor.tsx', import.meta.url).pathname],
+    entrypoints: [new URL('./editor.tsx', import.meta.url).pathname],
     target: 'browser',
     format: 'esm',
     splitting: false,
@@ -128,7 +108,7 @@ async function browserBundles(): Promise<Map<string, Blob>> {
     sourcemap: 'none',
   });
   if (!result.success) {
-    throw new Error(`Cannot bundle the viewer:\n${result.logs.map(String).join('\n')}`);
+    throw new Error(`Cannot bundle the server:\n${result.logs.map(String).join('\n')}`);
   }
   return new Map(result.outputs.map((output) => [`/${output.path.split('/').pop()}`, output]));
 }
@@ -144,28 +124,29 @@ type AssetRoute = {
 
 function assetRouteOf(pathname: string): AssetRoute | null {
   if (!pathname.startsWith(VIEWER_PATHS.assets)) return null;
-  const relative = pathname.slice(VIEWER_PATHS.assets.length);
-  const userEnd = relative.indexOf('/');
-  const deckEnd = userEnd < 0 ? -1 : relative.indexOf('/', userEnd + 1);
+  const assetPath = pathname.slice(VIEWER_PATHS.assets.length);
+  const userEnd = assetPath.indexOf('/');
+  const deckEnd = userEnd < 0 ? -1 : assetPath.indexOf('/', userEnd + 1);
   if (userEnd <= 0 || deckEnd <= userEnd + 1) {
     throw new TypeError('Invalid asset path');
   }
   try {
     return {
-      user: decodeURIComponent(relative.slice(0, userEnd)),
-      deckId: decodeURIComponent(relative.slice(userEnd + 1, deckEnd)),
+      user: decodeURIComponent(assetPath.slice(0, userEnd)),
+      deckId: decodeURIComponent(assetPath.slice(userEnd + 1, deckEnd)),
     };
   } catch {
     throw new TypeError('Invalid asset path');
   }
 }
 
-export type ViewerOptions = {
+export type ServerOptions = {
   directory: string;
   port: number;
   stateDir?: string;
-  postgresUrl?: string;
-  /** A separate mirror per test or process. The default is under the viewer state directory. */
+  postgresConnectionUri?: string;
+  postgresConnectionEndpoint?: PostgresConnectionEndpoint;
+  /** A separate mirror per test or process. The default is under the server state directory. */
   overlayRoot?: string;
 };
 
@@ -193,12 +174,7 @@ function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-function postgresLocation(raw: string): string {
-  const url = new URL(raw);
-  return `${url.protocol}//${url.host}${url.pathname}`;
-}
-
-export async function startViewer(options: ViewerOptions) {
+export async function startServer(options: ServerOptions) {
   const directory = realpathSync(options.directory);
   const stateDir = resolve(options.stateDir ?? derivedDir(directory, process.cwd()));
   const seedDeckId = loadDeck(directory).deck.id;
@@ -211,12 +187,17 @@ export async function startViewer(options: ViewerOptions) {
     )
     .map((entry) => entry.name);
   const seed = directorySeed(sourceDecksDir, { only: seedFolders });
-  const postgres =
-    options.postgresUrl === undefined ? null : await postgresBlobClient(options.postgresUrl);
-  const storageId =
-    options.postgresUrl === undefined
-      ? null
-      : digest(`${postgresLocation(options.postgresUrl)}\0${sourceDecksDir}`);
+  if (
+    options.postgresConnectionUri !== undefined &&
+    options.postgresConnectionEndpoint !== undefined
+  ) {
+    throw new TypeError(
+      'Choose either postgresConnectionUri or postgresConnectionEndpoint, not both',
+    );
+  }
+  const postgresSource = options.postgresConnectionUri ?? options.postgresConnectionEndpoint;
+  const postgres = postgresSource === undefined ? null : await postgresBlobClient(postgresSource);
+  const storageId = postgres === null ? null : digest(`${postgres.location}\0${sourceDecksDir}`);
   const overlayBase = resolve(
     options.overlayRoot ?? join(stateDir, 'viewer-postgres', storageId ?? 'files'),
   );
@@ -231,7 +212,7 @@ export async function startViewer(options: ViewerOptions) {
         : openHostedDecks({
             selection: {
               kind: 'blob',
-              reason: 'the viewer PostgreSQL flag',
+              reason: 'the server PostgreSQL connection option',
               persistent: true,
               blob: true,
             },
@@ -239,7 +220,7 @@ export async function startViewer(options: ViewerOptions) {
             overlayRoot: join(overlayBase, digest(identity.principalId)),
             seed,
             blob: scoped,
-            log: (line) => console.log(`viewer: ${line}`),
+            log: (line) => console.log(`server: ${line}`),
           });
     if (hosted !== null) await hosted.ready();
     const decksDir = hosted?.decksDir ?? sourceDecksDir;
@@ -318,9 +299,9 @@ export async function startViewer(options: ViewerOptions) {
               let result: CopyDeckResult;
               if (hosted === null) {
                 checkRevision(decksDir, copy.id, baseRevision);
-                result = copyDeck(decksDir, copy as CopyDeckInput);
+                result = copyDeck(decksDir, copy);
               } else {
-                result = await hosted.copy(copy as CopyDeckInput, baseRevision);
+                result = await hosted.copy(copy, baseRevision);
               }
               await refreshDecks();
               return result;
@@ -356,8 +337,7 @@ export async function startViewer(options: ViewerOptions) {
             }
           });
           dispatcher.register('deck.remove', async (input) => {
-            const { id: deckId, baseRevision, confirm } = input as DeckIdInput & { confirm: true };
-            if (confirm !== true) throw new TypeError('deck.remove needs confirm: true');
+            const { id: deckId, baseRevision } = input as DeckIdInput & { confirm: true };
             try {
               const result =
                 hosted === null
@@ -469,10 +449,10 @@ export async function startViewer(options: ViewerOptions) {
             if (context.blob !== null) {
               await pushDeckDir(context.blob, result.deckId, result.dir, {
                 overwrite: false,
-                log: (line) => console.log(`viewer: ${line}`),
+                log: (line) => console.log(`server: ${line}`),
               });
               await noteFreshDeck(context.blob, result.deckId, new Date().toISOString(), (line) =>
-                console.log(`viewer: ${line}`),
+                console.log(`server: ${line}`),
               );
             }
           } catch (error) {
@@ -597,7 +577,7 @@ export async function startViewer(options: ViewerOptions) {
         await context.refreshDecks();
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`viewer: ${message}`);
+        console.error(`server: ${message}`);
         return new Response(`Cannot display deck:\n${message}`, {
           status: 500,
           headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
@@ -721,7 +701,7 @@ export async function startViewer(options: ViewerOptions) {
         return new Response('Not found', { status: 404, headers });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`viewer: ${message}`);
+        console.error(`server: ${message}`);
         return new Response(`Cannot display deck:\n${message}`, {
           status: 500,
           headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
@@ -735,69 +715,5 @@ export async function startViewer(options: ViewerOptions) {
     async closeStorage() {
       await postgres?.close();
     },
-  });
-}
-
-export type ViewerCliOptions = {
-  deck?: string;
-  port: number;
-  postgresUrl?: string;
-  help: boolean;
-};
-
-export function parseViewerArgs(args: string[]): ViewerCliOptions {
-  const { values } = parseArgs({
-    args,
-    options: {
-      deck: { type: 'string' },
-      port: { type: 'string', default: '4321' },
-      'postgres-url': { type: 'string' },
-      help: { type: 'boolean', short: 'h' },
-    },
-    strict: true,
-  });
-  const port = Number(values.port);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    throw new Error('--port must be an integer from 0 to 65535');
-  }
-  return {
-    ...(values.deck === undefined ? {} : { deck: values.deck }),
-    port,
-    ...(values['postgres-url'] === undefined ? {} : { postgresUrl: values['postgres-url'] }),
-    help: values.help ?? false,
-  };
-}
-
-async function main(): Promise<void> {
-  const options = parseViewerArgs(Bun.argv.slice(2));
-  if (options.help) {
-    console.log(HELP);
-    return;
-  }
-  const { port, postgresUrl } = options;
-  const directory = findDeckDir(process.cwd(), options.deck);
-  const server = await startViewer({
-    directory,
-    port,
-    ...(postgresUrl === undefined ? {} : { postgresUrl }),
-  });
-  console.log(
-    `Viewer: ${server.url}\nDeck: ${directory}\nStorage: ${server.storage === 'postgres' ? 'PostgreSQL, scoped by ?user=' : 'files'}\nEditor: ${new URL('/editor', server.url)}\nPress Ctrl+C to stop.`,
-  );
-  let stopping = false;
-  const stop = async () => {
-    if (stopping) return;
-    stopping = true;
-    await server.stop(true);
-    await server.closeStorage();
-  };
-  process.once('SIGINT', () => void stop());
-  process.once('SIGTERM', () => void stop());
-}
-
-if (import.meta.main) {
-  main().catch((error: unknown) => {
-    console.error('viewer:', error);
-    process.exitCode = 1;
   });
 }

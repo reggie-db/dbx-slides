@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { deckSchema, slideSchema } from '../packages/schema/src/deck.ts';
+import { deckSchema, slideSchema } from '@turboslide/schema/deck';
 
 export const VIEWER_PATHS = {
   viewer: '/',
@@ -8,8 +8,8 @@ export const VIEWER_PATHS = {
   actions: '/api/actions/',
   bundleUpload: '/api/decks/bundle',
   assets: '/deck-assets/',
-  editorScript: '/viewer-editor.js',
-  editorCss: '/viewer-editor.css',
+  editorScript: '/editor.js',
+  editorCss: '/editor.css',
   themeCss: '/viewer-theme.css',
 } as const;
 
