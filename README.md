@@ -27,13 +27,43 @@ Tools > Advanced tools shows more commands in the menus. The [documentation](htt
 - MCP: `pnpm exec turboslide mcp --deck <dir>` serves the actions as tools over standard input and output, and a running studio serves them at `/mcp`. See [MCP](https://www.turboslide.com/docs/agents/mcp).
 - HTTP: `POST /api/actions/<id>?deck=<deck>` on a running studio runs one action. See [HTTP actions](https://www.turboslide.com/docs/agents/http).
 
+### Agent skills
+
+The public `skills/` tree follows the Agent Skills `SKILL.md` convention. It includes the native
+Turboslide workflows and `presentation-design`, the reusable guidance for clear layouts, type,
+charts, diagrams, and visual review. The reusable guidance contains no Databricks customer or
+private Databricks material.
+
+List the available skills from this repository:
+
+```sh
+bunx skills add reggie-db/dbx-slides --list
+```
+
+Install one skill globally for Codex, or select another supported agent:
+
+```sh
+bunx skills add reggie-db/dbx-slides --skill presentation-design --global --agent codex --yes
+```
+
+Install the Turboslide authoring and verification workflow together:
+
+```sh
+bunx skills add reggie-db/dbx-slides \
+  --skill turboslide-create \
+  --skill turboslide-verify \
+  --global \
+  --agent codex \
+  --yes
+```
+
 ## Run it on your computer
 
 You need Node 24 and pnpm 11.15.1. Corepack, which ships with Node 24, installs that pnpm from `package.json`.
 
 ```sh
-git clone --depth 1 https://github.com/Kevin-Liu-01/Turboslide.git
-cd Turboslide
+git clone --depth 1 https://github.com/reggie-db/dbx-slides.git
+cd dbx-slides
 corepack enable
 pnpm install
 pnpm exec playwright-core install --with-deps chromium

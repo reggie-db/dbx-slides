@@ -1,6 +1,6 @@
 ---
 name: turboslide-verify
-description: Verify a Turboslide deck by artifact: render both themes, read the contact sheet by its cell map, run the grammar linter, judge with the named lenses and the Finding schema, apply mechanical fixes, verify exports against the web render. Use before claiming any slide, deck or export is done.
+description: 'Verify a Turboslide deck by artifact: render both themes, read the contact sheet by its cell map, run the grammar linter, judge with the named lenses and the Finding schema, apply mechanical fixes, verify exports against the web render. Use before claiming any slide, deck or export is done.'
 ---
 
 # Turboslide verify

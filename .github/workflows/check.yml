@@ -1,27 +1,28 @@
-# The checks every push to main runs on GitHub (docs/hardening/HARDENING.md HR-W#5, RUST-3): the
-# type check, the unit tests of every vitest project, the dependency audit and the realtime
-# Worker's tests. The guard (~/.config/turboslide/gt-follow.sh) still decides what reaches
-# production; this job records the same tree's checks where anyone can read them.
+# The public fork checks the code it changes and the public skill surface on pull requests and
+# every push to main. Upstream's full local chain remains authoritative for the product; this fork
+# has no production deployment.
 #
 # Every action is pinned by its commit (the tag beside it is the release the commit was read from
 # on 2026-10-12), the token reads the repository and nothing more, and checkout leaves no
-# credential in the git config. Browser tests skip: the runner has no Chrome for Testing, and the
-# local chain (scripts/check.mjs) and the guard run them. The tests that read the Prototemplate
-# checkout skip too, since the runner has none. The Rust crate's tests are not here; the native
-# job (HR-N#4) carries them.
+# credential in the git config. The workflow does not run tests that launch Chromium because the
+# runner does not install a browser. The upstream dependency audit remains visible but does not
+# fail this fork while the fork cannot update upstream's catalog independently.
 name: check
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: false
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -57,16 +58,21 @@ jobs:
       # step never hides another
       - name: Dependency audit (check step 28)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        continue-on-error: true
         run: node scripts/check.mjs --audit
 
       - name: Type check (check step 4)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm exec tsc -b
 
-      - name: Realtime Worker tests
+      - name: Public skill tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @turboslide/realtime-worker test
+        run: pnpm --filter @turboslide/agent exec vitest run src/__tests__/skills.test.ts
 
-      - name: Unit tests (check step 5)
+      - name: Export tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test
+        run: pnpm --filter @turboslide/export test
+
+      - name: CLI build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @turboslide/cli build

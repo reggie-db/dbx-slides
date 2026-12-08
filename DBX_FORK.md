@@ -14,25 +14,43 @@ The fork keeps one narrow integration seam in the native export package:
 The customization lets an embedding application supply its own licensed brand resources without
 copying or replacing Turboslide's renderer or export algorithms.
 
+The fork also maintains the repository's public Agent Skills. Reusable presentation guidance lives
+under `skills/`. The `presentation-design` skill is the canonical public layout and visual-review
+skill and excludes Databricks customer material and private Databricks instructions.
+
+The fork's `check` workflow runs the full TypeScript build, the public skill tests, the export
+tests, and the CLI build. It records upstream dependency-audit failures without failing the fork,
+and does not run inherited tests that launch Chromium on a runner where no browser is installed.
+
 ## Upstream updates
 
-`.github/workflows/upstream-sync.yml` checks upstream every day. When upstream moves, it creates a
-pull request from the upstream commit into this fork. The workflow tests the merge locally and
-records whether the customization still typechecks, its focused tests pass, and the CLI builds.
-Conflicts remain visible in the pull request for manual resolution.
+`.github/workflows/upstream-sync.yml` checks upstream once each Monday. When upstream moves, it
+updates the single `automation/upstream-sync` branch and opens or updates a pull request into
+`main`. The workflow tests the merge locally and records whether the customization still
+typechecks, its focused tests pass, and the CLI builds. Conflicts remain visible in the pull
+request for manual resolution. The workflow never merges the pull request or writes directly to
+`main`.
+
+All other work uses a topic branch and a pull request into `main`. The `check` workflow runs on
+pull requests, merge-queue commits, and pushes to `main`.
 
 ## Releases
 
-Push a semantic version tag beginning with `v`, such as `v2026.1008.3-dbx.1`, to run
-`.github/workflows/release.yml`. Each supported runner publishes a platform-specific archive and a
-SHA-256 checksum to the GitHub release.
+After the `check` workflow succeeds, create an annotated, v-prefixed semantic version tag on that
+reviewed commit in `main`, such as `v2026.12.8-dbx.1`, then push the tag to run
+`.github/workflows/release.yml`. Ordinary branch pushes never publish releases. A manual workflow
+run can resume an existing draft tag, but a published release is immutable and requires a new
+version.
+
+The workflow creates a draft release, builds every supported platform, uploads a platform-specific
+archive and SHA-256 checksum, and publishes the release only after every build succeeds.
 
 Each archive contains:
 
 - `bin/dbx-slides`, the stable executable entry for lazy installers.
 - The production CLI deployment under `apps/cli`.
 - The native theme and font resources used by bundled rendering and export.
-- `release.json`, which records the fork revision, upstream revision, version, platform, and
+- `release.json`, which records the fork revision, upstream repository, version, platform, and
   architecture.
 
 The archive is suitable for a multi-file installer such as `@dbx-tools/core` `bin.ensure()`. Point

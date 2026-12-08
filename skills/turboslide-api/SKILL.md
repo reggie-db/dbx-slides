@@ -1,6 +1,6 @@
 ---
 name: turboslide-api
-description: Discover and use Turboslide's action table through the CLI, MCP or HTTP: read the deck, make the smallest typed write with baseRevision, take a lease, re-read the normalized result. Use for programmatic or batch work that should not depend on an open browser page.
+description: "Discover and use Turboslide's action table through the CLI, MCP or HTTP: read the deck, make the smallest typed write with baseRevision, take a lease, re-read the normalized result. Use for programmatic or batch work that should not depend on an open browser page."
 ---
 
 # Turboslide API

@@ -1,6 +1,6 @@
 ---
 name: turboslide-create
-description: Write or revise Turboslide slides in the GT deck grammar: typed blocks in named slots, slug ids, the four-rule text markup, the twelve archetypes with their plate rules. Use when the requested outcome is a slide or a deck that must look like the GT brand deck.
+description: 'Write or revise Turboslide slides in the GT deck grammar: typed blocks in named slots, slug ids, the four-rule text markup, the twelve archetypes with their plate rules. Use when the requested outcome is a slide or a deck that must look like the GT brand deck.'
 ---
 
 # Turboslide create

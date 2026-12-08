@@ -2,8 +2,7 @@ name: upstream sync
 
 on:
   schedule:
-    - cron: '17 13 * * *'
-  workflow_dispatch:
+    - cron: '17 13 * * 1'
 
 permissions:
   contents: write
@@ -18,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      GH_TOKEN: ${{ github.token }}
       UPSTREAM_REPOSITORY: Kevin-Liu-01/Turboslide
       UPSTREAM_BRANCH: main
       TURBOSLIDE_SKIP_BROWSER: '1'
@@ -27,6 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Fetch upstream
         id: upstream
@@ -80,15 +79,28 @@ jobs:
         id: branch
         if: steps.upstream.outputs.changed == 'true'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          branch="automation/upstream-${{ steps.upstream.outputs.short_sha }}"
-          git push --force origin "${{ steps.upstream.outputs.sha }}:refs/heads/${branch}"
+          branch="automation/upstream-sync"
+          sha="${{ steps.upstream.outputs.sha }}"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" \
+              -f sha="$sha" \
+              -F force=true >/dev/null
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f ref="refs/heads/${branch}" \
+              -f sha="$sha" >/dev/null
+          fi
           echo "name=${branch}" >> "$GITHUB_OUTPUT"
 
       - name: Open or update pull request
         if: steps.upstream.outputs.changed == 'true'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           branch="${{ steps.branch.outputs.name }}"
@@ -107,12 +119,19 @@ jobs:
           - the native CLI distribution build
 
           Resolve merge conflicts manually when the result is conflict.
+
+          This workflow never merges the pull request or writes to main.
           EOF
-          number="$(gh pr list --state open --head "$branch" --json number --jq '.[0].number // empty')"
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head "$branch" \
+            --json number --jq '.[0].number // empty')"
           if [ -n "$number" ]; then
-            gh pr edit "$number" --body-file "$body_file"
+            gh pr edit "$number" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Sync upstream ${{ steps.upstream.outputs.short_sha }}" \
+              --body-file "$body_file"
           else
             gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
               --base main \
               --head "$branch" \
               --title "Sync upstream ${{ steps.upstream.outputs.short_sha }}" \

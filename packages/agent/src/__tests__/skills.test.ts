@@ -1,7 +1,5 @@
-// The skills test (SPEC 7.5; MILESTONES M4 item 3): the four SKILL.md files exist in Glyphfield's
-// shape (front matter with the directory's name and a description, under 50 lines, one reference
-// file they link, a completion section), each has its agents/openai.yaml, and the generated
-// reference tables agree with the action table and the rule table by name.
+// The skills test (SPEC 7.5; MILESTONES M4 item 3): the public SKILL.md files follow the standard
+// shape, and the four generated product skills agree with the action and rule tables by name.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -12,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../generate/contracts.ts';
 import { generateManifest } from '../generate/manifest.ts';
 
-const SKILLS: Record<string, { reference: string; mentions: string[] }> = {
+const PRODUCT_SKILLS: Record<string, { reference: string; mentions: string[] }> = {
   'turboslide-create': { reference: 'grammar.md', mentions: ['slide.insert', 'baseRevision'] },
   'turboslide-api': {
     reference: 'actions.md',
@@ -25,6 +23,14 @@ const SKILLS: Record<string, { reference: string; mentions: string[] }> = {
   'turboslide-verify': {
     reference: 'verification.md',
     mentions: ['judge bundle', 'judge-loop', 'turboslide fix'],
+  },
+};
+
+const PUBLIC_SKILLS: Record<string, { reference: string; mentions: string[] }> = {
+  ...PRODUCT_SKILLS,
+  'presentation-design': {
+    reference: 'layouts.md',
+    mentions: ['reading order', 'native', 'editable'],
   },
 };
 
@@ -46,8 +52,8 @@ function frontMatter(text: string): Record<string, string> {
   return out;
 }
 
-describe('the four skills', () => {
-  for (const [name, expected] of Object.entries(SKILLS)) {
+describe('the public skills', () => {
+  for (const [name, expected] of Object.entries(PUBLIC_SKILLS)) {
     it(`${name}/SKILL.md has the shape and points at its reference`, () => {
       const path = `skills/${name}/SKILL.md`;
       expect(existsSync(join(REPO_ROOT, path)), path).toBe(true);
@@ -71,7 +77,9 @@ describe('the four skills', () => {
 
   it('are the skills the manifest names', () => {
     const manifest = generateManifest();
-    expect(manifest.skills.map((skill) => skill.name).sort()).toEqual(Object.keys(SKILLS).sort());
+    expect(manifest.skills.map((skill) => skill.name).sort()).toEqual(
+      Object.keys(PRODUCT_SKILLS).sort(),
+    );
     for (const skill of manifest.skills)
       expect(existsSync(join(REPO_ROOT, skill.path)), skill.path).toBe(true);
   });

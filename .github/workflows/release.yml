@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
@@ -21,22 +21,54 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      contents: write
     outputs:
       tag: ${{ steps.tag.outputs.value }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Resolve tag
         id: tag
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ github.event.inputs.tag }}
           REF_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           tag="${INPUT_TAG:-$REF_TAG}"
-          case "$tag" in v*) ;; *) echo "release tag must begin with v" >&2; exit 2 ;; esac
+          pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+          pattern+='(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?'
+          pattern+='(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! "$tag" =~ $pattern ]]; then
+            echo "release tag must be a v-prefixed semantic version" >&2
+            exit 2
+          fi
+          if [ "$(git cat-file -t "refs/tags/$tag")" != "tag" ]; then
+            echo "release tag must be annotated" >&2
+            exit 2
+          fi
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          commit="$(git rev-parse "refs/tags/$tag^{commit}")"
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "release tag must point to a commit on main" >&2
+            exit 2
+          fi
+          passed="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${commit}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "check" and .conclusion == "success")] | length')"
+          if [ "$passed" -eq 0 ]; then
+            echo "the main check must succeed before the release tag is built" >&2
+            exit 2
+          fi
           echo "value=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Create GitHub release
+      - name: Create draft GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,12 +76,23 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
+            if [ "$draft" != "true" ]; then
+              echo "published releases are immutable; create a new tag" >&2
+              exit 2
+            fi
             exit 0
           fi
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --generate-notes \
+            --draft
 
   build:
     needs: prepare
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -118,13 +161,14 @@ jobs:
           EOF
           chmod +x "$root/bin/dbx-slides"
           export BUN_VERSION="$(bun --version)"
+          export RELEASE_REVISION="$(git rev-parse HEAD)"
           node -e '
             const fs = require("node:fs");
             const data = {
               name: "dbx-slides",
               version: process.env.TAG.slice(1),
-              revision: process.env.GITHUB_SHA,
-              upstream: "Kevin-Liu-01/Turboslide",
+              revision: process.env.RELEASE_REVISION,
+              upstreamRepository: "Kevin-Liu-01/Turboslide",
               platform: process.platform,
               architecture: process.arch,
               node: process.version,
@@ -150,3 +194,17 @@ jobs:
           set -euo pipefail
           gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
             --repo "$GITHUB_REPOSITORY" --clobber
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Publish completed release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

@@ -1,0 +1,46 @@
+---
+name: presentation-design
+description: Design and refine editable presentation slides with clear reading order, native layouts, semantic color roles, deliberate typography, useful charts, and reusable components. Use for deck composition and visual review, not application screens or private brand systems.
+---
+
+# Presentation design
+
+Design the message and reading order before styling the slide. Keep the result editable.
+
+## Compose the slide
+
+1. Read the deck, its theme or brand kit, and adjacent slides before adding a visual language.
+2. Read [references/layouts.md](references/layouts.md) and choose the simplest pattern that fits
+   the message. Use a native layout or reusable component when one expresses the idea.
+3. Give the slide one principal message and a clear reading order. Remove repeated copy before
+   reducing type size or adding another panel.
+4. Use freeform positioning only when the composition cannot be expressed by a shared layout.
+   Keep the deck's grid, measures, spacing, and recurring metadata aligned.
+
+## Preserve meaning and editability
+
+- Keep text, tables, chart data, diagrams, and shapes native. Do not flatten a slide to hide
+  layout problems or turn a slide-sized screenshot into the design.
+- Resolve canvas, foreground, accent, separator, and chart colors through semantic roles. Pair
+  every surface with an explicit readable foreground and separator.
+- Preserve business copy, values, units, denominators, and product artwork during style-only
+  changes. A visual change is not permission to invent a claim or replace source data.
+- Use the selected type roles and available font catalog. Re-measure text after a font change;
+  different metrics are not an automatic reflow engine.
+- Prefer one chart that answers one question. Label the important values and state the period,
+  unit, or denominator. Use a table or sentence when it communicates the evidence more directly.
+
+## Review the result
+
+- Check bounds, overflow, collisions, alignment, contrast, font availability, image aspect ratios,
+  and the requested export. Inspect every supported appearance.
+- Review by lens: composition, visual consistency, copy, factual accuracy, completeness, then art
+  direction. Tie each finding to a slide and object and propose a concrete correction.
+- Keep known limitations explicit. Do not hide them by shrinking copy, flattening content, or
+  adding decoration.
+
+## Completion
+
+The design is complete when the slide communicates its principal message at presentation scale,
+the native document remains editable, validation and render evidence pass, and the exported
+artifact preserves the intended hierarchy.

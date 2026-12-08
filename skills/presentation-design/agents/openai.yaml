@@ -1,0 +1,5 @@
+interface:
+  display_name: 'Presentation design'
+  short_description: 'Design clear, editable slide layouts'
+  brand_color: '#070707'
+  default_prompt: 'Use $presentation-design to compose or review these slides.'

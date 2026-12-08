@@ -1,6 +1,6 @@
 ---
 name: turboslide-studio
-description: Operate the live Turboslide studio programmatically through window.turboslide.studio: accessible controls and data-control ids, exact source round trips through the source drawer, view state, presenting, and the attached-session bridge that lets MCP drive an open page. Use when the task depends on an open browser page or authentic rendering.
+description: 'Operate the live Turboslide studio programmatically through window.turboslide.studio: accessible controls and data-control ids, exact source round trips through the source drawer, view state, presenting, and the attached-session bridge that lets MCP drive an open page. Use when the task depends on an open browser page or authentic rendering.'
 ---
 
 # Turboslide studio
