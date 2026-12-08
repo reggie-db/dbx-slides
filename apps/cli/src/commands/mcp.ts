@@ -15,7 +15,6 @@
 // registered here, so not offered as tools: asset.*, material.capture and view.goto, whose handlers
 // land with their packages.
 import { existsSync, watch as fsWatch } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, resolve } from 'node:path';
 
 import { createDispatcher } from '@turboslide/agent/dispatch';
@@ -75,6 +74,7 @@ import { canvasCounts, registerStoreActions } from '../store-actions.ts';
 import { recordDeps } from '../write.ts';
 import { headlessCanvasMeasurer, headlessFitMeasurer } from '../deps/canvas.ts';
 import { build } from './build.ts';
+import { cliVersion } from './banner.ts';
 import { decksDirOfDeck, registerDeckActions } from './deck.ts';
 import { exportCommand } from './export.ts';
 import { judge } from './judge.ts';
@@ -716,21 +716,11 @@ export async function mcp(ctx: CommandContext): Promise<number> {
     author: ctx.author,
     log: (line) => ctx.out.warn(line),
   };
-  const { server, tools } = createDeckServer(env, loaded.deck.id, await cliVersion());
+  const { server, tools } = createDeckServer(env, loaded.deck.id, cliVersion());
   ctx.out.warn(
     `turboslide mcp: ${loaded.deck.id} at revision ${loaded.deck.revision} from ${dir}; ${tools.length} tools; derived files under ${derived}; stdio`,
   );
   await serveStdio(server);
   ctx.out.warn('turboslide mcp: connection closed');
   return EXIT.ok;
-}
-
-async function cliVersion(): Promise<string> {
-  try {
-    const text = await readFile(new URL('../../package.json', import.meta.url), 'utf8');
-    const parsed = JSON.parse(text) as { version?: unknown };
-    return typeof parsed.version === 'string' ? parsed.version : '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
 }

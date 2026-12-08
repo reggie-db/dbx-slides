@@ -8,6 +8,7 @@
 // byte identical with and without it. `commands/version.ts` is the `version save|list|restore`
 // command and is not this file.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { describeBackends } from '@turboslide/effects/select';
 import { ACTION_IDS } from '@turboslide/schema/actions';
@@ -50,7 +51,7 @@ export function releaseVersion(updates: string): string {
 /** The version of apps/cli/package.json, the release's (releaseVersion); 0.0.0 when it cannot be read. */
 export function cliVersion(): string {
   try {
-    const text = readFileSync(new URL('../../package.json', import.meta.url), 'utf8');
+    const text = readFileSync(join(repoRoot(), 'apps/cli/package.json'), 'utf8');
     const parsed = JSON.parse(text) as { version?: unknown };
     return typeof parsed.version === 'string' ? parsed.version : '0.0.0';
   } catch {
