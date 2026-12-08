@@ -6,6 +6,7 @@ import type { ActionId } from '@turboslide/schema/actions';
 import { ACTIONS, actionsOn } from '@turboslide/schema/actions';
 import { ConflictError, NotImplementedError } from '@turboslide/schema/errors';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import {
   deriveTools,
   imagePathsOf,
@@ -16,6 +17,7 @@ import {
   toolError,
   toolErrorBody,
   toolResult,
+  toJsonSchema,
   OUTPUT_PROPERTY_BUDGET,
   compactOutputSchema,
 } from './tools.ts';
@@ -118,6 +120,25 @@ describe('deriveTools', () => {
 
     const remove = toolEntry(ACTIONS['slide.remove']);
     expect(remove.tool.annotations?.destructiveHint).toBe(true);
+  });
+
+  it('preserves the draft-07 dialect and deduplicates repeated input schemas with references', () => {
+    const schema = ACTIONS['slide.update'].input;
+    const compact = toJsonSchema(schema, 'input');
+    const inline = z.toJSONSchema(schema, {
+      target: 'draft-7',
+      io: 'input',
+      unrepresentable: 'any',
+    });
+    expect(compact.$schema).toBe('http://json-schema.org/draft-07/schema#');
+    expect(JSON.stringify(compact)).toContain('#/definitions/');
+    expect(new TextEncoder().encode(JSON.stringify(compact)).length).toBeLessThan(
+      new TextEncoder().encode(JSON.stringify(inline)).length,
+    );
+
+    const tool = toolEntry(ACTIONS['slide.update']).tool;
+    expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
+    expect(tool.outputSchema?.$schema).toBe('http://json-schema.org/draft-07/schema#');
   });
 
   it('wraps list outputs under items and count and marks the render tools', () => {
