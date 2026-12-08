@@ -1,0 +1,311 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { INTER_ITALIC } from '../packages/fonts/src/inter.ts';
+import { workedDocument } from '../packages/schema/src/fixtures.ts';
+import { packDeckDir } from '../packages/store/src/pack.ts';
+import { inspectBundle } from '../packages/store/src/unpack.ts';
+import {
+  assetBase,
+  bundleDownloadPath,
+  pagePath,
+  VIEWER_PATHS,
+  VIEWER_USER_HEADER,
+} from './viewer-shared.ts';
+import { parseViewerArgs, renderViewer, startViewer } from './viewer.ts';
+
+describe('Bun viewer', () => {
+  let root: string;
+  let directory: string;
+  let stateDir: string;
+  let server: Awaited<ReturnType<typeof startViewer>>;
+  const document = workedDocument();
+  const deck = {
+    ...document.deck,
+    id: 'first',
+    title: 'Viewer test',
+    assets: {},
+    sections: [{ id: 'brand', name: 'Brand', slideIds: ['title', 'thesis'] }],
+  };
+  const request = (path = '/', options?: RequestInit) => fetch(new URL(path, server.url), options);
+  const documentRequest = (user = 'local-editor', deckId = deck.id) =>
+    request(`${VIEWER_PATHS.document}?${new URLSearchParams({ deck: deckId })}`, {
+      headers: { [VIEWER_USER_HEADER]: user },
+    });
+  const dispatchAction = (
+    id: string,
+    input: unknown,
+    user = 'local-editor',
+    deckId = deck.id,
+    origin = server.url.origin,
+  ) =>
+    request(`${VIEWER_PATHS.actions}${id}?${new URLSearchParams({ deck: deckId })}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: origin,
+        [VIEWER_USER_HEADER]: user,
+      },
+      body: JSON.stringify(input),
+    });
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), 'dbx-slides-viewer-'));
+    directory = join(root, 'first');
+    stateDir = join(root, 'state');
+    for (const id of ['first', 'second']) {
+      const target = join(root, id);
+      await mkdir(join(target, 'slides'), { recursive: true });
+      await writeFile(
+        join(target, 'deck.json'),
+        JSON.stringify({ ...deck, id, title: id === 'first' ? deck.title : 'Second deck' }),
+      );
+      for (const slideId of deck.sections[0]!.slideIds) {
+        await writeFile(
+          join(target, 'slides', `${slideId}.json`),
+          JSON.stringify(document.slides[slideId]),
+        );
+      }
+    }
+    server = await startViewer({ directory, port: 0, stateDir });
+  });
+
+  afterAll(async () => {
+    await server?.stop(true);
+    await server?.closeStorage();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  test('serves the viewer and editor directly without an iframe or Vite', async () => {
+    const viewerRedirect = await request('/?user=reggie.pierce', { redirect: 'manual' });
+    expect(viewerRedirect.status).toBe(302);
+    expect(viewerRedirect.headers.get('Location')).toBe(
+      '/?deck=first&slide=1&user=reggie.pierce#1',
+    );
+    const viewer = await request(viewerRedirect.headers.get('Location')!);
+    const viewerHtml = await viewer.text();
+    expect(viewer.status).toBe(200);
+    expect(viewer.headers.get('Content-Security-Policy')).toBe('frame-ancestors *');
+    expect(viewerHtml).toContain('id="viewer"');
+    expect(viewerHtml).toContain('data-mode="grid"');
+    expect(viewerHtml).toContain('data-mode="book"');
+    expect(viewerHtml).not.toContain('<iframe');
+    expect(viewerHtml).not.toContain('@vite/client');
+
+    const editorRedirect = await request('/editor?user=reggie.pierce', { redirect: 'manual' });
+    expect(editorRedirect.status).toBe(302);
+    expect(editorRedirect.headers.get('Location')).toBe(
+      '/editor?deck=first&slide=1&user=reggie.pierce',
+    );
+    const editor = await request(editorRedirect.headers.get('Location')!);
+    const editorHtml = await editor.text();
+    expect(editor.status).toBe(200);
+    expect(editorHtml).toContain(VIEWER_PATHS.editorScript);
+    expect(editorHtml).toContain(VIEWER_PATHS.themeCss);
+    expect(editorHtml).toContain('data-user="reggie.pierce"');
+    expect(editorHtml).toContain('id="gt-mark"');
+    expect(editorHtml).not.toContain('<iframe');
+    expect(server.hostname).toBe('127.0.0.1');
+
+    const proxiedEditor = await request('/editor?deck=first&user=another.user', {
+      headers: { [VIEWER_USER_HEADER]: 'reggie.pierce' },
+    });
+    expect(await proxiedEditor.text()).toContain('data-user="reggie.pierce"');
+  });
+
+  test('parses the one PostgreSQL flag and no iframe mode', () => {
+    expect(parseViewerArgs(['--postgres-url', 'postgresql://127.0.0.1:5432/slides'])).toEqual({
+      port: 4321,
+      postgresUrl: 'postgresql://127.0.0.1:5432/slides',
+      help: false,
+    });
+    expect(() => parseViewerArgs(['--postgresUrl', 'postgresql://127.0.0.1/slides'])).toThrow(
+      "Unknown option '--postgresUrl'",
+    );
+    expect(() => parseViewerArgs(['--postgres', 'postgresql://127.0.0.1/slides'])).toThrow(
+      "Unknown option '--postgres'",
+    );
+    expect(() => parseViewerArgs(['--embed'])).toThrow("Unknown option '--embed'");
+    expect(() => parseViewerArgs(['--port', '70000'])).toThrow(
+      '--port must be an integer from 0 to 65535',
+    );
+  });
+
+  test('uses the query user as the action author', async () => {
+    const before = await (await documentRequest('reggie.pierce')).json();
+    const saved = await dispatchAction(
+      'slide.update',
+      {
+        slideId: 'title',
+        mutations: [
+          {
+            op: 'slide.set',
+            slideId: 'title',
+            path: '/heading',
+            value: 'Saved through the direct editor',
+          },
+        ],
+        baseRevision: before.deck.revision,
+      },
+      'reggie.pierce',
+    );
+    expect(saved.status).toBe(200);
+    const versions = (await readdir(join(directory, 'versions')))
+      .filter((file) => /^\d+\.json$/.test(file))
+      .sort((left, right) => Number.parseInt(left) - Number.parseInt(right));
+    const latest = JSON.parse(
+      await readFile(join(directory, 'versions', versions.at(-1)!), 'utf8'),
+    );
+    expect(latest.author).toEqual({
+      kind: 'human',
+      name: 'reggie.pierce',
+      principalId: 'local:reggie.pierce',
+    });
+  });
+
+  test('lists, copies and opens presentations through the native file controls', async () => {
+    const listed = await dispatchAction('deck.list', {}, 'reggie.pierce');
+    expect(listed.status).toBe(200);
+    expect((await listed.json()).map((row: { id: string }) => row.id)).toEqual(
+      expect.arrayContaining(['first', 'second']),
+    );
+
+    const before = await (await documentRequest('reggie.pierce')).json();
+    const copied = await dispatchAction(
+      'deck.copy',
+      {
+        id: 'first',
+        name: 'Direct copy',
+        newId: 'direct-copy',
+        baseRevision: before.deck.revision,
+      },
+      'reggie.pierce',
+    );
+    expect(copied.status).toBe(200);
+    expect(await copied.json()).toMatchObject({ deckId: 'direct-copy', title: 'Direct copy' });
+
+    const opened = await request('/edit/direct-copy?user=reggie.pierce', { redirect: 'manual' });
+    expect(opened.status).toBe(302);
+    expect(opened.headers.get('Location')).toBe(
+      '/editor?deck=direct-copy&slide=1&user=reggie.pierce',
+    );
+  });
+
+  test('uploads a bundle and lists it immediately', async () => {
+    const packed = packDeckDir(directory);
+    const response = await request(VIEWER_PATHS.bundleUpload, {
+      method: 'POST',
+      headers: {
+        Origin: server.url.origin,
+        'Content-Type': 'application/zip',
+        [VIEWER_USER_HEADER]: 'reggie.pierce',
+      },
+      body: new Blob([packed.zip], { type: 'application/zip' }),
+    });
+    expect(response.status).toBe(201);
+    const uploaded = await response.json();
+    expect(uploaded.id).toBe('first-2');
+    const listed = await dispatchAction('deck.list', {}, 'reggie.pierce');
+    expect((await listed.json()).map((row: { id: string }) => row.id)).toContain('first-2');
+  });
+
+  test('downloads a user-scoped bundle through the editor route', async () => {
+    const response = await request(bundleDownloadPath('first', 'reggie.pierce'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toBe('application/zip');
+    expect(response.headers.get('Content-Disposition')).toMatch(
+      /^attachment; filename="first-r\d+\.zip"$/,
+    );
+    const inspected = inspectBundle(new Uint8Array(await response.arrayBuffer()));
+    expect(inspected.manifest).toMatchObject({ deckId: 'first', title: 'Viewer test' });
+
+    expect((await request(bundleDownloadPath('does-not-exist', 'reggie.pierce'))).status).toBe(404);
+  });
+
+  test('rejects malformed identities, cross-origin writes and unknown presentations', async () => {
+    expect((await request('/?user=../reggie')).status).toBe(400);
+    expect(
+      (await dispatchAction('slide.update', {}, 'reggie', 'first', 'https://other.example')).status,
+    ).toBe(403);
+    expect((await request('/?deck=does-not-exist')).status).toBe(404);
+    expect(
+      (await request('/', { headers: { Host: 'public.example', 'X-Forwarded-Host': 'localhost' } }))
+        .status,
+    ).toBe(403);
+  });
+
+  test('serves assets and fonts while blocking unlisted files and symlinks', async () => {
+    const asset = document.deck.assets['site-home']!;
+    await mkdir(join(directory, 'assets'), { recursive: true });
+    await writeFile(join(directory, 'assets/site-home-light.jpg'), 'public asset');
+    await writeFile(join(root, 'private.txt'), 'private');
+    await symlink(join(root, 'private.txt'), join(directory, 'assets/site-home-dark.jpg'));
+    await writeFile(
+      join(directory, 'deck.json'),
+      JSON.stringify({
+        ...JSON.parse(await readFile(join(directory, 'deck.json'), 'utf8')),
+        assets: { [asset.id]: asset },
+      }),
+    );
+    const response = await request(
+      `${assetBase('first', 'reggie.pierce')}assets/site-home-light.jpg`,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('public asset');
+    expect(
+      (await request(`${assetBase('first', 'reggie.pierce')}assets/site-home-dark.jpg`)).status,
+    ).toBe(404);
+    expect((await request(`${assetBase('first', 'reggie.pierce')}deck.json`)).status).toBe(404);
+    expect(
+      (
+        await request(`${assetBase('first', 'another.user')}assets/site-home-light.jpg`, {
+          headers: { [VIEWER_USER_HEADER]: 'reggie.pierce' },
+        })
+      ).status,
+    ).toBe(404);
+
+    const font = await request(`/assets/${INTER_ITALIC.file}`);
+    expect(font.status).toBe(200);
+    expect((await font.arrayBuffer()).byteLength).toBe(INTER_ITALIC.bytes);
+    await writeFile(
+      join(directory, 'deck.json'),
+      JSON.stringify({
+        ...JSON.parse(await readFile(join(directory, 'deck.json'), 'utf8')),
+        assets: {},
+      }),
+    );
+  });
+
+  test('supports HEAD and does not expose unrelated server surfaces', async () => {
+    const head = await request('/?deck=first', { method: 'HEAD' });
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe('');
+    for (const path of ['/deck.json', '/api/agent', '/mcp', '/openapi.json', '/frame/viewer']) {
+      expect((await request(path)).status).toBe(404);
+    }
+  });
+
+  test('shares direct page paths', () => {
+    expect(pagePath('editor', 'second', 2)).toBe('/editor?deck=second&slide=2&user=local-editor');
+    expect(pagePath('viewer', 'second', 2, 'reggie.pierce')).toBe(
+      '/?deck=second&slide=2&user=reggie.pierce#2',
+    );
+    expect(pagePath('viewer', 'second', 2, 'reggie.pierce', { present: true })).toBe(
+      '/?deck=second&slide=2&user=reggie.pierce&present=1#2',
+    );
+    expect(assetBase('second', 'reggie.pierce')).toBe('/deck-assets/reggie.pierce/second/');
+    expect(bundleDownloadPath('second', 'reggie.pierce')).toBe(
+      '/api/decks/second/bundle?user=reggie.pierce',
+    );
+  });
+
+  test('fails rather than silently omitting missing slides', async () => {
+    const missing = join(root, 'missing');
+    await mkdir(join(missing, 'slides'), { recursive: true });
+    await writeFile(join(missing, 'deck.json'), JSON.stringify(deck));
+    await writeFile(join(missing, 'slides/title.json'), JSON.stringify(document.slides.title));
+    await expect(renderViewer(missing)).rejects.toThrow('Missing slides: thesis');
+  });
+});

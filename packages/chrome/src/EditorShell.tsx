@@ -457,6 +457,40 @@ function pictureKindOf(input: { format?: string }): 'jpg' | 'png' {
  */
 const TRASH_REFUSED_EVENT = 'turboslide:trash-refused';
 
+const EMBEDDED_HIDDEN_ITEMS = [
+  'title.appIcon',
+  'title.assist',
+  'title.comments',
+  'title.presence',
+  'title.presence.follow',
+  'title.presence.goTo',
+  'title.presence.joinChat',
+  'title.presence.me',
+  'title.share',
+  'title.signIn',
+  'title.account',
+  'title.account.changeName',
+  'title.account.changeAvatar',
+  'title.account.signIn',
+  'title.account.signOut',
+  'title.account.forget',
+  'title.account.sessions',
+  'file.share',
+  'file.share.withOthers',
+  'file.share.publish',
+  'file.share.copyLink',
+  'view.comments',
+  'view.comments.showAll',
+  'view.comments.expand',
+  'view.comments.minimize',
+  'view.comments.hide',
+  'view.mode.commenting',
+  'insert.comment',
+  'tools.notificationSettings',
+  'extensions.embedInSite',
+  'help.improve',
+] as const;
+
 export function EditorShell({
   input,
   sidebar,
@@ -467,6 +501,7 @@ export function EditorShell({
   children,
 }: EditorShellProps) {
   const shell = usePtShell();
+  const applicationChrome = chrome !== 'formatting';
   const shellRef = useRef<ShellState>(shell);
   shellRef.current = shell;
   const inputRef = useRef(input);
@@ -694,10 +729,14 @@ export function EditorShell({
     ],
   );
 
-  const menuContext = useMemo(
-    () => buildMenuContext({ ...input, regroup: regroup !== null }, effectiveSettings, platform),
-    [input, effectiveSettings, platform, regroup],
-  );
+  const menuContext = useMemo(() => {
+    const context = buildMenuContext(
+      { ...input, regroup: regroup !== null },
+      effectiveSettings,
+      platform,
+    );
+    return chrome === 'embedded' ? { ...context, hiddenItems: EMBEDDED_HIDDEN_ITEMS } : context;
+  }, [input, effectiveSettings, platform, regroup, chrome]);
 
   /* an editor whose presentation lives in the tab alone (docs/SITE.md D10): a snackbar that
      carries the tab's sentence carries its button too, whichever path said it */
@@ -865,6 +904,11 @@ export function EditorShell({
       const plan = menuActionPlan(item, facts());
       if ('refused' in plan) {
         say(plan.refused);
+        return;
+      }
+      if (plan.action === 'view.present') {
+        if (current.present?.start) current.present.start(false);
+        else shellRef.current.setPresent(true);
         return;
       }
       /* a batch plan is one write per input, in order (Slide > Delete slide on several cards,
@@ -2644,11 +2688,19 @@ export function EditorShell({
 
   return (
     <EditorShellContext value={state}>
-      {chrome === 'full' ? (
-        <>
-          <TitleRow compact={compact} onShowMenus={() => setCompact(false)} />
-          <MenuBar />
-        </>
+      {applicationChrome ? (
+        chrome === 'embedded' ? (
+          <TitleRow
+            compact={compact}
+            onShowMenus={() => setCompact(false)}
+            menu={<MenuBar className="is-inline" />}
+          />
+        ) : (
+          <>
+            <TitleRow compact={compact} onShowMenus={() => setCompact(false)} />
+            <MenuBar />
+          </>
+        )
       ) : null}
       {/* View > Mode > Viewing draws no toolbar, as Google's does; Commenting and Editing keep it
           (docs/archive/rounds/RETURN.md 2.14 item 6; EditorShell.css zeroes the row from the root's data-edit-mode).
@@ -2657,7 +2709,7 @@ export function EditorShell({
           check reads it (the return round's integration; build/integrator.md section 2) */}
       {mode === 'viewing' ? (
         evaluate('viewOnly', menuContext) ? (
-          chrome === 'full' ? (
+          applicationChrome ? (
             <div
               className="ts-toolbar is-view-only"
               role="toolbar"
@@ -2670,7 +2722,7 @@ export function EditorShell({
         ) : null
       ) : (
         <div className="ts-toolbar" role="toolbar" aria-label="Toolbar" data-control="toolbar">
-          {chrome === 'full' ? (
+          {applicationChrome ? (
             <>
               {/* the phone editor's one Menus key, drawn under 720 px where the menu bar row leaves
                   (NEXT.md 4.1.3 item 18; PhoneEditor.css) */}
@@ -2681,7 +2733,7 @@ export function EditorShell({
           <ToolbarTail chrome={chrome} />
         </div>
       )}
-      {chrome === 'full' ? (
+      {applicationChrome ? (
         <PanelBoundary place="filmstrip" control="filmstrip.broken" onError={input.onPanelError}>
           {sidebar}
         </PanelBoundary>
@@ -2745,12 +2797,12 @@ export function EditorShell({
             </div>
           ) : null}
         </div>
-        {chrome === 'full' && speakerNotes && input.notes !== undefined ? (
+        {applicationChrome && speakerNotes && input.notes !== undefined ? (
           <div className="ts-notes-slot">{input.notes}</div>
         ) : null}
-        {chrome === 'full' ? input.drawer : null}
+        {applicationChrome ? input.drawer : null}
       </section>
-      {chrome === 'full' || panel === 'formatOptions' ? (
+      {applicationChrome || panel === 'formatOptions' ? (
         <div className="ts-rpanel">
           {/* the Suspense sits outside the boundary the panel id keys: a switch to a lazy panel is a
               transition (switchPanel), and React keeps the shown panel only in a boundary that was
@@ -2780,7 +2832,7 @@ export function EditorShell({
       >
         <Suspense fallback={null}>{dialogNode}</Suspense>
       </PanelBoundary>
-      {chrome === 'full' ? (
+      {applicationChrome ? (
         <>
           <ToolFinder
             open={toolFinderOpen}
@@ -2819,7 +2871,7 @@ export function EditorShell({
         </>
       ) : null}
       <Snackbar message={snackbar.message} onDismiss={snackbar.dismiss} />
-      {chrome === 'full' ? (
+      {applicationChrome ? (
         <AnnouncerRegion
           on={effectiveSettings.announce === true}
           presence={input.presence}

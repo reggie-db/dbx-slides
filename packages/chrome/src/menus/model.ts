@@ -3561,6 +3561,8 @@ export type BlockFamily = 'text' | 'shape' | 'image' | 'line' | 'table' | 'chart
 
 export type MenuContext = {
   platform: Platform;
+  /** item ids omitted by the current editor composition */
+  hiddenItems?: readonly string[];
   /** which region has focus */
   focus: 'filmstrip' | 'canvas' | 'text' | 'notes' | 'none';
   /** the current slide, or null when the deck has none */

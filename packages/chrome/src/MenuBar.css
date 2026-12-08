@@ -26,6 +26,23 @@
   height: 100%;
 }
 
+.ts-title-row > .ts-title-l > .ts-menubar.is-inline {
+  flex: 0 1 auto;
+  width: auto;
+  height: 32px;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.ts-title-row > .ts-title-l > .ts-menubar.is-inline .ts-menubar-titles {
+  min-width: max-content;
+}
+
+.ts-title-row > .ts-title-l > .ts-menubar.is-inline .ts-menubar-title {
+  padding: 0 9px;
+}
+
 .ts-menubar-title {
   appearance: none;
   background: none;
@@ -64,5 +81,9 @@
 
   .ts-menubar-title {
     padding: 0 8px;
+  }
+
+  .ts-title-row > .ts-title-l > .ts-menubar.is-inline .ts-menubar-title {
+    padding: 0 7px;
   }
 }

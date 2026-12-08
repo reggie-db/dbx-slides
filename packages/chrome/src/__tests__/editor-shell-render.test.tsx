@@ -86,7 +86,7 @@ function Harness({
   return (
     <ShellContext value={shell}>
       <div
-        className={cn('pt-viewer is-editor', chrome === 'full' && compact && 'is-compact')}
+        className={cn('pt-viewer is-editor', chrome !== 'formatting' && compact && 'is-compact')}
         data-editor-chrome={chrome}
       >
         <EditorShell
@@ -504,6 +504,41 @@ describe('the editor shell in its default state', () => {
     fireEvent.click(toolbar.querySelector('[data-control="toolbar.formatOptions"]') as HTMLElement);
     expect(container.querySelector('.ts-rpanel')).not.toBeNull();
     expect(root.getAttribute('data-rpanel')).toBe('formatOptions');
+  });
+
+  it('offers an unbranded embedded application row and presents without dispatching', () => {
+    const shell = shellState();
+    const { container } = render(<Harness input={input()} shell={shell} chrome="embedded" />);
+    const title = container.querySelector('.ts-title-row');
+    expect(title).not.toBeNull();
+    expect(title?.querySelector('[data-control="menubar"]')).not.toBeNull();
+    expect(container.querySelector('[data-control="title.home"]')).toBeNull();
+    expect(container.querySelector('[data-control="deck.name"]')).not.toBeNull();
+    expect(container.querySelector('[data-control="title.assist"]')).toBeNull();
+    expect(container.querySelector('[data-control="title.comments"]')).toBeNull();
+    expect(container.querySelector('[data-control="title.presence"]')).toBeNull();
+    expect(container.querySelector('[data-control="share.open"]')).toBeNull();
+    expect(container.querySelector('[data-control="toolbar"]')).not.toBeNull();
+    expect(container.querySelector('[data-control="toolbar.insertComment"]')).toBeNull();
+    expect(container.querySelector('.pt-sb')).not.toBeNull();
+
+    fireEvent.click(container.querySelector('[data-control="menubar.file"]') as HTMLElement);
+    expect(document.querySelector('[data-menu-item="file.share"]')).toBeNull();
+    expect(document.querySelector('[data-menu-item="file.rename"]')).not.toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(container.querySelector('[data-control="menubar.help"]') as HTMLElement);
+    expect(document.querySelector('[data-menu-item="help.improve"]')).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(container.querySelector('[data-control="menubar.view"]') as HTMLElement);
+    expect(document.querySelector('[data-menu-item="view.comments"]')).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(container.querySelector('[data-control="menubar.insert"]') as HTMLElement);
+    expect(document.querySelector('[data-menu-item="insert.comment"]')).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    fireEvent.click(container.querySelector('[data-control="present.open"]') as HTMLElement);
+    expect(shell.setPresent).toHaveBeenCalledWith(true);
+    expect(dispatch).not.toHaveBeenCalledWith('view.present', expect.anything());
   });
 
   it('draws the title row, the ten menus, the toolbar of 3.1 and the side panel toggle, and no bottom bar', () => {

@@ -188,7 +188,8 @@ describe('the Slideshow split button as one control (docs/archive/rounds/RETURN.
     const { container } = render(<Harness input={input()} shell={shell} />);
     fireEvent.click(control(container, 'present.open'));
     await Promise.resolve();
-    expect(dispatch).toHaveBeenCalledWith('view.present', expect.objectContaining({ on: true }));
+    expect(shell.setPresent).toHaveBeenCalledWith(true);
+    expect(dispatch).not.toHaveBeenCalledWith('view.present', expect.anything());
     fireEvent.click(control(container, 'present.arrow'));
     const row = document.querySelector<HTMLElement>(
       `#${SLIDESHOW_MENU_ID} [data-menu-item="title.slideshow.startFromBeginning"]`,

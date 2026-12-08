@@ -30,6 +30,10 @@
     display: none;
   }
 
+  .pt-viewer.is-editor[data-editor-chrome='embedded'] .ts-menubar.is-inline {
+    display: none;
+  }
+
   .pt-ib.ts-menus-key {
     display: inline-flex;
     flex: 0 0 auto;

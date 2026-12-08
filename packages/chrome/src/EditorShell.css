@@ -35,6 +35,22 @@
   grid-template-columns: 0 minmax(0, 1fr) var(--pt-panel-w, 320px);
 }
 
+/* The embedded application composition keeps the full editor but places the menu bar inside the
+   title row. The unused menu grid row collapses, leaving the toolbar directly below it. */
+.pt-viewer.is-editor[data-editor-chrome='embedded'] {
+  --ts-top-h: calc(var(--pt-title-h, 44px) + var(--pt-tool-h, 40px));
+  grid-template-rows: var(--pt-title-h, 44px) 0 var(--pt-tool-h, 40px) minmax(0, 1fr);
+}
+
+.pt-viewer.is-editor[data-editor-chrome='embedded'] > .pt-sb:not(.is-overlay) > .pt-sb-head {
+  display: none;
+}
+
+.pt-viewer.is-editor[data-editor-chrome='embedded'] > .pt-sb.is-overlay .pt-sb-head > .pt-sb-mark,
+.pt-viewer.is-editor[data-editor-chrome='embedded'] > .pt-sb.is-overlay .pt-sb-head > b {
+  display: none;
+}
+
 /* compact mode: the menu bar and the toolbar leave, the title row keeps the Show the menus chevron */
 .pt-viewer.is-editor.is-compact {
   --ts-top-h: var(--pt-title-h, 44px);
@@ -43,6 +59,10 @@
 
 .pt-viewer.is-editor.is-compact > .ts-menubar,
 .pt-viewer.is-editor.is-compact > .ts-toolbar {
+  display: none;
+}
+
+.pt-viewer.is-editor.is-compact .ts-title-row > .ts-title-l > .ts-menubar.is-inline {
   display: none;
 }
 

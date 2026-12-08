@@ -1309,7 +1309,7 @@ export function ToolbarTail({ chrome = 'full' }: { chrome?: EditorChrome }) {
       <span className="ts-tb-spring" aria-hidden="true" />
       {/* the tail's end (SPEC-3 4.4, 6.3, 13.2): the pointer toggle for editors, the View only
           button for a viewer on the editor route; each present only when its predicate says so */}
-      {chrome === 'full'
+      {chrome !== 'formatting'
         ? presentControls(TOOLBAR_TAIL_END, menuContext).map((control) => {
             if (control.control === 'toolbar.pointer') {
               const on = input.presence?.pointerMine ?? shell.settings.pointerMine === true;
@@ -1348,7 +1348,7 @@ export function ToolbarTail({ chrome = 'full' }: { chrome?: EditorChrome }) {
           })
         : null}
       {/* Hide the menus is parked with View > Full screen (docs/FOCUS.md 3.2, 3.3) */}
-      {chrome === 'full' && isPresent(hide, menuContext) ? (
+      {chrome !== 'formatting' && isPresent(hide, menuContext) ? (
         <ToolbarButton
           control={hideControl}
           className="ts-tb-hide"

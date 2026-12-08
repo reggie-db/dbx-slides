@@ -1,0 +1,38 @@
+{
+  "n": 25,
+  "revision": 44,
+  "author": {
+    "kind": "human",
+    "name": "human:local-editor"
+  },
+  "note": "",
+  "createdAt": "2026-12-08T15:51:42.572Z",
+  "mutations": [
+    {
+      "op": "block.insert",
+      "slideId": "opener-brand",
+      "slot": "main",
+      "after": "shape-4",
+      "block": {
+        "id": "shape-5",
+        "pos": {
+          "x": 680,
+          "y": 370,
+          "w": 240,
+          "h": 160,
+          "z": 14
+        },
+        "type": "shape",
+        "shape": "rounded"
+      }
+    }
+  ],
+  "baseRevision": 43,
+  "inverse": [
+    {
+      "op": "block.remove",
+      "slideId": "opener-brand",
+      "blockId": "shape-5"
+    }
+  ]
+}
