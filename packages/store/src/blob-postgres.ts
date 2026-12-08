@@ -2,13 +2,36 @@
 // semantics; this adapter supplies its byte storage contract with atomic conditional writes.
 import { createHash } from 'node:crypto';
 
-import { SQL } from 'bun';
-
 import type { BlobCallOptions, BlobClient, BlobEntry, BlobPutOptions } from './blob-store.ts';
 import { BlobExistsError, BlobPreconditionError, BlobStaleReadError } from './blob-store.ts';
 import { isSafeKey } from './seed.ts';
 
 const TABLE = 'turboslide_blobs';
+const BUN_SQL_MODULE = 'bun';
+
+type SqlQuery<T> = Promise<T> & {
+  cancel: () => SqlQuery<T>;
+};
+
+type SqlClient = {
+  <T = unknown>(strings: TemplateStringsArray, ...values: unknown[]): SqlQuery<T>;
+  array: (values: readonly unknown[], typeNameOrTypeId?: number | string) => unknown;
+  close: (options?: { timeout?: number }) => Promise<void>;
+  connect: () => Promise<SqlClient>;
+};
+
+type SqlConstructor = new (
+  connectionString: string | URL,
+  options?: {
+    connectionTimeout?: number;
+    idleTimeout?: number;
+    max?: number;
+  },
+) => SqlClient;
+
+type BunSqlModule = {
+  SQL: SqlConstructor;
+};
 
 type EntryRow = {
   pathname: string;
@@ -68,7 +91,7 @@ function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('The operation was aborted', 'AbortError');
 }
 
-async function query<T>(pending: SQL.Query<T>, options: BlobCallOptions | undefined): Promise<T> {
+async function query<T>(pending: SqlQuery<T>, options: BlobCallOptions | undefined): Promise<T> {
   const signal = options?.signal;
   if (signal?.aborted) {
     pending.cancel();
@@ -92,6 +115,7 @@ async function query<T>(pending: SQL.Query<T>, options: BlobCallOptions | undefi
  */
 export async function postgresBlobClient(rawUrl: string): Promise<PostgresBlobClient> {
   const url = validatePostgresUrl(rawUrl);
+  const { SQL } = (await import(BUN_SQL_MODULE)) as BunSqlModule;
   const sql = new SQL(url, {
     max: 10,
     idleTimeout: 30_000,
