@@ -3,6 +3,17 @@
 
 export type Attrs = Record<string, string | number | boolean | null | undefined>;
 
+/** Resolve a root route under an explicit HTML base element, if the page supplies one. */
+export function documentRoute(
+  path: string,
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+): string {
+  if (!doc?.querySelector('base[href]') || !path.startsWith('/') || path.startsWith('//')) {
+    return path;
+  }
+  return new URL(`.${path}`, doc.baseURI).href;
+}
+
 /** Escapes text content: the characters that can open markup or an entity. */
 export function escapeText(value: string): string {
   return value

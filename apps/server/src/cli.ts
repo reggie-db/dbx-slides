@@ -5,10 +5,13 @@ import { z } from 'zod';
 import { findDeckDir } from '@turboslide/cli/deck-files';
 
 import { startServer } from './server.ts';
+import { basePathSchema, serverPath, VIEWER_PATHS } from './shared.ts';
 
 export const SERVER_ENV = {
   deck: 'DBX_SLIDES_DECK',
   port: 'DBX_SLIDES_PORT',
+  basePath: 'DBX_SLIDES_BASE_PATH',
+  fileStorageDir: 'DBX_SLIDES_FILE_STORAGE_DIR',
   postgresConnectionUri: 'DBX_SLIDES_POSTGRES_CONNECTION_URI',
   postgresConnectionEndpoint: 'DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT',
   postgresConnectionBearerToken: 'DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN',
@@ -31,6 +34,18 @@ const ServerInput = z
       .max(65535)
       .default(4321)
       .describe('Loopback HTTP port (0 chooses an available port)'),
+    basePath: f
+      .option({ env: SERVER_ENV.basePath })
+      .string()
+      .pipe(basePathSchema)
+      .describe('Same-origin HTTP mount path, such as /api/slides/host')
+      .optional(),
+    fileStorageDir: f
+      .option({ env: SERVER_ENV.fileStorageDir })
+      .string()
+      .min(1)
+      .optional()
+      .describe('Persistent per-user file storage directory; the deck is a read-only seed'),
     postgresConnectionUri: f
       .option({ env: SERVER_ENV.postgresConnectionUri })
       .string()
@@ -164,6 +179,8 @@ export async function runServerCli(args: string[]): Promise<void> {
 async function serve(options: ServerCliOptions): Promise<void> {
   const {
     port,
+    basePath,
+    fileStorageDir,
     postgresConnectionUri,
     postgresConnectionEndpoint,
     postgresConnectionBearerToken,
@@ -174,6 +191,8 @@ async function serve(options: ServerCliOptions): Promise<void> {
   const server = await startServer({
     directory,
     port,
+    ...(fileStorageDir === undefined ? {} : { fileStorageDir }),
+    ...(basePath === undefined ? {} : { basePath }),
     ...(postgresConnectionUri === undefined ? {} : { postgresConnectionUri }),
     ...(postgresConnectionEndpoint === undefined
       ? {}
@@ -187,7 +206,7 @@ async function serve(options: ServerCliOptions): Promise<void> {
         }),
   });
   console.log(
-    `Server: ${server.url}\nDeck: ${directory}\nStorage: ${server.storage === 'postgres' ? 'PostgreSQL, scoped by ?user=' : 'files'}\nEditor: ${new URL('/editor', server.url)}\nPress Ctrl+C to stop.`,
+    `Server: ${server.baseUrl}\nDeck: ${directory}\nStorage: ${server.storage === 'postgres' ? 'PostgreSQL, scoped by ?user=' : 'files'}\nEditor: ${new URL(serverPath(VIEWER_PATHS.editor, basePath), server.url)}\nPress Ctrl+C to stop.`,
   );
   let stopping = false;
   const stop = async () => {

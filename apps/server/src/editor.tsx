@@ -32,6 +32,7 @@ import {
   documentSchema,
   pagePath,
   responseJson,
+  serverPath,
   VIEWER_PATHS,
   VIEWER_USER_HEADER,
 } from './shared.ts';
@@ -41,6 +42,8 @@ import './editor.css';
 const root = document.getElementById('root');
 if (root === null) throw new Error('The editor root is missing');
 const params = new URL(location.href).searchParams;
+const basePath = new URL(document.baseURI).pathname;
+const routePath = (route: string): string => serverPath(route, basePath);
 const deckId = params.get('deck')!;
 const user = root.dataset.user;
 if (user === undefined) throw new Error('The editor identity is missing');
@@ -51,7 +54,7 @@ const identityHeaders = { [VIEWER_USER_HEADER]: user };
 async function measuredCanvasSlide(document: DeckDocument, slide: Slide): Promise<Slide | null> {
   if (isCanvasSlide(slide)) return slide;
   const boxes = await measureForCanvas(document, slide, readTheme(), {
-    assetBase: assetBase(deckId, user),
+    assetBase: assetBase(deckId, user, basePath),
   });
   return toCanvas(slide, boxes)?.slide ?? null;
 }
@@ -206,7 +209,7 @@ function App() {
   }, []);
 
   const refresh = useCallback(async () => {
-    const response = await fetch(`${VIEWER_PATHS.document}?${query}`, {
+    const response = await fetch(`${routePath(VIEWER_PATHS.document)}?${query}`, {
       headers: identityHeaders,
     });
     const loaded = documentSchema.parse(await responseJson(response));
@@ -228,7 +231,9 @@ function App() {
       if (id === 'deck.pack') {
         try {
           const name = fileNameOf(before.deck.title, before.deck.id, 'zip');
-          const saved = await downloadFromPage(bundleDownloadPath(before.deck.id, user), { name });
+          const saved = await downloadFromPage(bundleDownloadPath(before.deck.id, user, basePath), {
+            name,
+          });
           failed.current = '';
           setFailure('');
           return { name: saved?.name ?? name };
@@ -239,7 +244,7 @@ function App() {
       }
       const post = async (actionId: ActionId, body: Record<string, unknown>) =>
         responseJson(
-          await fetch(`${VIEWER_PATHS.actions}${actionId}?${query}`, {
+          await fetch(`${routePath(VIEWER_PATHS.actions)}${actionId}?${query}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...identityHeaders },
             body: JSON.stringify(body),
@@ -417,7 +422,7 @@ function App() {
 
   useEffect(() => {
     if (index < 0) return;
-    const next = pagePath('editor', deckId, index + 1, user);
+    const next = pagePath('editor', deckId, index + 1, user, { basePath });
     if (`${location.pathname}${location.search}` !== next) {
       window.history.replaceState(null, '', next);
     }
@@ -451,13 +456,16 @@ function App() {
       undo,
       redo,
     },
-    assetUrl: (path) => `${assetBase(deckId, user)}${path}`,
+    assetUrl: (path) => `${assetBase(deckId, user, basePath)}${path}`,
     readDeck: async (sourceDeckId) => {
       const source = documentSchema.parse(
         await responseJson(
-          await fetch(`${VIEWER_PATHS.document}?${new URLSearchParams({ deck: sourceDeckId })}`, {
-            headers: identityHeaders,
-          }),
+          await fetch(
+            `${routePath(VIEWER_PATHS.document)}?${new URLSearchParams({ deck: sourceDeckId })}`,
+            {
+              headers: identityHeaders,
+            },
+          ),
         ),
       );
       return {
@@ -473,7 +481,7 @@ function App() {
     uploadBundle: async (file) =>
       bundleUploadResponseSchema.parse(
         await responseJson(
-          await fetch(VIEWER_PATHS.bundleUpload, {
+          await fetch(routePath(VIEWER_PATHS.bundleUpload), {
             method: 'POST',
             headers: { 'Content-Type': file.type || 'application/zip', ...identityHeaders },
             body: file,
@@ -483,7 +491,9 @@ function App() {
     navigate: (path, newTab = false) => {
       const match = /^\/edit\/([^/]+)$/.exec(path);
       const target =
-        match === null ? path : pagePath('editor', decodeURIComponent(match[1] ?? ''), 1, user);
+        match === null
+          ? path
+          : pagePath('editor', decodeURIComponent(match[1] ?? ''), 1, user, { basePath });
       if (newTab) window.open(target, '_blank', 'noopener');
       else location.assign(target);
     },
@@ -493,13 +503,18 @@ function App() {
       start: (fromBeginning) =>
         window.open(
           pagePath('viewer', deckId, fromBeginning ? 1 : Math.max(1, index + 1), user, {
+            basePath,
             present: true,
           }),
           '_blank',
           'noopener',
         ),
       presenterView: () =>
-        window.open(pagePath('viewer', deckId, Math.max(1, index + 1), user), '_blank', 'noopener'),
+        window.open(
+          pagePath('viewer', deckId, Math.max(1, index + 1), user, { basePath }),
+          '_blank',
+          'noopener',
+        ),
     },
   };
   void historyTick;
@@ -533,7 +548,7 @@ function App() {
           document={document}
           deckId={deckId}
           slideId={activeId}
-          assetBase={assetBase(deckId, user)}
+          assetBase={assetBase(deckId, user, basePath)}
           index={index}
           total={order.length}
           dispatch={dispatch}

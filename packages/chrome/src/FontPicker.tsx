@@ -46,6 +46,7 @@ import { controlTip } from './ToolbarHead';
 import { tipProps } from './Tooltip';
 import { usePlate, useStart } from './usePlate';
 
+import { documentRoute } from '@turboslide/render/html';
 import './FontPicker.css';
 
 /**
@@ -91,7 +92,7 @@ export function ensureFontFaceLink(id: FontId, doc: Document = document): void {
   linked.add(id);
   const link = doc.createElement('link');
   link.rel = 'stylesheet';
-  link.href = fontsStylesheetHref([id]);
+  link.href = documentRoute(fontsStylesheetHref([id]), doc);
   link.dataset.fontFace = id;
   doc.head.appendChild(link);
 }
@@ -634,7 +635,7 @@ export function FontField({
     }
     if (block === undefined) return;
     const typography =
-      'typography' in block && typeof block.typography === 'object' && block.typography !== null
+      'typography' in block && typeof block.typography === 'object'
         ? (block.typography as Record<string, unknown>)
         : {};
     input

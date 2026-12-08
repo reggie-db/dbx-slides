@@ -34,6 +34,11 @@ describe('the Inter CSS of a rendered document', () => {
 
   it('is what loadThemeBundle hands the renderer', () => {
     const bundle = loadThemeBundle();
-    expect(bundle.fontsCss).toBe(inlineFontCss(interCss, woff2));
+    const italic = readFileSync(
+      new URL('../../../fonts/assets/InterVariable-Italic.woff2', import.meta.url),
+    );
+    expect(bundle.fontsCss).toBe(inlineFontCss(interCss, woff2, italic));
+    expect(bundle.fontsCss.match(/data:font\/woff2;base64,/g)).toHaveLength(2);
+    expect(bundle.fontsCss).not.toContain('../assets/');
   });
 });
