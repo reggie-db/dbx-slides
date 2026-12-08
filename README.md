@@ -57,6 +57,24 @@ bunx skills add reggie-db/dbx-slides \
   --yes
 ```
 
+### Release bundles
+
+`bun run release:bundle` is the single archive builder used locally and by GitHub Actions. It
+checks out the tagged revision into a disposable worktree, installs there, builds the CLI, deploys
+its production dependencies, copies the public skills, contracts, theme, and fonts, writes
+`release.json`, creates a SHA-256 checksum, and runs the bundled executable once. It does not
+change the current checkout or run the test suite, so consecutive builds need no cleanup.
+
+Build the archive for the current computer from an annotated tag:
+
+```sh
+bun run release:bundle -- --tag v2026.12.8-dbx.1 --out release-out
+```
+
+Pushing an annotated `v*` semantic-version tag starts the release workflow. The tag must point to
+a commit already on `main`, and that commit's `check` workflow must have passed. The release job
+builds Linux and macOS archives without repeating the test suite.
+
 ## Run it on your computer
 
 You need Node 24 and pnpm 11.15.1. Corepack, which ships with Node 24, installs that pnpm from `package.json`.
