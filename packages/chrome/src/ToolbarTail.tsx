@@ -42,7 +42,7 @@ import {
   textPathOf,
   textStylePlan,
 } from './editor-shell';
-import type { ActionPlan, ActionRefusal, EditorShellInput } from './editor-shell';
+import type { ActionPlan, ActionRefusal, EditorChrome, EditorShellInput } from './editor-shell';
 import { useEditorShell } from './editor-shell-context';
 import { Icon } from './icons';
 import { cn } from './lib/cn';
@@ -307,7 +307,7 @@ export function vectorPictureSelected(context: MenuContext): boolean {
   return selection.vector === true;
 }
 
-export function ToolbarTail() {
+export function ToolbarTail({ chrome = 'full' }: { chrome?: EditorChrome }) {
   const shell = useEditorShell();
   const { input, menuContext } = shell;
   const slide = input.document.slides[input.slideId];
@@ -1309,36 +1309,46 @@ export function ToolbarTail() {
       <span className="ts-tb-spring" aria-hidden="true" />
       {/* the tail's end (SPEC-3 4.4, 6.3, 13.2): the pointer toggle for editors, the View only
           button for a viewer on the editor route; each present only when its predicate says so */}
-      {presentControls(TOOLBAR_TAIL_END, menuContext).map((control) => {
-        if (control.control === 'toolbar.pointer') {
-          const on = input.presence?.pointerMine ?? shell.settings.pointerMine === true;
-          return (
-            <span key={control.control} className="ts-tb-slot ts-tb-end" data-control="toolbar.end">
-              <ToolbarButton
-                control={{
-                  ...control,
-                  label: on ? PRESENCE.showingMyPointer : PRESENCE.showMyPointer,
-                }}
-                pressed={on}
-                onClick={() => {
-                  if (input.presence?.onPointer) input.presence.onPointer(!on);
-                  else shell.setSetting('pointerMine', !on);
-                }}
-              />
-            </span>
-          );
-        }
-        return (
-          <span key={control.control} className="ts-tb-slot ts-tb-end" data-control="toolbar.end">
-            <ToolbarButton
-              control={control}
-              onClick={() => shell.openDialog({ id: 'requestAccess', role: 'editor' })}
-            />
-          </span>
-        );
-      })}
+      {chrome === 'full'
+        ? presentControls(TOOLBAR_TAIL_END, menuContext).map((control) => {
+            if (control.control === 'toolbar.pointer') {
+              const on = input.presence?.pointerMine ?? shell.settings.pointerMine === true;
+              return (
+                <span
+                  key={control.control}
+                  className="ts-tb-slot ts-tb-end"
+                  data-control="toolbar.end"
+                >
+                  <ToolbarButton
+                    control={{
+                      ...control,
+                      label: on ? PRESENCE.showingMyPointer : PRESENCE.showMyPointer,
+                    }}
+                    pressed={on}
+                    onClick={() => {
+                      if (input.presence?.onPointer) input.presence.onPointer(!on);
+                      else shell.setSetting('pointerMine', !on);
+                    }}
+                  />
+                </span>
+              );
+            }
+            return (
+              <span
+                key={control.control}
+                className="ts-tb-slot ts-tb-end"
+                data-control="toolbar.end"
+              >
+                <ToolbarButton
+                  control={control}
+                  onClick={() => shell.openDialog({ id: 'requestAccess', role: 'editor' })}
+                />
+              </span>
+            );
+          })
+        : null}
       {/* Hide the menus is parked with View > Full screen (docs/FOCUS.md 3.2, 3.3) */}
-      {isPresent(hide, menuContext) ? (
+      {chrome === 'full' && isPresent(hide, menuContext) ? (
         <ToolbarButton
           control={hideControl}
           className="ts-tb-hide"

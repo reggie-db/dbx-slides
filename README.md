@@ -90,6 +90,24 @@ pnpm dev
 
 The studio runs at http://localhost:4321 and needs no environment variables. Each presentation is a folder under `decks/`, and the studio writes every edit there. The studio keeps its own state, such as its session secret, in `.turboslide/`, which git ignores. Chromium draws the thumbnails, the renders and the downloads.
 
+## Embed the editor
+
+`ViewerShell` supports a formatting-only editor composition for applications that supply the
+native editor state and stage but do not want Turboslide application chrome:
+
+```tsx
+<ViewerShell {...shell} editor={editor} editorChrome="formatting">
+  <Editor {...stage} />
+</ViewerShell>
+```
+
+The formatting composition keeps native slide editing, contextual formatting controls, their
+pickers, Format options, and snackbar feedback. It omits the title and brand row, menu bar,
+general toolbar controls, filmstrip, notes, source drawer, and non-formatting tail controls from
+the DOM. The default is `editorChrome="full"`. The composition does not replace the host's action
+authorization: the host still owns the `EditorShellInput`, current revision, selection, editor
+handle, and `dispatch` implementation.
+
 ## Host it yourself
 
 ### On your own server

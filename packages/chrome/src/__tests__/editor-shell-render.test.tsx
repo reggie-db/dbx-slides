@@ -15,7 +15,7 @@ import { pagePreference } from '@turboslide/viewer/live-plan';
 
 import { stampPreferences } from '../chrome-preferences';
 import { RETIRED_KEYS_STORAGE, SETTINGS_STORAGE } from '../editor-shell';
-import type { EditorShellInput } from '../editor-shell';
+import type { EditorChrome, EditorShellInput } from '../editor-shell';
 import { EditorShell } from '../EditorShell';
 import { cn } from '../lib/cn';
 import { MENUS, TOOLBAR_HEAD, TOOLBAR_TAIL_DEFAULT } from '../menus/model';
@@ -71,19 +71,31 @@ function shellState(overrides: Partial<ShellState> = {}): ShellState {
 }
 
 /* the viewer shell's root as ViewerShell.tsx draws it: `is-compact` follows the shell's report */
-function Harness({ input, shell }: { input: EditorShellInput; shell: ShellState }) {
+function Harness({
+  input,
+  shell,
+  chrome = 'full',
+}: {
+  input: EditorShellInput;
+  shell: ShellState;
+  chrome?: EditorChrome;
+}) {
   const snackbar = useSnackbar();
   const stageRef = createRef<HTMLDivElement>();
   const [compact, setCompact] = useState(false);
   return (
     <ShellContext value={shell}>
-      <div className={cn('pt-viewer is-editor', compact && 'is-compact')}>
+      <div
+        className={cn('pt-viewer is-editor', chrome === 'full' && compact && 'is-compact')}
+        data-editor-chrome={chrome}
+      >
         <EditorShell
           input={input}
           sidebar={<aside className="pt-sb" />}
           stageRef={stageRef}
           snackbar={snackbar}
           onCompactChange={setCompact}
+          chrome={chrome}
         >
           <div className="ts-stage" />
         </EditorShell>
@@ -444,6 +456,56 @@ describe('Tools > Preferences: Match the system, Reduce motion and Show tooltips
 });
 
 describe('the editor shell in its default state', () => {
+  it('offers a formatting-only embed without app chrome or file surfaces', async () => {
+    const { container } = render(
+      <Harness
+        input={input({
+          selection: { blockId: 'p1' },
+          notes: <textarea aria-label="Speaker notes" />,
+        })}
+        shell={shellState()}
+        chrome="formatting"
+      />,
+    );
+    const root = container.querySelector('.pt-viewer') as HTMLElement;
+    expect(root.dataset.editorChrome).toBe('formatting');
+    expect(container.querySelector('.ts-title-row')).toBeNull();
+    expect(container.querySelector('.ts-title-home, .ts-mark')).toBeNull();
+    expect(container.querySelector('.ts-menubar')).toBeNull();
+    expect(container.querySelector('[data-control="menubar.file"]')).toBeNull();
+    expect(container.querySelector('.pt-sb')).toBeNull();
+    expect(container.querySelector('.ts-notes-slot')).toBeNull();
+    expect(container.querySelector('.ts-rpanel')).toBeNull();
+    expect(container.querySelector('.ts-stage')).not.toBeNull();
+
+    const toolbar = container.querySelector('[data-control="toolbar"]') as HTMLElement;
+    for (const control of TOOLBAR_HEAD)
+      expect(toolbar.querySelector(`[data-control="${control.control}"]`)).toBeNull();
+    for (const control of ['toolbar.bold', 'toolbar.font', 'toolbar.textColor'])
+      expect(toolbar.querySelector(`[data-control="${control}"]`)).not.toBeNull();
+    expect(toolbar.querySelector('[data-control="toolbar.pointer"]')).toBeNull();
+    expect(toolbar.querySelector('[data-control="toolbar.hideMenus"]')).toBeNull();
+    fireEvent.keyDown(document.body, {
+      key: 'F',
+      code: 'KeyF',
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    expect(root.classList.contains('is-compact')).toBe(false);
+    expect(container.querySelector('[data-control="toolbar"]')).not.toBeNull();
+
+    fireEvent.click(toolbar.querySelector('[data-control="toolbar.bulletedList"]') as HTMLElement);
+    await flush();
+    expect(dispatch).toHaveBeenCalledWith(
+      'text.list',
+      expect.objectContaining({ slideId: SLIDE, blockId: 'p1', marker: 'bullet' }),
+    );
+
+    fireEvent.click(toolbar.querySelector('[data-control="toolbar.formatOptions"]') as HTMLElement);
+    expect(container.querySelector('.ts-rpanel')).not.toBeNull();
+    expect(root.getAttribute('data-rpanel')).toBe('formatOptions');
+  });
+
   it('draws the title row, the ten menus, the toolbar of 3.1 and the side panel toggle, and no bottom bar', () => {
     const { container } = render(<Harness input={input()} shell={shellState()} />);
     expect(container.querySelector('.ts-title-row')).not.toBeNull();
