@@ -13,14 +13,28 @@ export const VIEWER_PATHS = {
   themeCss: '/viewer-theme.css',
 } as const;
 
+/** URL mount accepted by the standalone server, without selectors or traversal. */
+export const basePathSchema = z
+  .string()
+  .regex(/^(?:\/[A-Za-z0-9_-]+)*\/?$/)
+  .describe('Same-origin HTTP mount path, such as /api/slides/host (defaults to /)');
+
+export function normalizeBasePath(basePath = ''): string {
+  return basePathSchema.parse(basePath).replace(/\/$/, '');
+}
+
+export function serverPath(path: string, basePath = ''): string {
+  return `${normalizeBasePath(basePath)}${path}`;
+}
+
 export const DEFAULT_VIEWER_USER = 'local-editor';
 export const VIEWER_USER_HEADER = 'x-turboslide-user';
 export const viewerUserSchema = z
   .string()
   .trim()
   .regex(
-    /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/,
-    'user must be 1 to 120 letters, numbers, dots, underscores or hyphens',
+    /^[A-Za-z0-9][A-Za-z0-9.@+_-]{0,253}$/,
+    'user must be 1 to 254 letters, numbers, dots, at signs, plus signs, underscores or hyphens',
   );
 
 export type ViewerIdentity = {
@@ -44,9 +58,9 @@ export function pagePath(
   deck: string,
   slide = 1,
   user = DEFAULT_VIEWER_USER,
-  options: { present?: boolean } = {},
+  options: { present?: boolean; basePath?: string } = {},
 ): string {
-  const path = VIEWER_PATHS[mode];
+  const path = serverPath(VIEWER_PATHS[mode], options.basePath);
   const search = new URLSearchParams({
     deck,
     slide: String(slide),
@@ -57,14 +71,20 @@ export function pagePath(
   return mode === 'viewer' ? `${href}#${slide}` : href;
 }
 
-export function assetBase(deck: string, user = DEFAULT_VIEWER_USER): string {
-  return `${VIEWER_PATHS.assets}${encodeURIComponent(viewerUserSchema.parse(user))}/${encodeURIComponent(deck)}/`;
+export function assetBase(deck: string, user = DEFAULT_VIEWER_USER, basePath = ''): string {
+  return `${serverPath(VIEWER_PATHS.assets, basePath)}${encodeURIComponent(viewerUserSchema.parse(user))}/${encodeURIComponent(deck)}/`;
 }
 
-export function bundleDownloadPath(deck: string, user = DEFAULT_VIEWER_USER): string {
-  return `/api/decks/${encodeURIComponent(deck)}/bundle?${new URLSearchParams({
-    user: viewerUserSchema.parse(user),
-  })}`;
+export function bundleDownloadPath(
+  deck: string,
+  user = DEFAULT_VIEWER_USER,
+  basePath = '',
+): string {
+  return `${serverPath('/api/decks/', basePath)}${encodeURIComponent(deck)}/bundle?${new URLSearchParams(
+    {
+      user: viewerUserSchema.parse(user),
+    },
+  )}`;
 }
 
 export async function responseJson(response: Response): Promise<unknown> {

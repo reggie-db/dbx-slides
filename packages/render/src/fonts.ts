@@ -26,6 +26,7 @@ import {
   lightFamily,
 } from '@turboslide/fonts/summary';
 import { usedFontIds } from '@turboslide/fonts/used';
+import { documentRoute } from './html.ts';
 
 // the schema only half lives in @turboslide/fonts/used so the editor page decides whether the
 // sheet needs the faces without loading the catalog's file table
@@ -39,7 +40,7 @@ export { hasTabularFigures } from '@turboslide/fonts/summary';
 export type FontSrc = (id: FontId, file: LightFile) => string;
 
 /** The default resolver: the studio's fonts route, `/fonts/<version>/<id>/<file>` (apps/studio/src/routes/fonts.$.ts). */
-export const routeFontSrc: FontSrc = (id, file) => fontFilePath(id, file.file);
+export const routeFontSrc: FontSrc = (id, file) => documentRoute(fontFilePath(id, file.file));
 
 /** The `src` resolver of a document served from a base URL: `<base>/assets/<id>/<file>`. */
 export function fontSrcUnder(base: string): FontSrc {

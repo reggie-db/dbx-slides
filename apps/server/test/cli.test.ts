@@ -29,6 +29,20 @@ describe('Fireargs server CLI', () => {
     expect(await parse()).toEqual({ port: 4321 });
   });
 
+  test('accepts a normalized same-origin browser mount from CLI or environment', async () => {
+    expect(await parse(['--base-path', '/api/slides/host/'])).toEqual({
+      port: 4321,
+      basePath: '/api/slides/host/',
+    });
+    expect(await parse([], { [SERVER_ENV.basePath]: '/api/slides/host' })).toEqual({
+      port: 4321,
+      basePath: '/api/slides/host',
+    });
+    for (const value of ['api/slides', '//other.invalid/path', '/api/../slides', '/api?q=1']) {
+      await expect(parse(['--base-path', value])).rejects.toThrow();
+    }
+  });
+
   test('binds every server option to a DBX_SLIDES environment variable', async () => {
     expect(
       await parse([], {

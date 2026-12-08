@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { INTER, INTER_ITALIC } from '@turboslide/fonts/inter';
+
 import type { ThemeBundle } from './deck.ts';
 
 /**
@@ -29,6 +31,7 @@ export function themePaths(): {
   sprite: string;
   interCss: string;
   interWoff2: string;
+  interItalicWoff2: string;
 } {
   const theme = packageDir('@turboslide/theme');
   const fonts = packageDir('@turboslide/fonts');
@@ -37,7 +40,8 @@ export function themePaths(): {
     stageCss: join(theme, 'src/gt-ink-paper/stage.css'),
     sprite: join(theme, 'assets/sprite.svg'),
     interCss: join(fonts, 'src/inter.css'),
-    interWoff2: join(fonts, 'assets/InterVariable.woff2'),
+    interWoff2: join(fonts, 'assets', INTER.file),
+    interItalicWoff2: join(fonts, 'assets', INTER_ITALIC.file),
   };
 }
 
@@ -59,7 +63,7 @@ const FACES_END = '/* faces:generated:end */';
  * then. The fallback face after the block stays. A stylesheet without the markers takes the file
  * at its first `url(...)`, the rule before the round.
  */
-export function inlineFontCss(css: string, woff2: Buffer): string {
+export function inlineFontCss(css: string, woff2: Buffer, italicWoff2?: Buffer): string {
   const data = `url(data:font/woff2;base64,${woff2.toString('base64')})`;
   const start = css.indexOf(FACES_START);
   const end = css.indexOf(FACES_END);
@@ -77,7 +81,7 @@ export function inlineFontCss(css: string, woff2: Buffer): string {
     '  font-style: italic;',
     '  font-weight: 100 900;',
     '  font-display: swap;',
-    "  src: url('../assets/InterVariable-Italic.woff2') format('woff2');",
+    `  src: url(${italicWoff2 === undefined ? "'../assets/InterVariable-Italic.woff2'" : `data:font/woff2;base64,${italicWoff2.toString('base64')}`}) format('woff2');`,
     '}',
   ].join('\n');
   return css.slice(0, start) + faces + css.slice(end + FACES_END.length);
@@ -106,7 +110,11 @@ export function loadThemeBundle(options: LoadThemeOptions = {}): ThemeBundle {
     overrides.fontsCss ??
     (options.inlineFonts === false
       ? read(paths.interCss, 'inter.css')
-      : inlineFontCss(read(paths.interCss, 'inter.css'), readFileSync(paths.interWoff2)));
+      : inlineFontCss(
+          read(paths.interCss, 'inter.css'),
+          readFileSync(paths.interWoff2),
+          readFileSync(paths.interItalicWoff2),
+        ));
   return {
     sheetCss: overrides.sheetCss ?? read(paths.sheetCss, 'sheet.css'),
     stageCss: overrides.stageCss ?? read(paths.stageCss, 'stage.css'),

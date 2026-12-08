@@ -117,6 +117,99 @@ describe('Bun presentation server', () => {
     expect(await proxiedEditor.text()).toContain('data-user="reggie.pierce"');
   });
 
+  test('mounts every browser route and generated URL under one configured base path', async () => {
+    const mounted = await startServer({
+      directory,
+      port: 0,
+      stateDir: join(root, 'mounted-state'),
+      basePath: '/api/slides/host/',
+    });
+    try {
+      expect(mounted.baseUrl.pathname).toBe('/api/slides/host/');
+      expect((await fetch(new URL('/', mounted.url))).status).toBe(404);
+      const redirect = await fetch(new URL('?user=reggie.pierce', mounted.baseUrl), {
+        redirect: 'manual',
+      });
+      expect(redirect.headers.get('Location')).toBe(
+        '/api/slides/host/?deck=first&slide=1&user=reggie.pierce#1',
+      );
+      const editorUrl = new URL(
+        '/api/slides/host/editor?deck=first&user=reggie.pierce',
+        mounted.url,
+      );
+      const editor = await fetch(editorUrl);
+      const html = await editor.text();
+      expect(html).toContain('<base href="/api/slides/host/">');
+      expect(html).toContain('src="/api/slides/host/editor.js"');
+      expect(html).toContain('href="/api/slides/host/editor.css"');
+      expect(html).toContain('href="/api/slides/host/viewer-theme.css"');
+      expect((await fetch(new URL('/api/slides/host/editor.js', mounted.url))).status).toBe(200);
+      const mountedDocument = await fetch(
+        new URL('/api/slides/host/api/document?deck=first', mounted.url),
+      );
+      expect(mountedDocument.status).toBe(200);
+      const theme = await fetch(new URL('/api/slides/host/viewer-theme.css', mounted.url));
+      expect(await theme.text()).not.toContain('../assets/');
+    } finally {
+      await mounted.stop(true);
+      await mounted.closeStorage();
+    }
+  });
+
+  test('isolates persistent file users and never modifies the seed deck', async () => {
+    const fileStorageDir = join(root, 'persistent-files');
+    const seedBefore = await readFile(join(directory, 'slides/title.json'), 'utf8');
+    let isolated = await startServer({ directory, port: 0, fileStorageDir });
+    const user = 'reggie.pierce+slides@example.com';
+    const get = (name: string) =>
+      fetch(new URL(`${VIEWER_PATHS.document}?deck=first&user=ignored`, isolated.url), {
+        headers: { [VIEWER_USER_HEADER]: name },
+      });
+    try {
+      const before = await (await get(user)).json();
+      const saved = await fetch(
+        new URL(`${VIEWER_PATHS.actions}slide.update?deck=first&user=ignored`, isolated.url),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: isolated.url.origin,
+            [VIEWER_USER_HEADER]: user,
+          },
+          body: JSON.stringify({
+            slideId: 'title',
+            mutations: [
+              {
+                op: 'slide.set',
+                slideId: 'title',
+                path: '/heading',
+                value: 'Private persistent heading',
+              },
+            ],
+            baseRevision: before.deck.revision,
+          }),
+        },
+      );
+      expect(saved.status).toBe(200);
+      expect((await (await get(user)).json()).slides.title.heading).toBe(
+        'Private persistent heading',
+      );
+      expect((await (await get('another@example.com')).json()).slides.title.heading).not.toBe(
+        'Private persistent heading',
+      );
+      await isolated.stop(true);
+      await isolated.closeStorage();
+      isolated = await startServer({ directory, port: 0, fileStorageDir });
+      expect((await (await get(user)).json()).slides.title.heading).toBe(
+        'Private persistent heading',
+      );
+      expect(await readFile(join(directory, 'slides/title.json'), 'utf8')).toBe(seedBefore);
+    } finally {
+      await isolated.stop(true);
+      await isolated.closeStorage();
+    }
+  });
+
   test('starts the package CLI from another directory and serves its browser assets', async () => {
     const child = Bun.spawn(
       [process.execPath, fileURLToPath(new URL('../bin/dbx-slides-server.mjs', import.meta.url))],

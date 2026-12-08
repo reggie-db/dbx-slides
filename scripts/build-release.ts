@@ -69,6 +69,7 @@ try {
   rmSync(checksum, { force: true });
   mkdirSync(join(bundle, 'apps'), { recursive: true });
   mkdirSync(join(bundle, 'bin'), { recursive: true });
+  mkdirSync(join(bundle, 'decks'), { recursive: true });
   mkdirSync(join(bundle, 'contracts'), { recursive: true });
   mkdirSync(join(bundle, 'resources/theme/src'), { recursive: true });
   mkdirSync(join(bundle, 'resources/fonts'), { recursive: true });
@@ -128,6 +129,7 @@ try {
     join(bundle, 'resources/fonts/src/inter.css'),
   );
   cpSync(join(source, 'skills'), join(bundle, 'skills'), { recursive: true });
+  cpSync(join(source, 'decks/gt-brand'), join(bundle, 'decks/gt-brand'), { recursive: true });
 
   for (const file of [
     'describe.json',
@@ -177,6 +179,7 @@ exec bun "$root/apps/server/src/main.ts" "$@"
     entrypoints: {
       cli: 'bin/dbx-slides',
       server: 'bin/dbx-slides-server',
+      defaultDeck: 'decks/gt-brand',
       skills: 'skills',
     },
     contracts: {

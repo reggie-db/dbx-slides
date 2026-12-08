@@ -16,6 +16,7 @@ import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions'
 import { BUNDLE_MAX_BYTES, BUNDLE_MEDIA_TYPE } from '@turboslide/store/bundle';
 import { noteFreshDeck, pushDeckDir } from '@turboslide/store/blob-store';
 import type { BlobClient } from '@turboslide/store/blob-store';
+import { diskBlobClient } from '@turboslide/store/blob-disk';
 import { postgresBlobClient } from '@turboslide/store/blob-postgres';
 import type { PostgresConnectionEndpoint } from '@turboslide/store/postgres-connection';
 import { scopedBlobClient } from '@turboslide/store/blob-scope';
@@ -51,7 +52,15 @@ import { deckAppearance } from '@turboslide/schema/deck';
 import { ConflictError } from '@turboslide/schema/errors';
 import { FONT_IDS, isFontId } from '@turboslide/schema/fonts';
 import { standaloneChromeHtml } from '@turboslide/viewer/standalone/chrome';
-import { assetBase, pagePath, viewerIdentity, VIEWER_PATHS, VIEWER_USER_HEADER } from './shared.ts';
+import {
+  assetBase,
+  normalizeBasePath,
+  pagePath,
+  serverPath,
+  viewerIdentity,
+  VIEWER_PATHS,
+  VIEWER_USER_HEADER,
+} from './shared.ts';
 import type { ViewerIdentity } from './shared.ts';
 
 const runtime = new Bun.Transpiler({ loader: 'ts', target: 'browser' }).transformSync(
@@ -144,8 +153,12 @@ export type ServerOptions = {
   directory: string;
   port: number;
   stateDir?: string;
+  /** Persistent per-user file storage; the supplied deck is a read-only seed. */
+  fileStorageDir?: string;
   postgresConnectionUri?: string;
   postgresConnectionEndpoint?: PostgresConnectionEndpoint;
+  /** Mount all browser routes under this prefix; leave empty for a standalone origin. */
+  basePath?: string;
   /** A separate mirror per test or process. The default is under the server state directory. */
   overlayRoot?: string;
 };
@@ -175,8 +188,14 @@ function digest(value: string): string {
 }
 
 export async function startServer(options: ServerOptions) {
+  const basePath = normalizeBasePath(options.basePath);
   const directory = realpathSync(options.directory);
-  const stateDir = resolve(options.stateDir ?? derivedDir(directory, process.cwd()));
+  const stateDir = resolve(
+    options.stateDir ??
+      (options.fileStorageDir
+        ? join(options.fileStorageDir, '.state')
+        : derivedDir(directory, process.cwd())),
+  );
   const seedDeckId = loadDeck(directory).deck.id;
   const sourceDecksDir = dirname(directory);
   const seedFolders = readdirSync(sourceDecksDir, { withFileTypes: true })
@@ -197,6 +216,9 @@ export async function startServer(options: ServerOptions) {
   }
   const postgresSource = options.postgresConnectionUri ?? options.postgresConnectionEndpoint;
   const postgres = postgresSource === undefined ? null : await postgresBlobClient(postgresSource);
+  const blob =
+    postgres ??
+    (options.fileStorageDir ? diskBlobClient(options.fileStorageDir, { hidden: true }) : null);
   const storageId = postgres === null ? null : digest(`${postgres.location}\0${sourceDecksDir}`);
   const overlayBase = resolve(
     options.overlayRoot ?? join(stateDir, 'viewer-postgres', storageId ?? 'files'),
@@ -205,14 +227,16 @@ export async function startServer(options: ServerOptions) {
   const contexts = new Map<string, Promise<ViewerContext>>();
 
   const createContext = async (identity: ViewerIdentity): Promise<ViewerContext> => {
-    const scoped = postgres === null ? null : scopedBlobClient(postgres, identity.principalId);
+    const scoped = blob === null ? null : scopedBlobClient(blob, identity.principalId);
     const hosted =
       scoped === null
         ? null
         : openHostedDecks({
             selection: {
               kind: 'blob',
-              reason: 'the server PostgreSQL connection option',
+              reason: postgres
+                ? 'the server PostgreSQL connection option'
+                : 'the server file storage directory',
               persistent: true,
               blob: true,
             },
@@ -363,7 +387,7 @@ export async function startServer(options: ServerOptions) {
   };
 
   const contextFor = (identity: ViewerIdentity): Promise<ViewerContext> => {
-    const key = postgres === null ? 'files' : identity.principalId;
+    const key = blob === null ? 'files' : identity.principalId;
     let context = contexts.get(key);
     if (context === undefined) {
       context = createContext(identity).catch((error) => {
@@ -386,7 +410,10 @@ export async function startServer(options: ServerOptions) {
         'Content-Security-Policy': 'frame-ancestors *',
       };
       const url = new URL(request.url);
-      const path = url.pathname;
+      if (basePath && url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`)) {
+        return new Response('Not found', { status: 404, headers });
+      }
+      const path = basePath ? url.pathname.slice(basePath.length) || '/' : url.pathname;
       if (!isLocalRequest(request, {})) {
         return new Response('Local access only', { status: 403, headers });
       }
@@ -404,13 +431,10 @@ export async function startServer(options: ServerOptions) {
           return new Response('Unknown presentation', { status: 404, headers });
         }
       } catch {
-        return new Response(
-          'user must be 1 to 120 letters, numbers, dots, underscores or hyphens',
-          {
-            status: 400,
-            headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
-          },
-        );
+        return new Response('Invalid presentation user', {
+          status: 400,
+          headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
+        });
       }
 
       if (path === VIEWER_PATHS.bundleUpload) {
@@ -527,7 +551,10 @@ export async function startServer(options: ServerOptions) {
         }
         return new Response(null, {
           status: 302,
-          headers: { ...headers, Location: pagePath('editor', editId, 1, identity.user) },
+          headers: {
+            ...headers,
+            Location: pagePath('editor', editId, 1, identity.user, { basePath }),
+          },
         });
       }
 
@@ -550,7 +577,10 @@ export async function startServer(options: ServerOptions) {
           if (!parsed || !parsed.ids.every(isFontId)) {
             return new Response('Unknown fonts', { status: 404, headers });
           }
-          return new Response(request.method === 'HEAD' ? null : fontsCss(parsed.ids), {
+          const css = fontsCss(parsed.ids, (id, file) =>
+            serverPath(fontFilePath(id, file.file), basePath),
+          );
+          return new Response(request.method === 'HEAD' ? null : css, {
             headers: { ...headers, 'Content-Type': 'text/css; charset=utf-8' },
           });
         }
@@ -601,7 +631,7 @@ export async function startServer(options: ServerOptions) {
           status: 302,
           headers: {
             ...headers,
-            Location: pagePath(mode, id, slide, identity.user),
+            Location: pagePath(mode, id, slide, identity.user, { basePath }),
           },
         });
       }
@@ -654,9 +684,9 @@ export async function startServer(options: ServerOptions) {
           const html = page(
             current.title,
             `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}"></div>`,
-            VIEWER_PATHS.editorScript,
-            VIEWER_PATHS.editorCss,
-            `<script>${themeBootScript(deckAppearance(current))}</script><link rel="stylesheet" href="${VIEWER_PATHS.themeCss}">`,
+            serverPath(VIEWER_PATHS.editorScript, basePath),
+            serverPath(VIEWER_PATHS.editorCss, basePath),
+            `<base href="${serverPath('/', basePath)}"><script>${themeBootScript(deckAppearance(current))}</script><link rel="stylesheet" href="${serverPath(VIEWER_PATHS.themeCss, basePath)}">`,
           );
           return new Response(request.method === 'HEAD' ? null : html, {
             headers: {
@@ -711,6 +741,7 @@ export async function startServer(options: ServerOptions) {
   });
 
   return Object.assign(server, {
+    baseUrl: new URL(serverPath('/', basePath), server.url),
     storage: postgres === null ? ('file' as const) : ('postgres' as const),
     async closeStorage() {
       await postgres?.close();
