@@ -1,0 +1,152 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v-prefixed tag to package
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.value }}
+    steps:
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$REF_TAG}"
+          case "$tag" in v*) ;; *) echo "release tag must begin with v" >&2; exit 2 ;; esac
+          echo "value=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          cache: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.1.2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Install and build CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm --filter @turboslide/cli build
+
+      - name: Assemble lazy-install archive
+        id: archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          platform="$(node -p 'process.platform')"
+          arch="$(node -p 'process.arch')"
+          version="${TAG#v}"
+          root="$RUNNER_TEMP/dbx-slides"
+          archive="dbx-slides-${version}-${platform}-${arch}.tar.gz"
+          mkdir -p \
+            "$root/apps" \
+            "$root/bin" \
+            "$root/resources/theme/src" \
+            "$root/resources/fonts"
+          pnpm --filter @turboslide/cli deploy --legacy --prod "$root/apps/cli"
+          mkdir -p "$root/apps/cli/dist"
+          cp -R apps/cli/dist/. "$root/apps/cli/dist/"
+          cp -R packages/theme/src/gt-ink-paper "$root/resources/theme/src/gt-ink-paper"
+          cp -R packages/theme/assets "$root/resources/theme/assets"
+          cp -R packages/fonts/assets "$root/resources/fonts/assets"
+          cp -R packages/fonts/export "$root/resources/fonts/export"
+          mkdir -p "$root/resources/fonts/src"
+          cp packages/fonts/src/inter.css "$root/resources/fonts/src/inter.css"
+          cp LICENSE THIRD_PARTY_NOTICES.md "$root/"
+          cat > "$root/bin/dbx-slides" <<'EOF'
+          #!/bin/sh
+          set -eu
+          root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+          export TURBOSLIDE_PACKAGES_DIR="${TURBOSLIDE_PACKAGES_DIR:-$root/resources}"
+          exec bun "$root/apps/cli/dist/main.mjs" "$@"
+          EOF
+          chmod +x "$root/bin/dbx-slides"
+          export BUN_VERSION="$(bun --version)"
+          node -e '
+            const fs = require("node:fs");
+            const data = {
+              name: "dbx-slides",
+              version: process.env.TAG.slice(1),
+              revision: process.env.GITHUB_SHA,
+              upstream: "Kevin-Liu-01/Turboslide",
+              platform: process.platform,
+              architecture: process.arch,
+              node: process.version,
+              bun: process.env.BUN_VERSION,
+            };
+            fs.writeFileSync(process.argv[1], JSON.stringify(data, null, 2) + "\n");
+          ' "$root/release.json"
+          "$root/bin/dbx-slides" --version
+          tar -C "$RUNNER_TEMP" -czf "$archive" dbx-slides
+          if command -v shasum >/dev/null 2>&1; then
+            shasum -a 256 "$archive" > "$archive.sha256"
+          else
+            sha256sum "$archive" > "$archive.sha256"
+          fi
+          echo "file=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.archive.outputs.file }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
+            --repo "$GITHUB_REPOSITORY" --clobber

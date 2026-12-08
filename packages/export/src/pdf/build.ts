@@ -45,6 +45,8 @@ import type { LaunchedBrowser } from '@turboslide/headless/launch';
 import { pdfPageCount, pdfPageSize, printPdf } from '@turboslide/headless/pdf';
 import { waitForReady } from '@turboslide/headless/ready';
 import { renderDeck } from '@turboslide/render/deck';
+import type { RenderDeckOptions, ThemeBundle } from '@turboslide/render/deck';
+import type { FontSrc } from '@turboslide/render/fonts';
 import { PRINT_PAGE_PT, PRINT_SCALE, renderPrintDocument } from '@turboslide/render/print';
 import { loadThemeBundle } from '@turboslide/render/theme-node';
 import type { DeckDocument } from '@turboslide/schema/deck';
@@ -80,6 +82,12 @@ export type ExportPdfOptions = {
   deckDir: string;
   document: DeckDocument;
   outDir: string;
+  /** A caller-provided theme bundle for embedded or branded renderers. */
+  bundle?: ThemeBundle;
+  /** A caller-provided font resolver for embedded or branded renderers. */
+  fontSrc?: FontSrc;
+  /** A caller-provided asset resolver for embedded or branded renderers. */
+  assetSrc?: RenderDeckOptions['assetSrc'];
   /** The appearance; the deck's `defaults.appearance` when absent. */
   theme?: Theme;
   /** A subset of the play list, in deck order. */
@@ -181,7 +189,7 @@ export async function exportPdf(options: ExportPdfOptions): Promise<ExportPdfRes
   const { deck, slides } = options.document;
   const theme = options.theme ?? deckAppearance(deck);
   await mkdir(options.outDir, { recursive: true });
-  const bundle = loadThemeBundle();
+  const bundle = options.bundle ?? loadThemeBundle();
   const assetBase = fileUrl(options.deckDir, true);
   const { play, ids, omitted } = playList(options.document, options);
   if (ids.length === 0) throw new RangeError('exportPdf: every selected slide is skipped');
@@ -191,10 +199,11 @@ export async function exportPdf(options: ExportPdfOptions): Promise<ExportPdfRes
     slideIds: ids,
     includeSkipped: options.includeSkipped,
     assetBase,
+    assetSrc: options.assetSrc,
     title: `${deck.title} (${theme})`,
     // the catalog faces the deck uses ride inside the pages as data URIs (docs/archive/rounds/PRODUCT.md 4.2,
     // 4.5; build/b5.md R6): the headless page draws the face and the PDF embeds its subset
-    fontSrc: (id, file) => fontFileDataUri(id, file.file),
+    fontSrc: options.fontSrc ?? ((id, file) => fontFileDataUri(id, file.file)),
     deckSlides: Object.values(slides),
   });
   const tmp = await mkdtemp(join(tmpdir(), 'turboslide-pdf-'));
@@ -252,6 +261,8 @@ export async function exportPdf(options: ExportPdfOptions): Promise<ExportPdfRes
             ids,
             theme,
             bundle,
+            fontSrc: options.fontSrc,
+            assetSrc: options.assetSrc,
             assetBase,
             launched,
             outDir: join(options.outDir, 'pdf-verify'),
@@ -397,7 +408,9 @@ type GateInput = {
   play: string[];
   ids: string[];
   theme: Theme;
-  bundle: ReturnType<typeof loadThemeBundle>;
+  bundle: ThemeBundle;
+  fontSrc?: FontSrc;
+  assetSrc?: RenderDeckOptions['assetSrc'];
   assetBase: string;
   launched: LaunchedBrowser;
   outDir: string;
@@ -431,13 +444,14 @@ async function gatePages(input: GateInput): Promise<void> {
     bundle: input.bundle,
     chrome: true,
     assetBase: input.assetBase,
+    assetSrc: input.assetSrc,
     blockAttrs: false,
     gtWord: true,
     present: true,
     slideIds: input.ids,
     numbering: input.play,
     title: `${deck.title} (${input.theme})`,
-    fontSrc: (id, file) => fontFileDataUri(id, file.file),
+    fontSrc: input.fontSrc ?? ((id, file) => fontFileDataUri(id, file.file)),
     deckSlides: Object.values(slides),
   });
   const doc = await writeTempDocument(surface.html, `surface-${input.theme}.html`, input.tmp);

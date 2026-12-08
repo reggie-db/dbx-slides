@@ -37,6 +37,8 @@ import type { Theme } from '@turboslide/schema/render';
 import { fontFileDataUri } from '@turboslide/fonts/catalog-node';
 import { loadPurifierFor } from '@turboslide/render/sanitize/html';
 import { renderDeck } from '@turboslide/render/deck';
+import type { RenderDeckOptions, ThemeBundle } from '@turboslide/render/deck';
+import type { FontSrc } from '@turboslide/render/fonts';
 import { loadThemeBundle } from '@turboslide/render/theme-node';
 import { openSheetPage, SHEET } from '@turboslide/headless/context';
 import type { SheetPage, SheetScale } from '@turboslide/headless/context';
@@ -214,6 +216,12 @@ export type ExtractOptions = {
   document: DeckDocument;
   themes: Theme[];
   mode: ExportMode;
+  /** A caller-provided theme bundle for embedded or branded renderers. */
+  bundle?: ThemeBundle;
+  /** A caller-provided font resolver for embedded or branded renderers. */
+  fontSrc?: FontSrc;
+  /** A caller-provided asset resolver for embedded or branded renderers. */
+  assetSrc?: RenderDeckOptions['assetSrc'];
   /** Slide ids to export, in deck order; default every slide. */
   slideIds?: string[];
   /**
@@ -397,7 +405,7 @@ export async function extractScenes(options: ExtractOptions): Promise<ExtractRes
   // carries the text and the render surface's runtime shows it, so nothing is written by hand
   const play = options.numbering ?? order;
   const total = play.length;
-  const bundle = loadThemeBundle();
+  const bundle = options.bundle ?? loadThemeBundle();
   const assetBase = fileUrl(options.deckDir, true);
   const tmp = await mkdtemp(join(tmpdir(), 'turboslide-export-'));
   const scenes: ShaderScene[] = [];
@@ -416,6 +424,7 @@ export async function extractScenes(options: ExtractOptions): Promise<ExtractRes
         bundle,
         chrome: true,
         assetBase,
+        assetSrc: options.assetSrc,
         blockAttrs: true,
         gtWord: true,
         present: true,
@@ -426,7 +435,7 @@ export async function extractScenes(options: ExtractOptions): Promise<ExtractRes
         // 4.2, the export capture fix of VERIFICATION-5 finding 5): the headless page draws the
         // face, so the Editable text export names it in a:latin typeface and the PDF embeds the
         // subset; a deck set in Inter alone emits nothing here
-        fontSrc: (id, file) => fontFileDataUri(id, file.file),
+        fontSrc: options.fontSrc ?? ((id, file) => fontFileDataUri(id, file.file)),
         deckSlides: Object.values(slides),
       });
       warnings.push(...rendered.warnings.map((w) => `render [${theme}]: ${w}`));
