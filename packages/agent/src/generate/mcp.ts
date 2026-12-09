@@ -4,10 +4,23 @@
 // inlining them; a client that needs a standalone tool schema copies `$defs` in. @turboslide/mcp
 // (M2) registers the tools from the Zod schemas directly and lets the SDK derive the JSON; this
 // committed list is the contract a client can read without running the server.
-import type { ActionId } from '@turboslide/schema/actions';
-import { actionsOn } from '@turboslide/schema/actions';
+import type { ActionId, ActionSpec } from '@turboslide/schema/actions';
+import { actionsOn, MCP_TARGET_ARGUMENT, mcpTargetSchema } from '@turboslide/schema/actions';
+import { toJsonSchema } from './json-schema.ts';
 import type { JsonSchema } from './json-schema.ts';
 import { generateNamedSchemas } from './named.ts';
+
+/** Add native transport routing without changing the underlying action schema. */
+export function mcpInputSchema(schema: JsonSchema): JsonSchema {
+  const properties = schema.properties;
+  if (typeof properties !== 'object' || properties === null || Array.isArray(properties)) {
+    throw new TypeError('MCP action inputs must have object properties');
+  }
+  if (MCP_TARGET_ARGUMENT in properties)
+    throw new TypeError('MCP routing argument conflicts with action input');
+  const { $schema: _draft, ...target } = toJsonSchema(mcpTargetSchema);
+  return { ...schema, properties: { ...properties, [MCP_TARGET_ARGUMENT]: target } };
+}
 
 export type McpTool = {
   name: string;
@@ -23,6 +36,8 @@ export type McpTool = {
     destructiveHint: boolean;
     idempotentHint: boolean;
   };
+  /** Native resource approval semantics shared with the live tools/list response. */
+  _meta?: ReturnType<typeof mcpApprovalMetadata>;
   milestone: string;
   /** Render tools return image content alongside the JSON record (SPEC 7.3). */
   returnsImages: boolean;
@@ -116,13 +131,14 @@ export const MCP_PROMPTS = [
 ];
 
 const IMAGE_ACTIONS = new Set<ActionId>(['render.slide', 'render.sheet', 'diff.run']);
-const DESTRUCTIVE = new Set<ActionId>([
+/** Actions that remove or overwrite document state. */
+export const DESTRUCTIVE_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
   'slide.remove',
   'block.remove',
   'version.restore',
   'asset.dither',
   'fix.run',
-  // the Google Slides parity round, matching packages/mcp/src/tools.ts DESTRUCTIVE_ACTIONS
+  // the Google Slides parity round
   'deck.trash',
   'slide.applyLayout',
   'text.replaceAll',
@@ -146,6 +162,17 @@ const DESTRUCTIVE = new Set<ActionId>([
   'admin.migrateStorage',
   'admin.assignOwner',
 ]);
+
+/** Native content-edit scope; unrelated permissions never inherit a deck edit grant. */
+export function mcpApprovalMetadata(spec: ActionSpec) {
+  return spec.mutates &&
+    !DESTRUCTIVE_ACTIONS.has(spec.id) &&
+    (['slide', 'block', 'asset', 'version'].includes(spec.group) ||
+      spec.id === 'deck.set' ||
+      spec.id === 'deck.rename')
+    ? { 'turboslide.dev/approval-scope': 'deck-edit' as const }
+    : undefined;
+}
 
 export type McpContract = {
   version: 1;
@@ -172,7 +199,7 @@ export function generateMcpTools(): McpContract {
       existing.alsoServes = [...(existing.alsoServes ?? []), spec.id];
       continue;
     }
-    const inputSchema = named.schemas[named.inputId(spec.id)] ?? {};
+    const inputSchema = mcpInputSchema(named.schemas[named.inputId(spec.id)] ?? {});
     const outputSchema = named.schemas[named.outputId(spec.id)] ?? {};
     collectRefs(inputSchema);
     collectRefs(outputSchema);
@@ -185,9 +212,10 @@ export function generateMcpTools(): McpContract {
       annotations: {
         title: spec.label,
         readOnlyHint: !spec.mutates,
-        destructiveHint: DESTRUCTIVE.has(spec.id),
+        destructiveHint: DESTRUCTIVE_ACTIONS.has(spec.id),
         idempotentHint: !spec.mutates,
       },
+      ...(mcpApprovalMetadata(spec) ? { _meta: mcpApprovalMetadata(spec) } : {}),
       milestone: spec.milestone,
       returnsImages: IMAGE_ACTIONS.has(spec.id),
     });

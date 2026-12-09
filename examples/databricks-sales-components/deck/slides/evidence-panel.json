@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "evidence-panel",
+  "title": "Evidence with interpretation",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Customer evidence",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "finding",
+        "type": "text",
+        "text": "{{finding}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 34, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 330, "w": 420, "h": 90 }
+      },
+      {
+        "id": "interpretation",
+        "type": "text",
+        "text": "{{what the evidence establishes and where it does not generalize}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 446, "w": 420, "h": 260 }
+      },
+      {
+        "id": "evidence-holder",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 613, "y": 330, "w": 850, "h": 382 }
+      },
+      {
+        "id": "evidence-slot",
+        "type": "text",
+        "text": "{{native chart / table / approved screenshot}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 34, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 645, "y": 446, "w": 786, "h": 140 }
+      },
+      {
+        "id": "evidence-caption",
+        "type": "text",
+        "text": "{{measurement, source and relevant conditions}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 613, "y": 730, "w": 850, "h": 46 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Replace the holder text with actual native evidence or one scoped screenshot. Never rasterize the slide."
+}

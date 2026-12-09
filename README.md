@@ -139,8 +139,20 @@ Preparation uses `bun install --production --frozen-lockfile` with the installer
 registry. The registry-independent `pnpm-lock.yaml` is consumed directly by Bun. The pinned
 production roots are `sharp` (native image operations), `jsdom` (the server HTML sanitizer) and
 `playwright-core` (browser-backed operations). Shader distribution files are prepackaged instead
-of installing another dependency. Chromium itself is still a separate runtime prerequisite;
-optional Turboslide native effects are not included and use the existing TypeScript fallback.
+of installing another dependency. Browser-backed operations detect installed Chromium first,
+including an existing Playwright browser, then fall back to installed Google Chrome. Discovery
+checks `PATH` and standard macOS, Linux and Windows installation locations. Set
+`TURBOSLIDE_CHROME` to override discovery with a specific executable.
+
+Browser installation is disabled by default. If no browser is installed, the operation fails
+without downloading one. Set `TURBOSLIDE_INSTALL_BROWSER=true` to allow the installed Playwright
+CLI to download Chromium only when needed. Programmatic callers can instead pass
+`installBrowser: true` to `launchBrowser()`; `false` overrides the environment opt-in.
+Playwright download-host and proxy configuration is inherited. Cold extraction of bundled
+serverless Chromium also requires this opt-in. These settings select a binary for a separate
+headless process, not an existing browser session. See [browser selection](docs/hosting-chromium.md#selection-order).
+
+Optional Turboslide native effects are not included and use the existing TypeScript fallback.
 
 Successful preparation validates Sharp's native image operation, the sanitizer DOM runtime and
 the Playwright API before atomically writing `.runtime-ready.json`. Repeated preparation validates

@@ -1,0 +1,83 @@
+# Databricks sales components
+
+Thirty editable Turboslide compositions, ordered by usefulness to a Databricks sales team.
+Start with the [ranked catalog](../../docs/research/databricks-sales-components/catalog.md).
+Give an authoring agent [AGENT-GUIDE.md](AGENT-GUIDE.md), the selected slide JSON, and approved
+customer evidence. Source decks and customer claims are not included.
+
+## Files
+
+| File                               | Purpose                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| `deck/deck.json`                   | Complete native component deck in ranked order                           |
+| `deck/slides/<component-id>.json`  | Independently reusable, editable native slide                            |
+| `slots.json`                       | Block IDs, slot names, native text pointers, and placeholder strings     |
+| `catalog.json`                     | Ranked source of truth, scores, merged aliases, sources, and constraints |
+| `brands/databricks-corporate.json` | Corporate palette and native DM Sans preset                              |
+| `brands/databricks-field.json`     | Older Field palette variant, kept separate                               |
+| `components.ts`                    | Native compositions, brand presets, and data-driven cost bridge          |
+| `generate.ts`                      | Regenerates fixtures, slot map, presets, and ranked Markdown reference   |
+| `components.test.ts`               | Deterministic validation, geometry, generation, and arithmetic tests     |
+
+The JSON uses the existing Turboslide schema. It does not need a plugin, importer, HTML runtime,
+or external CSS. Charts and tables stay native; the cost bridge uses editable boxes and labels
+because the current chart owner has no waterfall kind. All artwork and logo slots are empty.
+Import genuine approved assets if a deck requires them. Do not recreate the Databricks mark.
+
+## Choose by the decision
+
+- Prove a result: `proof-scorecard`, `evidence-table`, `benchmark-chart`, `query-evidence`.
+- Explain value: `cost-bridge`, `before-after`, `outcome-triptych`.
+- Agree to a pilot: `success-contract`, `phased-plan`, `readiness-gate`.
+- Explain the solution: `reference-architecture`, `quality-gate-flow`, `medallion-process`.
+- Set priorities or responsibilities: `use-case-matrix`, `ownership-matrix`, `capacity-allocation`.
+- Frame the discussion: `executive-summary`, `decision-close`, then the lower-ranked cover,
+  divider, agenda, quote, and framework families when the narrative needs them.
+
+The ranking is an editorial assessment, not a study of sales conversion. "Design specificity"
+scores a purposeful visual mechanism; it cannot establish whether an LLM made the source.
+
+## Inspect and regenerate
+
+From the repository root, with its Bun dependencies installed:
+
+```sh
+bun examples/databricks-sales-components/generate.ts
+bun test examples/databricks-sales-components/components.test.ts
+bun apps/cli/src/main.ts validate --deck examples/databricks-sales-components/deck
+```
+
+For headless rendering, use the existing installed browser configuration. Respect the shared
+machine's render lock and do not overlap another browser run:
+
+```sh
+mkdir .turboslide/e2e.lock
+# Release the lock even if rendering fails.
+trap 'rmdir .turboslide/e2e.lock' EXIT
+bun apps/cli/src/main.ts render all \
+  --deck examples/databricks-sales-components/deck \
+  --theme light,dark --out .turboslide/component-research/review
+```
+
+Do not modify the fixtures to author a customer deck. Insert a selected slide into the target
+through the native action surface, fill its slots, and verify that target. The generator only
+creates repository fixtures. It is not a replacement for revisions, leases, or the dispatcher.
+
+## Theme behavior
+
+Components inherit semantic colors and fonts. `blue` is Turboslide's primary color role, so the
+Corporate preset resolves it to Lava rather than a literal blue. Labels use `ink` or `ink-2`;
+text on a filled `ink` band uses `paper`. No component geometry contains a literal font or hex.
+
+The complete library deck defaults to `simple` plus the Corporate brand kit. Importing a slide
+alone preserves the destination deck's theme and kit. To test a different theme's actual palette
+and fonts on a deck that already has a kit, use `brand.reset`, then `deck.set /theme <id>`.
+Changing `/theme` alone leaves brand overrides active. On managed hosts also inspect `brand.get`
+for a deployment default before claiming the deck is unbranded.
+
+Geometry is fixed on the native 1600 by 900 sheet. A theme change does not reflow a paragraph,
+recompute a date interval, or repair a recolored external logo. Re-render after content, font,
+appearance, or theme changes. See the [verification record](../../docs/research/databricks-sales-components/verification.md)
+for tested combinations, and [branding gaps](../../docs/research/databricks-sales-components/branding-gaps.md)
+for proposed owning-library extensions. Presets are adaptations of supplied guidance, not a new
+corporate standard. In particular, the dark pairing is an authored accessibility adaptation.

@@ -53029,7 +53029,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -53608,6 +53621,18 @@
             "description": "The deck id under decks/; derived from the name when absent",
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -53703,6 +53728,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -53736,6 +53773,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M4",
       "returnsImages": false
     },
@@ -53760,6 +53800,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -53796,6 +53848,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS1",
       "returnsImages": false
     },
@@ -53810,6 +53865,18 @@
           "includeTrashed": {
             "description": "Also list the decks in the trash, each with its trashedAt",
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -53933,6 +54000,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision of the source deck the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -54031,6 +54110,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -54093,6 +54184,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -54193,6 +54296,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -54310,6 +54425,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -54500,6 +54627,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -54572,7 +54711,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -54998,6 +55150,18 @@
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             "description": "The template id"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55100,6 +55264,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision of the deck the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55173,6 +55349,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision of the deck the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55236,6 +55424,18 @@
             "minLength": 1,
             "maxLength": 120,
             "description": "The new name"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55297,6 +55497,18 @@
             "type": "boolean",
             "const": true,
             "description": "The caller has confirmed the deletion"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55345,6 +55557,18 @@
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             "description": "The template new presentations start from"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55390,6 +55614,18 @@
           "sectionId": {
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -55518,6 +55754,18 @@
           "slideId": {
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55604,6 +55852,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55698,6 +55958,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -55718,6 +55981,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55835,6 +56110,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55872,6 +56159,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -55899,6 +56189,18 @@
             "items": {
               "$ref": "#/$defs/Mutation"
             }
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -55940,6 +56242,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -55963,6 +56268,18 @@
           },
           "slide": {
             "$ref": "#/$defs/Slide"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56004,6 +56321,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -56028,6 +56348,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56068,6 +56400,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "M6",
       "returnsImages": false
@@ -56128,6 +56463,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56221,6 +56568,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS1",
       "returnsImages": false
     },
@@ -56246,6 +56596,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56342,6 +56704,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS1",
       "returnsImages": false
     },
@@ -56371,6 +56736,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56412,6 +56789,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS1",
       "returnsImages": false
@@ -56466,6 +56846,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56583,6 +56975,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56711,6 +57115,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS1",
       "returnsImages": false
     },
@@ -56736,6 +57143,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -56961,6 +57380,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -57028,6 +57450,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57071,6 +57505,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -57126,6 +57563,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57178,6 +57627,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -57214,6 +57666,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57290,6 +57754,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57332,6 +57808,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -57372,6 +57851,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57414,6 +57905,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -57438,6 +57932,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57520,6 +58026,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57561,6 +58079,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "M2",
       "returnsImages": false
@@ -57616,6 +58137,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57657,6 +58190,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "M6",
       "returnsImages": false
@@ -57701,6 +58237,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57743,6 +58291,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M6",
       "returnsImages": false
     },
@@ -57782,6 +58333,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57823,6 +58386,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M6",
       "returnsImages": false
     },
@@ -57851,6 +58417,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57901,6 +58479,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS1",
       "returnsImages": false
     },
@@ -57934,6 +58515,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -57980,6 +58573,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58012,6 +58608,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58052,6 +58660,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58084,6 +58695,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58131,6 +58754,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58175,6 +58801,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58215,6 +58853,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -58259,6 +58900,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58300,6 +58953,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -58357,6 +59013,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58399,6 +59067,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58429,6 +59100,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58471,6 +59154,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58495,6 +59181,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58596,6 +59294,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58637,6 +59347,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58664,6 +59377,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58717,6 +59442,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -58858,6 +59586,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58900,6 +59640,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -58937,6 +59680,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -58985,6 +59740,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -59133,6 +59891,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59180,6 +59950,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -59254,6 +60027,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59294,6 +60079,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -59356,6 +60144,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59397,6 +60197,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -59433,6 +60236,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59474,6 +60289,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -59525,6 +60343,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59565,6 +60395,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -59621,6 +60454,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59706,6 +60551,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59753,6 +60610,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -59871,6 +60731,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59914,6 +60786,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -59947,6 +60822,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60056,6 +60943,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60141,6 +61040,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60183,6 +61094,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -60224,6 +61138,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60267,6 +61193,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -60308,6 +61237,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60351,6 +61292,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -60385,6 +61329,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60461,6 +61417,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60558,6 +61526,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60599,6 +61579,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -60789,6 +61772,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -60830,6 +61825,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -60987,6 +61985,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -61027,6 +62037,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -61220,6 +62233,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -61260,6 +62285,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS2",
       "returnsImages": false
@@ -61427,6 +62455,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -61482,6 +62522,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS2",
       "returnsImages": false
     },
@@ -61504,6 +62547,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -61567,6 +62622,18 @@
           "release": {
             "description": "Give the author’s lease on the slide back",
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -61601,6 +62668,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "M2",
       "returnsImages": false
@@ -62077,6 +63147,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -63084,6 +64166,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M5",
       "returnsImages": false
     },
@@ -63456,6 +64541,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -63880,6 +64977,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -64887,6 +65996,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M5",
       "returnsImages": false
     },
@@ -65070,6 +66182,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -65099,6 +66223,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M5",
       "returnsImages": false
     },
@@ -65112,6 +66239,18 @@
         "properties": {
           "materialId": {
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -65362,6 +66501,18 @@
           "out": {
             "description": "Output directory; defaults to .turboslide/render",
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -65461,6 +66612,18 @@
           },
           "out": {
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -65647,6 +66810,18 @@
               "numbers/contradiction",
               "count/hard-coded"
             ]
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -65764,6 +66939,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -65853,6 +67040,18 @@
           "out": {
             "description": "Crop directory; defaults to .turboslide/diff",
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -65950,6 +67149,18 @@
           "note": {
             "type": "string",
             "minLength": 1
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -66003,6 +67214,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "M2",
       "returnsImages": false
     },
@@ -66013,7 +67227,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -66050,6 +67277,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -66109,6 +67348,18 @@
           },
           "out": {
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -66163,6 +67414,18 @@
           "slideId": {
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -66289,6 +67552,18 @@
               "y"
             ],
             "additionalProperties": false
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -66546,6 +67821,18 @@
               "jobId"
             ],
             "additionalProperties": false
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -66927,6 +68214,18 @@
           "includeComments": {
             "description": "Append each slide’s comment threads, for readers with readComments",
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -66994,6 +68293,18 @@
           "includeNotes": {
             "description": "Carry the speaker notes into the file",
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67064,6 +68375,18 @@
           "path": {
             "description": "Deck directory; defaults to the current deck",
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -67205,6 +68528,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67303,6 +68638,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67535,6 +68882,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67586,7 +68945,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -67940,6 +69312,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -68297,6 +69681,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -68641,7 +70037,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -68789,6 +70198,18 @@
           "since": {
             "description": "A refresh’s builtAt: the answer comes from an index at least as new when the store holds one",
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -69055,6 +70476,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -69101,6 +70534,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -69115,6 +70551,18 @@
           "dryRun": {
             "description": "The counts alone, no fetch and no write",
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -69252,6 +70700,18 @@
         "properties": {
           "materialId": {
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -69787,6 +71247,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -70310,6 +71782,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -70342,6 +71817,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -70856,6 +72343,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -70896,6 +72386,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -70963,6 +72465,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -70994,6 +72499,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -71059,6 +72576,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "P1",
       "returnsImages": false
@@ -71191,6 +72711,18 @@
               "angle-metal",
               "swiftshader"
             ]
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -71258,7 +72790,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -71451,6 +72996,18 @@
           "slideId": {
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -72241,6 +73798,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -72568,6 +74137,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -72600,6 +74172,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -72923,6 +74507,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -72947,6 +74534,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -73269,6 +74868,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -73299,6 +74901,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -73622,6 +75236,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -73695,6 +75312,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -73782,6 +75411,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -73829,6 +75461,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -73890,6 +75534,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "P1",
       "returnsImages": false
     },
@@ -73900,7 +75547,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -74248,6 +75908,18 @@
           "clientId": {
             "type": "string",
             "minLength": 1
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -74291,7 +75963,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -74326,6 +76011,18 @@
         "properties": {
           "on": {
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -74362,7 +76059,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -74546,6 +76256,18 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 30000
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -76634,6 +78356,18 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -77403,6 +79137,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -78180,6 +79926,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -78900,6 +80658,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -79610,6 +81380,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -80319,6 +82101,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -81077,6 +82871,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -81787,6 +83593,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -82532,6 +84350,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The comments revision after the write, the number comment.list { since } takes"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -83279,6 +85109,18 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 500
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -84409,6 +86251,18 @@
           "threadId": {
             "type": "string",
             "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -85532,6 +87386,18 @@
           "threadId": {
             "type": "string",
             "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -85585,6 +87451,18 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 500
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -85710,6 +87588,18 @@
           "all": {
             "type": "boolean",
             "const": true
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -85759,6 +87649,18 @@
           },
           "activityForCommenters": {
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -85836,6 +87738,18 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 1000
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -85950,6 +87864,18 @@
           },
           "staged": {
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -86065,6 +87991,18 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -86584,6 +88522,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The access record’s revision the caller read"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -87052,6 +89002,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -87545,6 +89507,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -87997,6 +89971,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -88486,6 +90472,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -88959,6 +90957,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -89480,6 +91490,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -89961,6 +91983,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -90448,6 +92482,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -90912,6 +92958,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -91371,6 +93429,18 @@
             "type": "string",
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -91418,6 +93488,18 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -91552,6 +93634,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -92033,6 +94127,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -92481,6 +94587,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -92928,6 +95046,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -93375,6 +95505,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -93853,6 +95995,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -93904,6 +96058,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -94361,6 +96527,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -94808,6 +96986,18 @@
               "trash",
               "all"
             ]
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -94896,7 +97086,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -94982,6 +97185,18 @@
           "tokenId": {
             "type": "string",
             "minLength": 1
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -95033,6 +97248,18 @@
           "avatarPng": {
             "description": "CLI: write the mark as a PNG to this path",
             "type": "string"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -95201,6 +97428,18 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -95391,6 +97630,18 @@
             "description": "A data URL of a JPEG, PNG, WebP or GIF under 512 KB; sharp re-encodes it and keeps no original",
             "type": "string",
             "maxLength": 700000
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -95557,7 +97808,20 @@
       "inputSchema": {
         "$id": "#/$defs/DeckInfoInput",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "outputSchema": {
@@ -95625,6 +97889,18 @@
           "all": {
             "type": "boolean",
             "const": true
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -95702,6 +97978,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -96162,6 +98450,18 @@
           "on": {
             "description": "Absent reads the flag",
             "type": "boolean"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -96498,6 +98798,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -96609,6 +98921,9 @@
         "destructiveHint": false,
         "idempotentHint": false
       },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
+      },
       "milestone": "GS3",
       "returnsImages": false
     },
@@ -96664,6 +98979,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -96829,6 +99156,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS3",
       "returnsImages": false
@@ -97126,6 +99456,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -97188,6 +99530,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS3",
       "returnsImages": false
@@ -97514,6 +99859,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "The revision the caller read; a stale value is rejected with 409"
+          },
+          "targetDeck": {
+            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -97577,6 +99934,9 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      },
+      "_meta": {
+        "turboslide.dev/approval-scope": "deck-edit"
       },
       "milestone": "GS3",
       "returnsImages": false

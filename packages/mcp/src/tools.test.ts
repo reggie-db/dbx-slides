@@ -2,6 +2,7 @@
 // become tools, the schemas come from the Zod definitions, results and errors have the documented
 // shapes.
 import { createDispatcher } from '@turboslide/agent/dispatch';
+import { generateMcpTools, mcpApprovalMetadata } from '@turboslide/agent/generate/mcp';
 import type { ActionId } from '@turboslide/schema/actions';
 import { ACTIONS, actionsOn } from '@turboslide/schema/actions';
 import { ConflictError, NotImplementedError } from '@turboslide/schema/errors';
@@ -39,6 +40,25 @@ function implementedFrom(ids: ReadonlyArray<ActionId>): (id: ActionId) => boolea
 const EVERY_TOOL = deriveTools(() => true);
 
 describe('deriveTools', () => {
+  it('marks only ordinary content writes as reusable deck-edit approvals', () => {
+    for (const id of ['slide.insert', 'block.set', 'version.save', 'deck.set'] as const) {
+      expect(toolEntry(ACTIONS[id]).tool._meta?.['turboslide.dev/approval-scope']).toBe(
+        'deck-edit',
+      );
+    }
+    for (const id of [
+      'slide.get',
+      'slide.remove',
+      'version.restore',
+      'share.invite',
+      'deck.publish',
+      'account.tokens.create',
+      'template.create',
+    ] as const) {
+      expect(mcpApprovalMetadata(ACTIONS[id])).toBeUndefined();
+    }
+  });
+
   it('offers only implemented actions whose transports include mcp', () => {
     const tools = deriveTools(
       implementedFrom(['deck.info', 'lint.run', 'render.slide', 'import.run', 'view.mode']),
@@ -113,6 +133,7 @@ describe('deriveTools', () => {
       'path',
       'value',
       'baseRevision',
+      'targetDeck',
     ]);
     expect(set.tool.inputSchema.required).toContain('baseRevision');
     expect(set.tool.annotations).toMatchObject({ readOnlyHint: false, idempotentHint: false });
@@ -120,6 +141,20 @@ describe('deriveTools', () => {
 
     const remove = toolEntry(ACTIONS['slide.remove']);
     expect(remove.tool.annotations?.destructiveHint).toBe(true);
+  });
+
+  it('serves the same optional target contract as the generated native catalog', () => {
+    for (const tool of generateMcpTools().tools) {
+      const served = toolEntry(ACTIONS[tool.action]).tool.inputSchema;
+      expect(tool.inputSchema.properties).toHaveProperty(
+        'targetDeck',
+        served.properties?.targetDeck,
+      );
+      expect(served.properties?.targetDeck).toBeDefined();
+      expect(served.required ?? []).not.toContain('targetDeck');
+      expect(served.additionalProperties).toBe(false);
+      expect(tool._meta).toEqual(toolEntry(ACTIONS[tool.action]).tool._meta);
+    }
   });
 
   it('preserves the draft-07 dialect and deduplicates repeated input schemas with references', () => {

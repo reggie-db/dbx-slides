@@ -25,19 +25,21 @@ The documents of Turboslide. Start with the first table. `docs/readme/docs-index
 
 ## Reference by subsystem
 
-| Document                                         | What it covers                                                                                                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [freeform.md](freeform.md)                       | Freeform slides: positions, palettes and typography                                                                                                     |
-| [pptx.md](pptx.md)                               | The PowerPoint export: what perfect means and the page raster policy                                                                                    |
-| [deck-transfer.md](deck-transfer.md)             | The deck bundle: pack, unpack, push and pull                                                                                                            |
-| [hosting-chromium.md](hosting-chromium.md)       | Renders and exports inside the Vercel function                                                                                                          |
-| [html-layers.md](html-layers.md)                 | A deck's and a slide's own HTML and CSS layers, and the server's sanitizer                                                                              |
-| [native.md](native.md)                           | The Rust crate with its napi and wasm bindings                                                                                                          |
-| [export-verification.md](export-verification.md) | The verify loop, the render worker and the calibration constants                                                                                        |
-| [judge-loop.md](judge-loop.md)                   | The render, sheet, lint, judge and gate procedure                                                                                                       |
-| [brand.md](brand.md)                             | The identity record: the mark, the lockup and the tokens                                                                                                |
-| [performance.md](performance.md)                 | The speed record of round four                                                                                                                          |
-| [HOSTING-MOVE.md](HOSTING-MOVE.md)               | The plan that moved hosting to the General Translation team's Vercel project; the redirect of `turboslide.vercel.app` waits on question 24 of `NEXT.md` |
+| Document                                           | What it covers                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [freeform.md](freeform.md)                         | Freeform slides: positions, palettes and typography                                                                                                     |
+| [pptx.md](pptx.md)                                 | The PowerPoint export: what perfect means and the page raster policy                                                                                    |
+| [deck-transfer.md](deck-transfer.md)               | The deck bundle: pack, unpack, push and pull                                                                                                            |
+| [hosting-chromium.md](hosting-chromium.md)         | Renders and exports inside the Vercel function                                                                                                          |
+| [html-layers.md](html-layers.md)                   | A deck's and a slide's own HTML and CSS layers, and the server's sanitizer                                                                              |
+| [editor-host-bridge.md](editor-host-bridge.md)     | The embedded editor bridge and host-owned file actions                                                                                                  |
+| [release-installation.md](release-installation.md) | The prebuilt application archive and installation contract                                                                                              |
+| [native.md](native.md)                             | The Rust crate with its napi and wasm bindings                                                                                                          |
+| [export-verification.md](export-verification.md)   | The verify loop, the render worker and the calibration constants                                                                                        |
+| [judge-loop.md](judge-loop.md)                     | The render, sheet, lint, judge and gate procedure                                                                                                       |
+| [brand.md](brand.md)                               | The identity record: the mark, the lockup and the tokens                                                                                                |
+| [performance.md](performance.md)                   | The speed record of round four                                                                                                                          |
+| [HOSTING-MOVE.md](HOSTING-MOVE.md)                 | The plan that moved hosting to the General Translation team's Vercel project; the redirect of `turboslide.vercel.app` waits on question 24 of `NEXT.md` |
 
 ## The closed rounds
 
@@ -64,6 +66,8 @@ The [research catalog](research/README.md) indexes measured investigations and t
 | [archive/status/](archive/status/)                 | The milestone and hosting status documents of 2026-09-10 to 2026-09-22 and their five early evidence folders                                   |
 | [archive/gslides-parity/](archive/gslides-parity/) | The specifications, milestone plans, build status records and verification records of the parity rounds one to five                            |
 | [archive/deviations.md](archive/deviations.md)     | The deviations list that `AGENTS.md` carried from M1 to round four                                                                             |
+| [enhancements/](enhancements/)                     | Active enhancement plans                                                                                                                       |
+| [archived/](archived/)                             | Closed enhancement records                                                                                                                     |
 | [readme/](readme/)                                 | The README lockups, and the tests of this index, of the evidence policy and of the docs paths named outside `docs/`                            |
 | [spec/](spec/)                                     | The base specification, the milestone plan and the three experiment reports of 2026-09-10; `spec/README.md` records their provenance           |
 

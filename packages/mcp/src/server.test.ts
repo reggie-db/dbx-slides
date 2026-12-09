@@ -30,7 +30,10 @@ afterEach(async () => {
   while (closers.length > 0) await closers.pop()?.();
 });
 
-async function connect(refuse?: McpServerOptions['refuse']) {
+async function connect(
+  refuse?: McpServerOptions['refuse'],
+  targets: Pick<McpServerOptions, 'resolveTarget'> = {},
+) {
   const dispatcher = createDispatcher();
   dispatcher.register('deck.info', () => ({
     id: 'fixture',
@@ -64,6 +67,7 @@ async function connect(refuse?: McpServerOptions['refuse']) {
     author,
     version: '0.0.0-test',
     ...(refuse !== undefined ? { refuse } : {}),
+    ...targets,
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await created.server.connect(serverTransport);
@@ -98,6 +102,39 @@ describe('createMcpServer', () => {
     expect(result.structuredContent).toMatchObject({ id: 'fixture', revision: 3 });
     const list = await client.callTool({ name: 'deck_version_list', arguments: {} });
     expect(list.structuredContent).toMatchObject({ count: 1 });
+  });
+
+  it('accepts omitted, null and bound targets without requiring a multi-deck resolver', async () => {
+    const { client } = await connect();
+    for (const args of [{}, { targetDeck: null }, { targetDeck: 'fixture' }]) {
+      const result = await client.callTool({ name: 'deck_get_info', arguments: args });
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({ id: 'fixture', revision: 3 });
+    }
+    const unsupported = await client.callTool({
+      name: 'deck_get_info',
+      arguments: { targetDeck: 'other-deck' },
+    });
+    expect(unsupported.isError).toBe(true);
+    expect(JSON.stringify(unsupported.content)).toContain('does not support another targetDeck');
+    const unchanged = await client.callTool({ name: 'deck_get_info', arguments: {} });
+    expect(unchanged.structuredContent).toMatchObject({ id: 'fixture', revision: 3 });
+  });
+
+  it('does not fall back when the target lacks an action or resolution is denied', async () => {
+    const { client } = await connect(undefined, {
+      resolveTarget: (id) => {
+        if (id === 'forbidden') throw new ForbiddenError('No access to requested deck');
+        return Promise.resolve({ dispatcher: createDispatcher(), deckDir: '/unused' });
+      },
+    });
+    for (const targetDeck of ['forbidden', 'empty']) {
+      const result = await client.callTool({ name: 'deck_get_info', arguments: { targetDeck } });
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toBeUndefined();
+    }
+    const unchanged = await client.callTool({ name: 'deck_get_info', arguments: {} });
+    expect(unchanged.structuredContent).toMatchObject({ id: 'fixture', revision: 3 });
   });
 
   it('answers a stale baseRevision with an isError body carrying 409 and the current revision', async () => {

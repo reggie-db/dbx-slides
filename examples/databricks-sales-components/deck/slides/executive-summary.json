@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "id": "executive-summary",
+  "title": "Decision summary",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Executive summary",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "number-1",
+        "type": "text",
+        "text": "01",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 320, "w": 72, "h": 48 }
+      },
+      {
+        "id": "finding-1",
+        "type": "text",
+        "text": "{{finding 1}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 237, "y": 320, "w": 1226, "h": 42 }
+      },
+      {
+        "id": "support-1",
+        "type": "text",
+        "text": "{{supporting evidence and implication}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 237, "y": 366, "w": 1226, "h": 52 }
+      },
+      {
+        "id": "finding-rule-1",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 137, "y": 428, "w": 1326, "h": 2 }
+      },
+      {
+        "id": "number-2",
+        "type": "text",
+        "text": "02",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 436, "w": 72, "h": 48 }
+      },
+      {
+        "id": "finding-2",
+        "type": "text",
+        "text": "{{finding 2}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 237, "y": 436, "w": 1226, "h": 42 }
+      },
+      {
+        "id": "support-2",
+        "type": "text",
+        "text": "{{supporting evidence and implication}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 237, "y": 482, "w": 1226, "h": 52 }
+      },
+      {
+        "id": "finding-rule-2",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 137, "y": 544, "w": 1326, "h": 2 }
+      },
+      {
+        "id": "number-3",
+        "type": "text",
+        "text": "03",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 552, "w": 72, "h": 48 }
+      },
+      {
+        "id": "finding-3",
+        "type": "text",
+        "text": "{{finding 3}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 237, "y": 552, "w": 1226, "h": 42 }
+      },
+      {
+        "id": "support-3",
+        "type": "text",
+        "text": "{{supporting evidence and implication}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 237, "y": 598, "w": 1226, "h": 52 }
+      },
+      {
+        "id": "finding-rule-3",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 137, "y": 660, "w": 1326, "h": 2 }
+      },
+      {
+        "id": "decision-request",
+        "type": "text",
+        "text": "{{decision requested / owner / date}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 714, "w": 1326, "h": 54 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. "
+}

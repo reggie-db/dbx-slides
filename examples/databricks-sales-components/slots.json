@@ -1,0 +1,1107 @@
+{
+  "proof-scorecard": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "metric-1-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
+    { "block": "metric-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "metric-1-baseline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{baseline / target}}"
+    },
+    { "block": "metric-2-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
+    { "block": "metric-2-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "metric-2-baseline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{baseline / target}}"
+    },
+    { "block": "metric-3-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
+    { "block": "metric-3-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "metric-3-baseline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{baseline / target}}"
+    },
+    {
+      "block": "test-conditions",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{test conditions and acceptance decision}}"
+    }
+  ],
+  "cost-bridge": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{cost claim}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    }
+  ],
+  "before-after": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "before-label", "slot": "main", "pointer": "/text", "text": "{{current state}}" },
+    { "block": "after-label", "slot": "main", "pointer": "/text", "text": "{{proposed state}}" },
+    { "block": "before-1", "slot": "main", "pointer": "/text", "text": "{{constraint 1}}" },
+    { "block": "after-1", "slot": "main", "pointer": "/text", "text": "{{matched change 1}}" },
+    { "block": "before-2", "slot": "main", "pointer": "/text", "text": "{{constraint 2}}" },
+    { "block": "after-2", "slot": "main", "pointer": "/text", "text": "{{matched change 2}}" },
+    { "block": "before-3", "slot": "main", "pointer": "/text", "text": "{{constraint 3}}" },
+    { "block": "after-3", "slot": "main", "pointer": "/text", "text": "{{matched change 3}}" }
+  ],
+  "reference-architecture": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "lane-1-nodes", "slot": "main", "pointer": "/text", "text": "{{sources nodes}}" },
+    { "block": "lane-2-nodes", "slot": "main", "pointer": "/text", "text": "{{ingest nodes}}" },
+    { "block": "lane-3-nodes", "slot": "main", "pointer": "/text", "text": "{{refine nodes}}" },
+    { "block": "lane-4-nodes", "slot": "main", "pointer": "/text", "text": "{{serve nodes}}" },
+    {
+      "block": "governance-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{shared governance, identity and observability}}"
+    }
+  ],
+  "success-contract": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{output 1}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{baseline}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/1/cells/2", "text": "{{target}}" },
+    {
+      "block": "criteria",
+      "slot": "main",
+      "pointer": "/rows/1/cells/3",
+      "text": "{{test / owner}}"
+    },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{output 2}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/2/cells/1", "text": "{{baseline}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/2/cells/2", "text": "{{target}}" },
+    {
+      "block": "criteria",
+      "slot": "main",
+      "pointer": "/rows/2/cells/3",
+      "text": "{{test / owner}}"
+    },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{output 3}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/3/cells/1", "text": "{{baseline}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/3/cells/2", "text": "{{target}}" },
+    {
+      "block": "criteria",
+      "slot": "main",
+      "pointer": "/rows/3/cells/3",
+      "text": "{{test / owner}}"
+    },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/4/cells/0", "text": "{{output 4}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/4/cells/1", "text": "{{baseline}}" },
+    { "block": "criteria", "slot": "main", "pointer": "/rows/4/cells/2", "text": "{{target}}" },
+    {
+      "block": "criteria",
+      "slot": "main",
+      "pointer": "/rows/4/cells/3",
+      "text": "{{test / owner}}"
+    }
+  ],
+  "phased-plan": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "workstream-1-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 1}}"
+    },
+    {
+      "block": "workstream-2-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 2}}"
+    },
+    {
+      "block": "workstream-3-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 3}}"
+    },
+    {
+      "block": "workstream-4-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 4}}"
+    },
+    {
+      "block": "exit-gates",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{phase exit gates / owner / dates}}"
+    }
+  ],
+  "evidence-table": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{measure 1}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/3", "text": "{{evidence}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{measure 2}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/3", "text": "{{evidence}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{measure 3}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/3", "text": "{{evidence}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/0", "text": "{{measure 4}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/3", "text": "{{evidence}}" }
+  ],
+  "executive-summary": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "finding-1", "slot": "main", "pointer": "/text", "text": "{{finding 1}}" },
+    {
+      "block": "support-1",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting evidence and implication}}"
+    },
+    { "block": "finding-2", "slot": "main", "pointer": "/text", "text": "{{finding 2}}" },
+    {
+      "block": "support-2",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting evidence and implication}}"
+    },
+    { "block": "finding-3", "slot": "main", "pointer": "/text", "text": "{{finding 3}}" },
+    {
+      "block": "support-3",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting evidence and implication}}"
+    },
+    {
+      "block": "decision-request",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision requested / owner / date}}"
+    }
+  ],
+  "readiness-gate": [
+    {
+      "block": "headline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{expand, revise or stop}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "gate-date", "slot": "main", "pointer": "/text", "text": "{{gate}}" },
+    {
+      "block": "gate-timing",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{review date / cohort}}"
+    },
+    {
+      "block": "gate-1-evidence",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / owner / status}}"
+    },
+    {
+      "block": "gate-2-evidence",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / owner / status}}"
+    },
+    {
+      "block": "gate-3-evidence",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / owner / status}}"
+    },
+    {
+      "block": "gate-branches",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{expand criterion}}  /  {{revise criterion}}  /  {{stop criterion}}"
+    }
+  ],
+  "benchmark-chart": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "implication",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{interpretation with unit and denominator}}"
+    }
+  ],
+  "use-case-matrix": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "quadrant-1-items",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{use cases / evidence}}"
+    },
+    {
+      "block": "quadrant-2-items",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{use cases / evidence}}"
+    },
+    {
+      "block": "quadrant-3-items",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{use cases / evidence}}"
+    },
+    {
+      "block": "quadrant-4-items",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{use cases / evidence}}"
+    }
+  ],
+  "quality-gate-flow": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "step-1-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "step-2-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "step-3-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "step-4-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "failure-rule",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{failed check → hold publish → notify owner → recovery rule}}"
+    }
+  ],
+  "medallion-process": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "stage-1-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{data contract}}"
+    },
+    {
+      "block": "stage-1-quality",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{quality / consumer}}"
+    },
+    {
+      "block": "stage-2-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{data contract}}"
+    },
+    {
+      "block": "stage-2-quality",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{quality / consumer}}"
+    },
+    {
+      "block": "stage-3-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{data contract}}"
+    },
+    {
+      "block": "stage-3-quality",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{quality / consumer}}"
+    },
+    {
+      "block": "replay-rule",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{replay, lineage and access rules}}"
+    }
+  ],
+  "evidence-panel": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "finding", "slot": "main", "pointer": "/text", "text": "{{finding}}" },
+    {
+      "block": "interpretation",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{what the evidence establishes and where it does not generalize}}"
+    },
+    {
+      "block": "evidence-slot",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{native chart / table / approved screenshot}}"
+    },
+    {
+      "block": "evidence-caption",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{measurement, source and relevant conditions}}"
+    }
+  ],
+  "milestone-journey": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "milestone-1-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-1-title", "slot": "main", "pointer": "/text", "text": "{{milestone 1}}" },
+    {
+      "block": "milestone-1-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    },
+    { "block": "milestone-2-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-2-title", "slot": "main", "pointer": "/text", "text": "{{milestone 2}}" },
+    {
+      "block": "milestone-2-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    },
+    { "block": "milestone-3-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-3-title", "slot": "main", "pointer": "/text", "text": "{{milestone 3}}" },
+    {
+      "block": "milestone-3-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    },
+    { "block": "milestone-4-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-4-title", "slot": "main", "pointer": "/text", "text": "{{milestone 4}}" },
+    {
+      "block": "milestone-4-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    }
+  ],
+  "decision-close": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision to make}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "requested-action",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{specific action and expected output}}"
+    },
+    { "block": "owner", "slot": "main", "pointer": "/text", "text": "Owner: {{name}}" },
+    { "block": "when", "slot": "main", "pointer": "/text", "text": "By: {{date}}" },
+    { "block": "success", "slot": "main", "pointer": "/text", "text": "{{acceptance criterion}}" }
+  ],
+  "value-pillars": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "pillar-1-label", "slot": "main", "pointer": "/text", "text": "{{driver 1}}" },
+    {
+      "block": "pillar-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{mechanism and measurable outcome}}"
+    },
+    { "block": "pillar-2-label", "slot": "main", "pointer": "/text", "text": "{{driver 2}}" },
+    {
+      "block": "pillar-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{mechanism and measurable outcome}}"
+    },
+    { "block": "pillar-3-label", "slot": "main", "pointer": "/text", "text": "{{driver 3}}" },
+    {
+      "block": "pillar-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{mechanism and measurable outcome}}"
+    },
+    {
+      "block": "value-chain",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{how the drivers combine without double-counting value}}"
+    }
+  ],
+  "lineage-chain": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "business-meaning",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{business definition and accountable owner}}"
+    },
+    {
+      "block": "lineage-1-object",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{object / owner / version}}"
+    },
+    {
+      "block": "lineage-2-object",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{object / owner / version}}"
+    },
+    {
+      "block": "lineage-3-object",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{object / owner / version}}"
+    }
+  ],
+  "capability-comparison": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/0/cells/1",
+      "text": "{{option A}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/0/cells/2",
+      "text": "{{option B}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/1/cells/0",
+      "text": "{{criterion 1}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/1/cells/1",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/1/cells/2",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/1/cells/3",
+      "text": "{{source / date}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/2/cells/0",
+      "text": "{{criterion 2}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/2/cells/1",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/2/cells/2",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/2/cells/3",
+      "text": "{{source / date}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/3/cells/0",
+      "text": "{{criterion 3}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/3/cells/1",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/3/cells/2",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/3/cells/3",
+      "text": "{{source / date}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/4/cells/0",
+      "text": "{{criterion 4}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/4/cells/1",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/4/cells/2",
+      "text": "{{support}}"
+    },
+    {
+      "block": "capabilities",
+      "slot": "main",
+      "pointer": "/rows/4/cells/3",
+      "text": "{{source / date}}"
+    }
+  ],
+  "ownership-matrix": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{group 1}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/1/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/1/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/1/cells/3",
+      "text": "{{review / operate}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{group 2}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/2/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/2/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/2/cells/3",
+      "text": "{{review / operate}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{group 3}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/3/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/3/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/3/cells/3",
+      "text": "{{review / operate}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/4/cells/0", "text": "{{group 4}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/4/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/4/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/4/cells/3",
+      "text": "{{review / operate}}"
+    }
+  ],
+  "capacity-allocation": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "capacity-total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
+    {
+      "block": "capacity-unit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{team-days / period}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/1/cells/0",
+      "text": "{{workstream 1}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/1/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/2/cells/0",
+      "text": "{{workstream 2}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/2/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/3/cells/0",
+      "text": "{{workstream 3}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/3/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/4/cells/0",
+      "text": "{{workstream 4}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/4/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-check",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{sum of allocations = total; dependencies and exclusions}}"
+    }
+  ],
+  "outcome-triptych": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "outcome-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "outcome-1-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{outcome + unit}}"
+    },
+    {
+      "block": "outcome-1-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{period / denominator}}"
+    },
+    { "block": "outcome-2-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "outcome-2-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{outcome + unit}}"
+    },
+    {
+      "block": "outcome-2-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{period / denominator}}"
+    },
+    { "block": "outcome-3-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "outcome-3-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{outcome + unit}}"
+    },
+    {
+      "block": "outcome-3-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{period / denominator}}"
+    }
+  ],
+  "semantic-model": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "entity-1-name", "slot": "main", "pointer": "/text", "text": "{{object name}}" },
+    {
+      "block": "entity-1-keys",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{keys / fields / grain}}"
+    },
+    { "block": "entity-2-name", "slot": "main", "pointer": "/text", "text": "{{object name}}" },
+    {
+      "block": "entity-2-keys",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{keys / fields / grain}}"
+    },
+    { "block": "entity-3-name", "slot": "main", "pointer": "/text", "text": "{{object name}}" },
+    {
+      "block": "entity-3-keys",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{keys / fields / grain}}"
+    },
+    {
+      "block": "model-grain",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{join cardinality / business grain / definition owner}}"
+    }
+  ],
+  "attributed-quote": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{quote takeaway}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "quotation",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "“{{approved customer quote}}”"
+    },
+    {
+      "block": "attribution",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{person / role / organization}}"
+    },
+    {
+      "block": "permission",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{public case-study reference or internal permission}}"
+    }
+  ],
+  "cover": [
+    {
+      "block": "organization",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{organization / meeting}}"
+    },
+    {
+      "block": "deck-title",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{short presentation title}}"
+    },
+    {
+      "block": "presenter",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{presenter / role / date}}"
+    }
+  ],
+  "power-statement": [
+    {
+      "block": "statement",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supported strategic claim}}"
+    },
+    {
+      "block": "support",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one line of evidence or implication}}"
+    }
+  ],
+  "query-evidence": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "query-label", "slot": "main", "pointer": "/text", "text": "{{query / version}}" },
+    {
+      "block": "query-text",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{reviewed query with bounded line length}}"
+    },
+    {
+      "block": "query-result",
+      "slot": "main",
+      "pointer": "/rows/0/cells/0",
+      "text": "{{dimension}}"
+    },
+    {
+      "block": "query-result",
+      "slot": "main",
+      "pointer": "/rows/0/cells/1",
+      "text": "{{measure}}"
+    },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{key}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{value}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{key}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/2/cells/1", "text": "{{value}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{key}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/3/cells/1", "text": "{{value}}" },
+    {
+      "block": "query-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{unit / filter / grain / execution time}}"
+    }
+  ],
+  "four-part-framework": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "part-1-label", "slot": "main", "pointer": "/text", "text": "{{dimension 1}}" },
+    {
+      "block": "part-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    },
+    { "block": "part-2-label", "slot": "main", "pointer": "/text", "text": "{{dimension 2}}" },
+    {
+      "block": "part-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    },
+    { "block": "part-3-label", "slot": "main", "pointer": "/text", "text": "{{dimension 3}}" },
+    {
+      "block": "part-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    },
+    { "block": "part-4-label", "slot": "main", "pointer": "/text", "text": "{{dimension 4}}" },
+    {
+      "block": "part-4-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    }
+  ],
+  "section-divider": [
+    { "block": "section-number", "slot": "main", "pointer": "/text", "text": "{{section number}}" },
+    { "block": "section-title", "slot": "main", "pointer": "/text", "text": "{{section title}}" },
+    {
+      "block": "section-purpose",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{question this section answers}}"
+    }
+  ],
+  "agenda": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{meeting objective}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "agenda-item-1",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 1}}"
+    },
+    {
+      "block": "agenda-item-2",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 2}}"
+    },
+    {
+      "block": "agenda-item-3",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 3}}"
+    },
+    {
+      "block": "agenda-item-4",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 4}}"
+    }
+  ]
+}

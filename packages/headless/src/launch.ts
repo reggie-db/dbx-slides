@@ -1,18 +1,28 @@
-// Browser launch (SPEC 5.3 determinism rules; AGENTS.md "Chromium"): the full Chrome for Testing
-// binary, never the headless shell, with the ANGLE flags per platform, and the renderer string
+// Browser launch (SPEC 5.3; system-browser deviation in docs/hosting-chromium.md): an installed
+// Chromium or Chrome binary, with the ANGLE flags per platform, and the renderer string
 // every RenderRecord carries so a frame is never regenerated silently on another backend
 // (SPEC 5.4: Metal and SwiftShader disagree on pixels, slides report section 2.3).
 //
-// The fourth executable source, `sparticuz`, is the recorded deviation for a serverless function
+// The serverless source, `sparticuz`, is the recorded deviation for a serverless function
 // (docs/hosting-chromium.md): @sparticuz/chromium ships chrome-headless-shell 147 for Linux x64
 // as Brotli files that inflate into the platform's temp directory on the first launch. It is
-// used when TURBOSLIDE_CHROME is the word `sparticuz`, or when the process runs inside a Vercel
-// or Lambda function (VERCEL, AWS_LAMBDA_FUNCTION_NAME) and no other executable exists on disk.
+// selected when TURBOSLIDE_CHROME is `sparticuz`, or inside a Vercel or Lambda function with no
+// installed browser. Cold extraction requires the same explicit opt-in as browser downloads.
 // The renderer string then names `chrome-headless-shell`, so a record from that binary is never
 // mistaken for one from Chrome for Testing.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, posix, win32 } from 'node:path';
 
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
@@ -32,7 +42,11 @@ export const LAUNCH_ARGS: Record<GpuBackend, readonly string[]> = {
   swiftshader: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 };
 
-export type ExecutableSource = 'env' | 'chromium-1217' | 'playwright' | 'sparticuz';
+export type ExecutableSource =
+  'env' | 'chromium' | 'chrome' | 'chromium-1217' | 'playwright' | 'sparticuz';
+
+/** Browser downloads and cold serverless extraction require an explicit opt-in. */
+export const INSTALL_BROWSER_ENV = 'TURBOSLIDE_INSTALL_BROWSER';
 
 /** The TURBOSLIDE_CHROME value that selects the serverless binary. */
 export const SPARTICUZ_CHROME = 'sparticuz';
@@ -43,7 +57,7 @@ export const SPARTICUZ_PACKAGE = '@sparticuz/chromium';
 /** What the binary is: the headless shell, not the full browser (SPEC 5.3 deviation). */
 export const SPARTICUZ_PRODUCT = 'chrome-headless-shell';
 
-/** The product name the renderer string leads with for the three regular sources. */
+/** The product name for Playwright's downloaded and comparison builds. */
 export const CHROME_FOR_TESTING = 'Chrome for Testing';
 
 /** Where @sparticuz/chromium inflates the binary: `<tmpdir>/chromium`, the only writable path in a function. */
@@ -59,34 +73,111 @@ export function isServerless(env: NodeJS.ProcessEnv = process.env): boolean {
 export type ResolvedExecutable = { path: string; source: ExecutableSource };
 
 export type ResolveOptions = {
-  /** Replaces existsSync (tests). */
+  /** Replaces the executable-file check (tests). */
   exists?: (path: string) => boolean;
   /** The Playwright default path; replaces chromium.executablePath() (tests). */
   playwrightPath?: () => string;
+  platform?: NodeJS.Platform;
+  home?: string;
 };
 
 /**
- * TURBOSLIDE_CHROME (the word `sparticuz` selects the serverless binary), then the chromium-1217
- * build when present, then playwright-core's default when it is on disk, then, inside a function,
- * the serverless binary, and otherwise playwright-core's default so its "browser not installed"
- * message stays the one a developer sees. Synchronous: for `sparticuz` the path is where the
- * binary will be once prepareExecutable() has inflated it, which existsSync answers false for
- * until the first launch, so a test that probes the path skips as before.
+ * Explicit override, installed Chromium (system, comparison build, Playwright cache), then
+ * installed Google Chrome. No installation occurs during discovery. A missing path remains
+ * observable to callers that skip browser tests; prepareExecutable enforces the install policy.
  */
 export function resolveExecutable(
   env: NodeJS.ProcessEnv = process.env,
   options: ResolveOptions = {},
 ): ResolvedExecutable {
-  const exists = options.exists ?? existsSync;
+  const exists = options.exists ?? isExecutable;
+  const platform = options.platform ?? process.platform;
+  const paths = platform === 'win32' ? win32 : posix;
+  const home = options.home ?? env.HOME ?? env.USERPROFILE ?? homedir();
+  const onPath = (names: string[]) =>
+    (env.PATH ?? '')
+      .split(paths.delimiter)
+      .filter(Boolean)
+      .flatMap((directory) =>
+        names.map((name) => paths.join(directory.replace(/^"|"$/g, ''), name)),
+      );
+  const appPaths = (app: string, executable: string) =>
+    ['/Applications', paths.join(home, 'Applications')].map((directory) =>
+      paths.join(directory, `${app}.app`, 'Contents', 'MacOS', executable),
+    );
+  const windowsPaths = (vendor: string[]) =>
+    [env.LOCALAPPDATA, env.PROGRAMFILES, env['ProgramFiles'], env['ProgramFiles(x86)']]
+      .filter((directory): directory is string => Boolean(directory))
+      .map((directory) => paths.join(directory, ...vendor, 'Application', 'chrome.exe'));
   const playwrightPath = options.playwrightPath ?? (() => chromium.executablePath());
   const fromEnv = env.TURBOSLIDE_CHROME;
   if (fromEnv === SPARTICUZ_CHROME) return { path: sparticuzInflatedPath(), source: 'sparticuz' };
   if (fromEnv && fromEnv.length > 0) return { path: fromEnv, source: 'env' };
+  const chromiumPaths =
+    platform === 'win32'
+      ? [...onPath(['chromium.exe']), ...windowsPaths(['Chromium'])]
+      : [
+          ...onPath(['chromium', 'chromium-browser']),
+          ...(platform === 'darwin'
+            ? appPaths('Chromium', 'Chromium')
+            : ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium']),
+        ];
+  const installedChromium = chromiumPaths.find(exists);
+  if (installedChromium) return { path: installedChromium, source: 'chromium' };
   if (exists(CHROMIUM_1217_PATH)) return { path: CHROMIUM_1217_PATH, source: 'chromium-1217' };
   const fromPlaywright = playwrightPath();
   if (exists(fromPlaywright)) return { path: fromPlaywright, source: 'playwright' };
+  const chromePaths =
+    platform === 'win32'
+      ? [...onPath(['chrome.exe']), ...windowsPaths(['Google', 'Chrome'])]
+      : [
+          ...onPath(['google-chrome', 'google-chrome-stable', 'chrome']),
+          ...(platform === 'darwin'
+            ? appPaths('Google Chrome', 'Google Chrome')
+            : ['/opt/google/chrome/chrome', '/usr/bin/google-chrome']),
+        ];
+  const installedChrome = chromePaths.find(exists);
+  if (installedChrome) return { path: installedChrome, source: 'chrome' };
   if (isServerless(env)) return { path: sparticuzInflatedPath(), source: 'sparticuz' };
   return { path: fromPlaywright, source: 'playwright' };
+}
+
+function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export type PrepareOptions = ResolveOptions & {
+  /** Overrides TURBOSLIDE_INSTALL_BROWSER; only true permits installation when missing. */
+  installBrowser?: boolean;
+  arch?: string;
+};
+
+/** Use the installed Playwright CLI, without a package-manager download or global install. */
+async function installChromium(env: NodeJS.ProcessEnv): Promise<void> {
+  const require = createRequire(import.meta.url);
+  const manifestPath = require.resolve('playwright-core/package.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+    bin: Record<string, string>;
+  };
+  const cli = manifest.bin['playwright-core'];
+  if (!cli) throw new Error('The installed playwright-core package has no CLI');
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      [join(dirname(manifestPath), cli), 'install', '--no-shell', 'chromium'],
+      { env, stdio: ['ignore', 'inherit', 'inherit'] },
+    );
+    child.once('error', reject);
+    child.once('close', (code, signal) => {
+      if (code === 0) resolve();
+      else reject(new Error(`Chromium installation failed (${signal ?? code})`));
+    });
+  });
 }
 
 /** The shape of @sparticuz/chromium 147.0.2's default export, typed here because the dependency is optional. */
@@ -159,7 +250,7 @@ export function sparticuzExtraArgs(
 }
 
 export type PreparedExecutable = ResolvedExecutable & {
-  /** Switches to add after the backend flags (empty for the three regular sources). */
+  /** Switches to add after the backend flags (empty except for the serverless source). */
   extraArgs: string[];
   /** The product name the renderer string leads with. */
   product: string;
@@ -168,7 +259,7 @@ export type PreparedExecutable = ResolvedExecutable & {
 };
 
 /**
- * The executable, ready to launch: the resolved path for the three regular sources; for
+ * The executable, ready to launch: the resolved path for installed browsers; for
  * `sparticuz`, @sparticuz/chromium is loaded (an optional dependency, so the specifier is a
  * variable and no bundler follows it) and executablePath() inflates chromium.br, fonts.tar.br and
  * swiftshader.tar.br into the temp directory (about 130 MB, once per warm function).
@@ -274,13 +365,43 @@ export const PROBE_TIMEOUT_MS = 30_000;
 
 export async function prepareExecutable(
   env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
-  arch: string = process.arch,
+  options: PrepareOptions = {},
 ): Promise<PreparedExecutable> {
-  const resolved = resolveExecutable(env);
+  let resolved = resolveExecutable(env, options);
+  const exists = options.exists ?? isExecutable;
+  const installBrowser =
+    options.installBrowser === undefined
+      ? env[INSTALL_BROWSER_ENV] === 'true'
+      : options.installBrowser === true;
+  if (!exists(resolved.path)) {
+    if (resolved.source === 'env')
+      throw new Error(`TURBOSLIDE_CHROME is not an executable file: ${resolved.path}`);
+    if (!installBrowser)
+      throw new Error(
+        `No installed Chromium or Google Chrome found. Set TURBOSLIDE_CHROME to an executable, ` +
+          `or set ${INSTALL_BROWSER_ENV}=true (or installBrowser: true) to permit browser installation.`,
+      );
+    if (resolved.source !== 'sparticuz') {
+      await installChromium(env);
+      resolved = resolveExecutable(env, options);
+      if (!exists(resolved.path)) throw new Error('Chromium installation produced no executable');
+    }
+  }
   launchLog(`executable ${resolved.source} ${resolved.path}`, env);
   if (resolved.source !== 'sparticuz')
-    return { ...resolved, extraArgs: [], product: CHROME_FOR_TESTING, inflateMs: 0 };
+    return {
+      ...resolved,
+      extraArgs: [],
+      product:
+        resolved.source === 'chromium'
+          ? 'Chromium'
+          : resolved.source === 'chrome'
+            ? 'Google Chrome'
+            : CHROME_FOR_TESTING,
+      inflateMs: 0,
+    };
+  const platform = options.platform ?? process.platform;
+  const arch = options.arch ?? process.arch;
   if (platform !== 'linux' || arch !== 'x64')
     throw new Error(
       `${SPARTICUZ_PACKAGE} ships a Linux x64 binary only; this process is ${platform} ${arch}. Set TURBOSLIDE_CHROME to a Chrome for Testing binary instead.`,
@@ -321,7 +442,7 @@ export function defaultBackend(
   return platform === 'darwin' ? 'angle-metal' : 'swiftshader';
 }
 
-export type LaunchOptions = {
+export type LaunchOptions = Pick<PrepareOptions, 'installBrowser'> & {
   backend?: GpuBackend;
   executablePath?: string;
   /** Probe the WebGL renderer string on launch (one blank page, about 100 ms). Default true. */
@@ -333,7 +454,7 @@ export type LaunchedBrowser = {
   browser: Browser;
   executablePath: string;
   executableSource: ExecutableSource;
-  /** `Chrome for Testing`, or `chrome-headless-shell` for the sparticuz source. */
+  /** Browser product, including system Chromium, Google Chrome and the serverless shell. */
   product: string;
   backend: GpuBackend;
   args: string[];
@@ -427,7 +548,7 @@ export async function launchBrowser(options: LaunchOptions = {}): Promise<Launch
         product: CHROME_FOR_TESTING,
         inflateMs: 0,
       }
-    : await prepareExecutable();
+    : await prepareExecutable(process.env, { installBrowser: options.installBrowser });
   // the serverless binary has no Metal: SwiftShader whatever the platform default says
   const backend =
     prepared.source === 'sparticuz' ? 'swiftshader' : (options.backend ?? defaultBackend());

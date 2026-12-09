@@ -88,6 +88,21 @@ describe('applyWrite', () => {
     expect(result.issues.length).toBeGreaterThan(0);
   });
 
+  it('reports the invalid slide field rather than a secondary missing slide reference', () => {
+    const document = workedDocument();
+    const result = applyWrite(
+      document,
+      write([{ op: 'slide.set', slideId: 'title', path: '/mark', value: null }]),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok || result.code !== 'invalid') throw new Error('expected invalid');
+    expect(result.message).toMatch(/^slides\/title\.json\/mark:/);
+    expect(document.slides.title?.kind === 'title' && document.slides.title.mark).toEqual({
+      w: 132,
+      h: 84,
+    });
+  });
+
   it('returns the normalized document: typed text is stored in canonical form', () => {
     const document = workedDocument();
     const result = applyWrite(

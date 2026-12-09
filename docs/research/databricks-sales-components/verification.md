@@ -1,0 +1,105 @@
+# Verification and theme behavior
+
+Snapshot: 2026-12-09. These results concern the 30 unfilled native fixtures in
+`examples/databricks-sales-components/`, not an authored customer deck, PPTX export, or a
+deployed gallery.
+
+## Source inspection
+
+The read-only inventory covered 116 supplied design files and 18 current scratch manifests
+(15 deck IDs, 569 slide references). The corporate archive contains 27 derivative HTML examples
+and 11 PPTX files. Its two 98-slide corporate originals have identical SHA-256 hashes, so they
+are one source for design evidence. [Coverage](coverage.md) records the disposition of all sources
+and separates direct original, derivative kit, and scratch provenance.
+
+LibreOffice 26.8.3.1 converted six selected original decks to PDFs. Their page counts were
+corporate 98, PoC 25, reference 34, DAIWT 36, forum 26, and executive 40. The local research
+folder contains montages of these selected original pages, not copies in the public component
+library:
+
+| Original               | Visually reviewed slide numbers       |
+| ---------------------- | ------------------------------------- |
+| Corporate              | 8-12, 15-22, 26-33, 35, 37-44, 46, 52 |
+| PoC                    | 2-13, 16-17, 19-20, 22-23             |
+| Reference architecture | 1, 4, 10, 15-19, 24, 26-27            |
+| DAIWT                  | 1-3, 12-13, 16, 19-32                 |
+| Forum                  | 4-21                                  |
+| Executive events       | 1-8, 19-22, 32-33, 35-36              |
+
+The source PPTX slide number, not the default PDF page index, identifies reference slides:
+hidden slides required an explicit include-hidden conversion. Converter output is useful for
+composition review but not proof of pixel-perfect source fidelity. The first conversion used
+serif fallbacks; the final PDFs were checked with `pdffonts` after local fonts were installed.
+All 27 HTML kit examples and every current Northstar (24) and American (12) scratch slide were
+also visually reviewed. Other scratch decks were structurally inventoried, not each visually
+reviewed. The independent-source count is smaller than the slide count.
+
+## Native artifacts and renderer matrix
+
+The library has 30 editable slide JSON files, one deck manifest, two native `BrandKit` presets,
+a slot pointer map, and a ranked catalog. The fixtures use native text, shapes, rules, charts and
+tables; no private artwork, customer statement, HTML slide, or rasterized composition is included.
+The cost bridge is native boxes because the current chart owner has no waterfall kind.
+
+| Configuration                 | Actual appearance render | Records | Font status        | Browser errors / overflow |
+| ----------------------------- | ------------------------ | ------: | ------------------ | ------------------------: |
+| Corporate kit on `simple`     | light, dark              |      60 | DM Sans loaded     |                     0 / 0 |
+| Field kit on `simple`         | light, dark              |      60 | DM Sans loaded     |                     0 / 0 |
+| No kit: `simple`              | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `general-translation` | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `swiss`               | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `mint`                | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `coral`               | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `night`               | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `slate`               | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `sand`                | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+| No kit: `signal`              | light, dark              |      60 | theme fonts loaded |                     0 / 0 |
+
+Total: 660 local Chrome records, each with zero page errors, zero console errors, and zero
+reported overflow. The no-kit cases remove the Corporate brand override before selecting a
+theme; changing `/theme` alone would not actually test the theme palette or fonts. The corporate
+and field cases keep the intended kit and therefore test its two appearances instead.
+The local render contact sheets were inspected for all 30 Corporate components in both
+appearances and representative Field, Sand, and Signal cases. Do not mistake a thumbnail review
+or a zero-overflow record for an exhaustive contrast check of all 660 images.
+
+The native validator reports zero errors and warnings for the 30-slide fixture deck.
+The focused Bun suite passes ten tests covering catalog ordering, fixture synchronization,
+slot pointers, actual dispatcher insertion and edit through a file store, semantic colors and
+bounds, all native theme schemas, and cost-bridge arithmetic and finite geometry. The two Python
+inventory tests pass. No customer deck was mutated.
+
+On recovery, all 11 stored variant documents were compared with the current composition source,
+and each expected slide/appearance record and PNG was checked. The existing renders were reused,
+not described as a new browser run. Strict no-emit TypeScript checking of the example sources
+and tests, focused formatting, generation, and all relative links in the new documentation pass.
+
+During research recovery, the repository docs-index suite had three passing tests and one
+failure because `docs/README.md` lacked entries for the already-tracked `archived/`,
+`enhancements/`, `editor-host-bridge.md`, and `release-installation.md`. Release preflight
+added those entries and all four docs-index tests passed. The broader project-docs lint
+reported historical archive/path findings outside this bundle and none for this research
+topic. These focused results do not constitute a passing repository-wide check.
+
+## Lint findings and remaining limits
+
+Current static lint has 30 severity-1 `layout/freeform` notices, one for each deliberately
+positioned composition, and no other findings. An older local lint snapshot recorded two
+cost-bridge label collisions and a copy finding. The unit label was moved, the kicker was
+changed, and the current static lint no longer reports those defects.
+
+The rendered linter needs its render directory to locate relative PNG names; otherwise it
+falls back to the theme paper and can report false contrast findings on filled bands. When
+run from the render directory, its GT-specific `lines/law` rule reports 36 severity-2 findings
+on the intentionally colored Databricks accent rules and table separators in the light
+appearance. These are not zero-lint results. The pixel-level rendered lint was not used as a
+pass gate for a brand whose accent differs from the GT line roles. Contrast of the filled
+governance bands was also inspected in the actual images.
+
+Theme reuse is conditional: fixed freeform geometry does not reflow new text; target fonts,
+default host kits, approved logos, longer claims, and modified data can change the result.
+Numerical examples in the cost bridge and benchmark explain the layout only. Before presenting
+a target deck, fill every slot, regenerate data-dependent geometry, validate and render that
+deck in both appearances, inspect at presentation scale, and verify its export separately if
+requested. The [agent guide](../../../examples/databricks-sales-components/AGENT-GUIDE.md)
+describes the native action path and these checks.

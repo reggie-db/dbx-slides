@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "databricks-sales-components",
+  "title": "Databricks sales component library",
+  "theme": "simple",
+  "defaults": { "appearance": "light", "counter": "off" },
+  "brand": {
+    "name": "Databricks Corporate",
+    "appearance": "light",
+    "colors": {
+      "light": {
+        "text": "#0b2026",
+        "background": "#f9f7f4",
+        "caption": "#5a6f77",
+        "hint": "#5a6f77",
+        "primary": "#ff3621",
+        "accent": "#2272b4"
+      },
+      "dark": {
+        "text": "#f9f7f4",
+        "background": "#0b2026",
+        "caption": "#c4ccd6",
+        "hint": "#90a5b1",
+        "primary": "#ff5f46",
+        "accent": "#8acaff"
+      }
+    },
+    "fonts": { "display": "dm-sans", "text": "dm-sans" },
+    "mark": { "kind": "none" },
+    "footer": { "logo": "none" },
+    "counter": { "show": false },
+    "frame": { "rails": false, "rules": false, "crosses": false },
+    "lexicon": ["Databricks", "Unity Catalog", "Lakeflow", "MLflow", "Delta Lake", "Genie"]
+  },
+  "sections": [
+    {
+      "id": "components",
+      "name": "Ranked components",
+      "slideIds": [
+        "proof-scorecard",
+        "cost-bridge",
+        "before-after",
+        "reference-architecture",
+        "success-contract",
+        "phased-plan",
+        "evidence-table",
+        "executive-summary",
+        "readiness-gate",
+        "benchmark-chart",
+        "use-case-matrix",
+        "quality-gate-flow",
+        "medallion-process",
+        "evidence-panel",
+        "milestone-journey",
+        "decision-close",
+        "value-pillars",
+        "lineage-chain",
+        "capability-comparison",
+        "ownership-matrix",
+        "capacity-allocation",
+        "outcome-triptych",
+        "semantic-model",
+        "attributed-quote",
+        "cover",
+        "power-statement",
+        "query-evidence",
+        "four-part-framework",
+        "section-divider",
+        "agenda"
+      ]
+    }
+  ],
+  "assets": {},
+  "revision": 0,
+  "createdAt": "2026-12-09T00:00:00.000Z",
+  "updatedAt": "2026-12-09T00:00:00.000Z"
+}

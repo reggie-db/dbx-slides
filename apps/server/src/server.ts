@@ -469,6 +469,12 @@ export async function startServer(options: ServerOptions) {
       };
       const created = createMcpServer({
         dispatcher,
+        resolveTarget: async (targetId) => {
+          await context.refreshDecks();
+          if (!context.decks.has(targetId)) throw new RangeError('Unknown presentation');
+          const target = await context.backend(targetId);
+          return { dispatcher: target.dispatcher, deckDir: context.decks.get(targetId)!.directory };
+        },
         source,
         author: {
           kind: 'agent',

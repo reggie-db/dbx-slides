@@ -1,6 +1,6 @@
 // One real Chromium pass over a synthetic sheet document: the readiness wait, the dither draw,
 // the overflow scan, the block measurement, the 1x and 2x screenshots and the contact sheet with
-// its cell map. Runs where the Chrome for Testing binary exists; TURBOSLIDE_SKIP_BROWSER_TESTS=1
+// its cell map. Runs where a supported browser exists; TURBOSLIDE_SKIP_BROWSER_TESTS=1
 // skips it. One browser and one page at a time (AGENTS.md).
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -76,8 +76,9 @@ describe.skipIf(skip)('headless render pass', () => {
   });
 
   test('records the renderer string', () => {
-    expect(launched().renderer).toMatch(/^Chrome for Testing \d+\.\d+\.\d+\.\d+, /);
-    expect(launched().version.split('.').length).toBe(4);
+    const browser = launched();
+    expect(browser.renderer.startsWith(`${browser.product} ${browser.version}, `)).toBe(true);
+    expect(browser.version).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
   });
 
   test('renders a slide to a record at 1x with overflow, blocks, rows and fonts', async () => {

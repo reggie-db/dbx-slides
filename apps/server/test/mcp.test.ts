@@ -246,3 +246,140 @@ test('rejects foreign origins and releases native MCP sessions on storage shutdo
   expect(closed.status).toBe(404);
   await closed.body?.cancel();
 });
+
+test('authors a newly created deck through per-call targets without retargeting cached sessions', async () => {
+  const { url, deck } = await fixture();
+  const [alice, bob] = await Promise.all([connect(url, 'alice'), connect(url, 'bob')]);
+  const created = await alice.client.callTool({
+    name: 'deck_create',
+    arguments: { name: 'Requested presentation', from: 'blank' },
+  });
+  expect(created.isError).toBeFalsy();
+  const creation = created.structuredContent;
+  if (
+    typeof creation !== 'object' ||
+    creation === null ||
+    !('deckId' in creation) ||
+    typeof creation.deckId !== 'string'
+  )
+    throw new Error('Missing created deck id');
+  const targetDeck = creation.deckId;
+  const target = await alice.client.callTool({ name: 'deck_get_info', arguments: { targetDeck } });
+  expect(target.isError).toBeFalsy();
+  expect(target.structuredContent).toMatchObject({ id: targetDeck, revision: 0 });
+  const outline = await alice.client.callTool({
+    name: 'deck_list_slides',
+    arguments: { targetDeck },
+  });
+  expect(outline.isError).toBeFalsy();
+  const info = target.structuredContent;
+  if (typeof info !== 'object' || info === null || !('sections' in info))
+    throw new Error('Missing deck info');
+  const sections = info.sections;
+  if (!Array.isArray(sections)) throw new Error('Missing target outline');
+  const slideId = sections[0]?.slides?.[0]?.id;
+  expect(typeof slideId).toBe('string');
+  const written = await alice.client.callTool({
+    name: 'deck_update_slide',
+    arguments: {
+      targetDeck,
+      slideId,
+      baseRevision: 0,
+      mutations: [
+        { op: 'slide.set', slideId, path: '/title', value: 'Requested presentation content' },
+        { op: 'slide.set', slideId, path: '/heading', value: 'Requested presentation content' },
+        { op: 'slide.set', slideId, path: '/lead', value: 'Content written to the created deck.' },
+      ],
+    },
+  });
+  expect(written.isError).toBeFalsy();
+  expect(written.structuredContent).toMatchObject({
+    revision: 1,
+    slide: {
+      title: 'Requested presentation content',
+      heading: 'Requested presentation content',
+      lead: 'Content written to the created deck.',
+    },
+  });
+  const [final, original, otherUser] = await Promise.all([
+    alice.client.callTool({ name: 'deck_get_info', arguments: { targetDeck } }),
+    alice.client.callTool({ name: 'deck_get_info', arguments: {} }),
+    bob.client.callTool({ name: 'deck_get_info', arguments: { targetDeck } }),
+  ]);
+  expect(final.structuredContent).toMatchObject({ id: targetDeck, revision: 1 });
+  expect(original.structuredContent).toMatchObject({ id: 'first', revision: deck.revision });
+  expect(otherUser.isError).toBe(true);
+  const validation = await alice.client.callTool({
+    name: 'deck_validate',
+    arguments: { targetDeck },
+  });
+  expect(validation.isError).toBeFalsy();
+  expect(validation.structuredContent).toMatchObject({ ok: true, revision: 1 });
+  const second = await alice.client.callTool({
+    name: 'deck_create',
+    arguments: { name: 'Independent presentation', from: 'blank', targetDeck: null },
+  });
+  expect(second.isError).toBeFalsy();
+  const secondCreation = second.structuredContent;
+  if (
+    typeof secondCreation !== 'object' ||
+    secondCreation === null ||
+    !('deckId' in secondCreation) ||
+    typeof secondCreation.deckId !== 'string'
+  )
+    throw new Error('Missing second deck id');
+  const concurrent = await Promise.all(
+    [targetDeck, secondCreation.deckId, null, targetDeck].map((id) =>
+      alice.client.callTool({ name: 'deck_get_info', arguments: { targetDeck: id } }),
+    ),
+  );
+  for (const result of concurrent) expect(result.isError).toBeFalsy();
+  expect(concurrent.map((result) => result.structuredContent)).toMatchObject([
+    { id: targetDeck, revision: 1 },
+    { id: secondCreation.deckId, revision: 0 },
+    { id: 'first', revision: deck.revision },
+    { id: targetDeck, revision: 1 },
+  ]);
+  const stale = await alice.client.callTool({
+    name: 'deck_update_slide',
+    arguments: {
+      targetDeck,
+      slideId,
+      baseRevision: 0,
+      mutations: [{ op: 'slide.set', slideId, path: '/title', value: 'Stale content' }],
+    },
+  });
+  expect(stale.isError).toBe(true);
+  expect(stale.content).toEqual([
+    expect.objectContaining({
+      type: 'text',
+      text: expect.stringMatching(/"currentRevision":\s*1/),
+    }),
+  ]);
+  const unknownField = await alice.client.callTool({
+    name: 'deck_get_info',
+    arguments: { targetDeck, deckId: 'first' },
+  });
+  expect(unknownField.isError).toBe(true);
+  expect(JSON.stringify(unknownField.content)).toContain('unknown_field');
+  for (const badTarget of ['does-not-exist', '../first', '']) {
+    const denied = await alice.client.callTool({
+      name: 'deck_get_info',
+      arguments: { targetDeck: badTarget },
+    });
+    expect(denied.isError).toBe(true);
+  }
+  const unchanged = await alice.client.callTool({ name: 'deck_get_info', arguments: {} });
+  expect(unchanged.structuredContent).toMatchObject({ id: 'first', revision: deck.revision });
+  const preserved = await alice.client.callTool({
+    name: 'deck_get_slide',
+    arguments: { targetDeck, slideId },
+  });
+  expect(preserved.structuredContent).toMatchObject({
+    slide: {
+      title: 'Requested presentation content',
+      heading: 'Requested presentation content',
+      lead: 'Content written to the created deck.',
+    },
+  });
+});

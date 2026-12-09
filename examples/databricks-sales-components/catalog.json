@@ -1,0 +1,604 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-09",
+  "weights": {
+    "salesUtility": 30,
+    "reuse": 25,
+    "roiClarity": 25,
+    "designSpecificity": 10,
+    "themePortability": 10
+  },
+  "sourceNotes": "../../docs/research/databricks-sales-components/sources",
+  "components": [
+    {
+      "id": "proof-scorecard",
+      "name": "Proof scorecard",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 5,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 98.0,
+      "provenance": "direct",
+      "useWhen": "Make a proof-of-value result reviewable",
+      "sources": [
+        "poc:7-12",
+        "corporate-kit:slides/slide-kpi-dashboard.html",
+        "scratch-northstar:pilot-scorecard"
+      ],
+      "aliases": ["kpi-dashboard", "success-measures"],
+      "caution": "Separate baseline, target and observed result; retain conditions.",
+      "rank": 1
+    },
+    {
+      "id": "cost-bridge",
+      "name": "Cost bridge",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 5,
+        "designSpecificity": 4,
+        "themePortability": 4
+      },
+      "score": 96.0,
+      "provenance": "kit",
+      "useWhen": "Explain the drivers of a cost change",
+      "sources": [
+        "corporate-kit:slides/slide-waterfall.html",
+        "scratch-northstar:reporting-effort"
+      ],
+      "aliases": ["waterfall", "savings-bridge", "effort-bridge"],
+      "caution": "A change in cost is not complete ROI. Include transition costs and recurring costs; prevent double counting.",
+      "rank": 2
+    },
+    {
+      "id": "before-after",
+      "name": "Before and after",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 93.0,
+      "provenance": "direct",
+      "useWhen": "Connect present constraints to a proposed change",
+      "sources": ["corporate:26-27", "daiwt:23-24", "corporate-kit:slides/slide-two-column.html"],
+      "aliases": ["two-column", "current-future"],
+      "caution": "Pair rows using identical scope. Do not equate proposed outcomes with measured evidence.",
+      "rank": 3
+    },
+    {
+      "id": "reference-architecture",
+      "name": "Governed reference architecture",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 5,
+        "themePortability": 4
+      },
+      "score": 93.0,
+      "provenance": "direct",
+      "useWhen": "Explain data flow and shared controls in one view",
+      "sources": [
+        "reference:1,4,19",
+        "corporate:52",
+        "corporate-kit:slides/slide-reference-architecture.html"
+      ],
+      "aliases": ["lakehouse-blueprint", "azure-flow", "cloud-architecture"],
+      "caution": "Use one abstraction level; add sourced cloud/product assets without redrawing them.",
+      "rank": 4
+    },
+    {
+      "id": "success-contract",
+      "name": "Joint success contract",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 93.0,
+      "provenance": "direct",
+      "useWhen": "Agree business outputs, baselines, targets, test method and owner",
+      "sources": ["poc:3,6-8,13", "scratch-northstar:pilot-scorecard"],
+      "aliases": ["acceptance-matrix", "poc-scope"],
+      "caution": "Unknown baseline is not zero; proposed targets require customer agreement.",
+      "rank": 5
+    },
+    {
+      "id": "phased-plan",
+      "name": "Phased rollout plan",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 93.0,
+      "provenance": "direct",
+      "useWhen": "Make delivery timing, workstreams and exit gates explicit",
+      "sources": [
+        "corporate:44",
+        "poc:13",
+        "forum:21",
+        "corporate-kit:slides/slide-timeline.html",
+        "scratch-northstar:delivery-plan"
+      ],
+      "aliases": ["gantt", "delivery-roadmap"],
+      "caution": "Recompute bar positions and widths from real dates; default geometry is not a schedule.",
+      "rank": 6
+    },
+    {
+      "id": "evidence-table",
+      "name": "Evaluation evidence table",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 91.0,
+      "provenance": "direct",
+      "useWhen": "Compare observed measurements and methods",
+      "sources": [
+        "poc:12,22",
+        "corporate:41",
+        "forum:20",
+        "corporate-kit:slides/slide-data-table.html"
+      ],
+      "aliases": ["cost-table", "poc-results"],
+      "caution": "Retain units, workload, denominator, configuration, price basis and time range.",
+      "rank": 7
+    },
+    {
+      "id": "executive-summary",
+      "name": "Decision summary",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 91.0,
+      "provenance": "kit",
+      "useWhen": "Summarize supported findings and the decision requested",
+      "sources": ["corporate-kit:slides/slide-executive-summary.html", "poc:2-3"],
+      "aliases": ["action-title", "findings-summary"],
+      "caution": "The headline is a conclusion only when its evidence supports it.",
+      "rank": 8
+    },
+    {
+      "id": "readiness-gate",
+      "name": "Readiness decision gate",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 4,
+        "roiClarity": 4,
+        "designSpecificity": 5,
+        "themePortability": 5
+      },
+      "score": 90.0,
+      "provenance": "scratch",
+      "useWhen": "Decide whether to expand, revise or stop a pilot",
+      "sources": ["scratch-northstar:pilot-decision", "scratch-american:pilot-summary", "poc:13"],
+      "aliases": ["go-no-go", "day-90-review"],
+      "caution": "Keep failed, unknown and untested states distinct; define stop criteria.",
+      "rank": 9
+    },
+    {
+      "id": "benchmark-chart",
+      "name": "Benchmark and implication",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 4,
+        "designSpecificity": 3,
+        "themePortability": 4
+      },
+      "score": 89.0,
+      "provenance": "kit",
+      "useWhen": "Show a measured comparison and explain its business implication",
+      "sources": [
+        "corporate:12",
+        "corporate-kit:slides/slide-action-title.html,slides/slide-charts.html"
+      ],
+      "aliases": ["grouped-column", "performance-chart"],
+      "caution": "Native numeric examples are indexed instructional data, not performance claims.",
+      "rank": 10
+    },
+    {
+      "id": "use-case-matrix",
+      "name": "Use case prioritization",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 4,
+        "roiClarity": 4,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 88.0,
+      "provenance": "kit",
+      "useWhen": "Choose a sequence using explicit value and feasibility criteria",
+      "sources": [
+        "corporate-kit:slides/slide-2x2-matrix.html",
+        "scratch-northstar:use-case-sequence"
+      ],
+      "aliases": ["2x2", "prioritization"],
+      "caution": "High feasibility increases rightward; high value upward. Source source-kit axes conflict; corrected here.",
+      "rank": 11
+    },
+    {
+      "id": "quality-gate-flow",
+      "name": "Quality-gated workflow",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 5,
+        "themePortability": 5
+      },
+      "score": 85.0,
+      "provenance": "scratch",
+      "useWhen": "Explain the control that makes an operational workflow safe",
+      "sources": [
+        "scratch-northstar:lakehouse-blueprint",
+        "scratch-american:lakehouse-blueprint",
+        "reference:24,27"
+      ],
+      "aliases": ["pipeline", "job-flow"],
+      "caution": "State the failure path, owner and recovery behavior, not only the happy path.",
+      "rank": 12
+    },
+    {
+      "id": "medallion-process",
+      "name": "Data quality progression",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 5,
+        "roiClarity": 3,
+        "designSpecificity": 5,
+        "themePortability": 5
+      },
+      "score": 84.0,
+      "provenance": "direct",
+      "useWhen": "Connect refinement stages with data contracts and consumers",
+      "sources": ["reference:10,15-18,26-27", "corporate-kit:slides/slide-medallion.html"],
+      "aliases": ["bronze-silver-gold", "three-stage-process"],
+      "caution": "Semantic stage labels carry meaning; do not rely on metal-colored fills.",
+      "rank": 13
+    },
+    {
+      "id": "evidence-panel",
+      "name": "Evidence with interpretation",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 5,
+        "roiClarity": 3,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 82.0,
+      "provenance": "direct",
+      "useWhen": "Explain one piece of proof alongside its interpretation",
+      "sources": ["corporate:37-39", "daiwt:30-32", "forum:12-14", "poc:17,20"],
+      "aliases": ["left-card", "right-card", "full-width-holder"],
+      "caution": "Evidence may be a native chart/table or scoped screenshot, never a flattened slide.",
+      "rank": 14
+    },
+    {
+      "id": "milestone-journey",
+      "name": "Milestone journey",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 5,
+        "roiClarity": 3,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 82.0,
+      "provenance": "direct",
+      "useWhen": "Show adoption milestones and acceptance gates",
+      "sources": [
+        "corporate:42-43",
+        "executive:35-36",
+        "corporate-kit:slides/slide-milestones.html,slides/slide-journey.html"
+      ],
+      "aliases": ["timeline-horizontal", "timeline-vertical", "adoption-journey"],
+      "caution": "Positions express sequence; use a time scale only when dates justify the spacing.",
+      "rank": 15
+    },
+    {
+      "id": "decision-close",
+      "name": "Decision and next action",
+      "scores": {
+        "salesUtility": 5,
+        "reuse": 5,
+        "roiClarity": 2,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 81.0,
+      "provenance": "kit",
+      "useWhen": "Leave a meeting with a named action, owner and date",
+      "sources": ["corporate-kit:slides/slide-closing.html", "scratch-northstar:next-steps,close"],
+      "aliases": ["thank-you", "next-steps"],
+      "caution": "Replace a generic thank-you with the decision and acceptance criterion.",
+      "rank": 16
+    },
+    {
+      "id": "value-pillars",
+      "name": "Three value drivers",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 5,
+        "roiClarity": 3,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 80.0,
+      "provenance": "direct",
+      "useWhen": "Explain three mechanisms that contribute to value",
+      "sources": [
+        "corporate:35",
+        "daiwt:16,29",
+        "forum:11",
+        "corporate-kit:slides/slide-three-cards.html"
+      ],
+      "aliases": ["three-cards", "three-column", "three-value-drivers"],
+      "caution": "Avoid three vague benefit cards. Link each mechanism to a different measurable outcome.",
+      "rank": 17
+    },
+    {
+      "id": "lineage-chain",
+      "name": "Trace a number to source",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 5,
+        "themePortability": 5
+      },
+      "score": 79.0,
+      "provenance": "scratch",
+      "useWhen": "Show governance through an inspectable business-to-source chain",
+      "sources": ["scratch-northstar:governance-section"],
+      "aliases": ["governance-stack", "traceability"],
+      "caution": "Arrows mean traces to; do not imply that displaying a chain establishes actual lineage.",
+      "rank": 18
+    },
+    {
+      "id": "capability-comparison",
+      "name": "Evidence-based capability comparison",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 4,
+        "designSpecificity": 3,
+        "themePortability": 4
+      },
+      "score": 78.0,
+      "provenance": "kit",
+      "useWhen": "Compare options against customer-agreed criteria",
+      "sources": ["corporate-kit:slides/slide-comparison.html"],
+      "aliases": ["harvey-balls", "competitive-matrix"],
+      "caution": "Do not copy the source kit's unsupported ratings. Text support levels replace ambiguous circles.",
+      "rank": 19
+    },
+    {
+      "id": "ownership-matrix",
+      "name": "Access and ownership matrix",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 77.0,
+      "provenance": "scratch",
+      "useWhen": "Clarify access, output ownership and operating responsibility",
+      "sources": ["scratch-northstar:ownership"],
+      "aliases": ["raci", "operating-model"],
+      "caution": "Do not conflate ownership, accountability and access grants.",
+      "rank": 20
+    },
+    {
+      "id": "capacity-allocation",
+      "name": "Delivery capacity allocation",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 4,
+        "themePortability": 5
+      },
+      "score": 77.0,
+      "provenance": "scratch",
+      "useWhen": "Make delivery effort and scope constraints visible",
+      "sources": ["scratch-northstar:pilot-in-numbers", "scratch-american:pilot-in-numbers"],
+      "aliases": ["team-days", "allocation-strip"],
+      "caution": "Require one period and one unit; allocations must reconcile to total.",
+      "rank": 21
+    },
+    {
+      "id": "outcome-triptych",
+      "name": "Three measured outcomes",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 75.0,
+      "provenance": "kit",
+      "useWhen": "Make three verified business outcomes visible at presentation scale",
+      "sources": ["corporate-kit:slides/slide-stats.html"],
+      "aliases": ["big-numbers", "stats"],
+      "caution": "A percentage needs a denominator, baseline, period and evidence. Do not inherit kit examples.",
+      "rank": 22
+    },
+    {
+      "id": "semantic-model",
+      "name": "Shared semantic model",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 4,
+        "themePortability": 4
+      },
+      "score": 75.0,
+      "provenance": "scratch",
+      "useWhen": "Explain grain, keys and shared business definitions",
+      "sources": ["scratch-northstar:medallion-model"],
+      "aliases": ["entity-cards", "star-model"],
+      "caution": "This is a relational model, not medallion. Label actual join cardinality.",
+      "rank": 23
+    },
+    {
+      "id": "attributed-quote",
+      "name": "Attributed customer proof",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 2,
+        "designSpecificity": 4,
+        "themePortability": 4
+      },
+      "score": 70.0,
+      "provenance": "direct",
+      "useWhen": "Use a permitted quote to support a specific point",
+      "sources": [
+        "daiwt:12-13,27-28",
+        "executive:19-22",
+        "corporate-kit:slides/slide-statement.html"
+      ],
+      "aliases": ["testimonial", "quote"],
+      "caution": "Do not reuse placeholder quotations as endorsements. Retain approval/public source.",
+      "rank": 24
+    },
+    {
+      "id": "cover",
+      "name": "Restrained presentation cover",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 5,
+        "roiClarity": 1,
+        "designSpecificity": 4,
+        "themePortability": 4
+      },
+      "score": 70.0,
+      "provenance": "direct",
+      "useWhen": "Establish meeting purpose and identity without consuming the narrative",
+      "sources": [
+        "corporate:15-22",
+        "daiwt:1-3",
+        "executive:1-4",
+        "corporate-kit:slides/slide-cover.html,slides/slide-bold-title.html,slides/slide-industry-title.html"
+      ],
+      "aliases": ["event-cover", "industry-cover", "bold-title"],
+      "caution": "Photography, event backgrounds and brand illustrations remain optional external assets, not themeable shapes.",
+      "rank": 25
+    },
+    {
+      "id": "power-statement",
+      "name": "Power statement",
+      "scores": {
+        "salesUtility": 4,
+        "reuse": 4,
+        "roiClarity": 2,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 70.0,
+      "provenance": "direct",
+      "useWhen": "Emphasize one supported strategic claim",
+      "sources": ["corporate:30-33", "forum:9,15-18", "executive:19-22"],
+      "aliases": ["thesis", "section-statement"],
+      "caution": "No unsupported superlatives. Keep the claim to one message.",
+      "rank": 26
+    },
+    {
+      "id": "query-evidence",
+      "name": "Query and result evidence",
+      "scores": {
+        "salesUtility": 3,
+        "reuse": 4,
+        "roiClarity": 3,
+        "designSpecificity": 4,
+        "themePortability": 4
+      },
+      "score": 69.0,
+      "provenance": "scratch",
+      "useWhen": "Let a technical buyer inspect the query behind a result",
+      "sources": ["scratch-northstar:operating-principle"],
+      "aliases": ["sql-proof", "technical-appendix"],
+      "caution": "Keep query/result filters, grain, unit and execution context aligned; never include secrets.",
+      "rank": 27
+    },
+    {
+      "id": "four-part-framework",
+      "name": "Four-part framework",
+      "scores": {
+        "salesUtility": 3,
+        "reuse": 4,
+        "roiClarity": 2,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 64.0,
+      "provenance": "direct",
+      "useWhen": "Group four related dimensions when no axes or ordering exist",
+      "sources": ["corporate:40", "executive:32-33"],
+      "aliases": ["four-cards", "quadrants"],
+      "caution": "Not a 2\u00d72 prioritization chart. Do not imply axes through decoration.",
+      "rank": 28
+    },
+    {
+      "id": "section-divider",
+      "name": "Section divider",
+      "scores": {
+        "salesUtility": 3,
+        "reuse": 5,
+        "roiClarity": 1,
+        "designSpecificity": 3,
+        "themePortability": 5
+      },
+      "score": 64.0,
+      "provenance": "direct",
+      "useWhen": "Mark a real change in the buyer's question",
+      "sources": ["daiwt:19-22", "executive:5-8", "corporate-kit:slides/slide-section.html"],
+      "aliases": ["section-break", "chapter"],
+      "caution": "Dark, light and event treatments are skin variants, not different components.",
+      "rank": 29
+    },
+    {
+      "id": "agenda",
+      "name": "Question-led agenda",
+      "scores": {
+        "salesUtility": 3,
+        "reuse": 4,
+        "roiClarity": 2,
+        "designSpecificity": 2,
+        "themePortability": 5
+      },
+      "score": 62.0,
+      "provenance": "kit",
+      "useWhen": "Set expectations around the decisions the meeting will address",
+      "sources": ["corporate-kit:slides/slide-agenda.html", "poc:2"],
+      "aliases": ["numbered-agenda"],
+      "caution": "Use sparingly; do not repeat it before every section.",
+      "rank": 30
+    }
+  ]
+}

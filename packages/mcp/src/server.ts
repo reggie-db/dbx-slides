@@ -22,6 +22,7 @@ import {
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ActionContext, Dispatcher } from '@turboslide/agent/dispatch';
 import type { ActionId } from '@turboslide/schema/actions';
+import { MCP_TARGET_ARGUMENT, mcpTargetSchema } from '@turboslide/schema/actions';
 import type { Author } from '@turboslide/schema/mutations';
 import {
   DECK_ASSIST_PROMPT,
@@ -54,6 +55,8 @@ export const RESOURCE_NOT_FOUND = -32002;
 
 export type McpServerOptions = {
   dispatcher: Dispatcher;
+  /** Resolve a per-call native target within the same trusted identity. Never changes the session. */
+  resolveTarget?: (deckId: string) => Promise<{ dispatcher: Dispatcher; deckDir?: string }>;
   source: DeckSource;
   author: Author;
   /** The deck directory the dispatcher's handlers work on; passed through in the action context. */
@@ -88,7 +91,8 @@ export type CreatedServer = {
 };
 
 const INSTRUCTIONS = [
-  'Turboslide MCP: one deck, edited as a typed document. Read deck_get_info first, then deck_get_slide for the slide you touch and keep its revision.',
+  'Turboslide MCP: edit decks as typed documents. Read deck_get_info first, then deck_get_slide for the slide you touch and keep its revision. Omitted targetDeck uses the session default.',
+  'To work on a created or different deck, pass its id as targetDeck on every tool call, including deck_get_info and final checks. Creation does not change the session default. Never use an unrelated bound deck as staging.',
   'Every write takes the baseRevision you read and returns the normalized result; a stale revision is refused with a 409 error body that carries the current revision, so re-read and retry once.',
   'Render tools return the images as image content beside the JSON; the latest render of any slide is also deck://render/<slideId>/<theme>, and the contact sheet with its cell map is deck://sheet/<theme>.',
   'deck_lint returns Finding[]; a severity 3 finding blocks the ship step. The deck_review prompt holds the judge lens instructions.',
@@ -215,7 +219,23 @@ export function createMcpServer(options: McpServerOptions): CreatedServer {
     }
     const args = request.params.arguments ?? {};
     try {
-      const output = await dispatcher.dispatch(entry.action, args, context);
+      const parsedTarget = mcpTargetSchema.safeParse(args[MCP_TARGET_ARGUMENT]);
+      if (!parsedTarget.success) throw new TypeError('Invalid targetDeck: expected a deck slug');
+      const { [MCP_TARGET_ARGUMENT]: _target, ...actionArgs } = args;
+      const targetId = parsedTarget.data ?? undefined;
+      let target = { dispatcher, deckDir: options.deckDir };
+      if (targetId !== undefined && targetId !== source.deckId) {
+        if (options.resolveTarget === undefined)
+          throw new TypeError('This server does not support another targetDeck');
+        const resolved = await options.resolveTarget(targetId);
+        target = { dispatcher: resolved.dispatcher, deckDir: resolved.deckDir };
+      }
+      if (!target.dispatcher.has(entry.action))
+        throw new TypeError('Action unavailable on targetDeck');
+      const output = await target.dispatcher.dispatch(entry.action, actionArgs, {
+        ...context,
+        deckDir: target.deckDir,
+      });
       if (!entry.returnsImages) return toolResult(entry, output);
       const loaded = await loadImages(
         imagePathsOf(entry.action, output),

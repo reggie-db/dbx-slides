@@ -72,6 +72,18 @@ acceptance commands per milestone are in the milestone plan; the M1 acceptance i
 
 ## The agent surface
 
+Multi-deck MCP calls use the native optional `targetDeck` argument, separate from
+an action's own identifiers. Resolve each call against the authenticated caller's
+storage context without changing the session default or another call's target.
+A create result does not retarget the session. Reject unknown, unauthorized or
+unsupported targets; never fall back to the bound deck after resolution fails.
+
+Native MCP tool metadata identifies ordinary content edits with
+`turboslide.dev/approval-scope: deck-edit`. Embedding hosts may reuse a turn's
+approval for the same explicit deck only when this metadata and non-destructive
+annotations agree. Sharing, account, administration and template operations are
+not content-edit grants; destructive actions retain individual confirmation.
+
 The managed Bun server's PostgreSQL storage uses one stable application schema
 (`dbx_slides` by default, or the host-selected `--postgres-schema`). Never derive
 the schema from `CURRENT_USER` or fall back to `public` after permission errors.
@@ -647,9 +659,12 @@ Measured on 2026-09-10 while scaffolding: `playwright-core` 1.62.1 installs Chro
 spec names and that the deck's `shoot-slide.mjs` hard-codes at
 `/Users/kevinliu/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`.
 The pixel comparison against `shoot-slide.mjs` (`scripts/compare-to-shoot.mjs`) is only meaningful
-on the same build, so `@turboslide/headless` resolves the executable in this order:
-`TURBOSLIDE_CHROME` if set, then that `chromium-1217` path if it exists, then
-`chromium.executablePath()` from `playwright-core`. CI installs with
+on the same build, so comparisons must explicitly set `TURBOSLIDE_CHROME` to that build.
+`@turboslide/headless` now resolves an explicit override, installed system Chromium, that
+`chromium-1217` path, cached Playwright Chromium, then installed Google Chrome. Installation and
+cold serverless extraction require `TURBOSLIDE_INSTALL_BROWSER=true` or
+`launchBrowser({ installBrowser: true })`; an explicit false option overrides the environment.
+See `docs/hosting-chromium.md` for the system-browser deviation from SPEC 5.3. CI installs with
 `pnpm exec playwright-core install --with-deps chromium` and records the renderer string in every
 `RenderRecord` (SPEC 4.2).
 

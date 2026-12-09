@@ -107,6 +107,16 @@ import {
 } from './text.ts';
 import { TYPE_COLUMNS } from './typography.ts';
 
+/** Native MCP routing argument; action identifiers keep their original meaning. */
+export const MCP_TARGET_ARGUMENT = 'targetDeck';
+
+/** An optional per-call deck target. Omission keeps the initialized session's deck. */
+export const mcpTargetSchema = slugSchema
+  .nullish()
+  .describe(
+    'Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.',
+  );
+
 export type Transport = 'cli' | 'mcp' | 'http' | 'window';
 export const TRANSPORTS = ['cli', 'mcp', 'http', 'window'] as const;
 export const ALL_TRANSPORTS: ReadonlyArray<Transport> = TRANSPORTS;

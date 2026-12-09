@@ -6,6 +6,12 @@
 // answer NotImplementedError. Tool results carry the action output as JSON text, as
 // structuredContent, and for the render actions the images as image content.
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
+import {
+  DESTRUCTIVE_ACTIONS,
+  mcpApprovalMetadata,
+  mcpInputSchema,
+} from '@turboslide/agent/generate/mcp';
+export { DESTRUCTIVE_ACTIONS } from '@turboslide/agent/generate/mcp';
 import { InvalidInputError } from '@turboslide/agent/dispatch';
 import type { ActionId, ActionSpec } from '@turboslide/schema/actions';
 import { actionsOn } from '@turboslide/schema/actions';
@@ -24,38 +30,6 @@ export const IMAGE_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
   'render.slide',
   'render.sheet',
   'diff.run',
-]);
-
-/** Actions that remove or overwrite document state; the destructiveHint a client confirms on. */
-export const DESTRUCTIVE_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
-  'slide.remove',
-  'block.remove',
-  'version.restore',
-  'asset.dither',
-  'fix.run',
-  // the Google Slides parity round: a deck leaves the list, a slide loses blocks, text changes everywhere
-  'deck.trash',
-  'slide.applyLayout',
-  'text.replaceAll',
-  // the parity round two: a picture loses its tools, rows and columns leave, cells merge, text is
-  // rewritten, a chart loses series
-  'block.resetImage',
-  'table.deleteRows',
-  'table.deleteColumns',
-  'table.merge',
-  'text.case',
-  'chart.setKind',
-  // the parity round three (gslides-parity SPEC-3 12): a comment is tombstoned, links and grants
-  // die, the published URL answers 410, the anonymous identity is replaced, storage moves, an
-  // owner is set over a record
-  'comment.delete',
-  'share.stop',
-  'share.remove',
-  'share.revokeLink',
-  'deck.unpublish',
-  'account.forget',
-  'admin.migrateStorage',
-  'admin.assignOwner',
 ]);
 
 export type ToolEntry = {
@@ -274,7 +248,7 @@ export function toolEntry(spec: ActionSpec): ToolEntry {
 
 function deriveToolEntry(spec: ActionSpec): Omit<ToolEntry, 'alsoServes'> {
   if (spec.mcp === undefined) throw new RangeError(`${spec.id} has no MCP tool name`);
-  const inputSchema = toJsonSchema(spec.input, 'input');
+  const inputSchema = mcpInputSchema(toJsonSchema(spec.input, 'input'));
   const outputSchema = toJsonSchema(spec.output, 'output');
   const shape = outputShape(outputSchema);
   const returnsImages = IMAGE_ACTIONS.has(spec.id);
@@ -297,6 +271,7 @@ function deriveToolEntry(spec: ActionSpec): Omit<ToolEntry, 'alsoServes'> {
         idempotentHint: !spec.mutates,
         openWorldHint: false,
       },
+      ...(mcpApprovalMetadata(spec) ? { _meta: mcpApprovalMetadata(spec) } : {}),
     },
   };
 }

@@ -67,18 +67,41 @@ four paths `fonts.conf` names: `/var/task/.fonts`, `/var/task/fonts`, `/opt/font
 `resolveExecutable(env)` in `packages/headless/src/launch.ts`, synchronous, tested:
 
 1. `TURBOSLIDE_CHROME=sparticuz` selects the serverless binary; any other value is a path (`env`).
-2. The `chromium-1217` build when its path exists (the deck's `shoot-slide.mjs` build).
-3. playwright-core's default when it exists on disk (CI after `playwright-core install`).
-4. Inside a function (`VERCEL` or `AWS_LAMBDA_FUNCTION_NAME` set) with none of the above:
+2. Installed system Chromium from `PATH` or standard application locations on macOS, Linux and
+   Windows. macOS also checks the current user's `Applications` folder.
+3. The `chromium-1217` comparison build when its path exists, then playwright-core's cached full
+   Chromium when installed.
+4. Installed Google Chrome from `PATH` or standard system and user application locations.
+5. Inside a function (`VERCEL` or `AWS_LAMBDA_FUNCTION_NAME` set) with none of the above:
    `sparticuz`.
-5. Otherwise playwright-core's default path, so a developer without a browser still reads
-   Playwright's install message.
+6. Otherwise playwright-core's default path, which may not exist. Discovery never downloads or
+   extracts a browser. `prepareExecutable()` fails with an installation opt-in message when the
+   selected browser is missing.
+
+This is a recorded deviation from SPEC 5.3's fixed Chrome for Testing binary. System browsers
+are reported as `Chromium` or `Google Chrome`, with their actual version and GPU backend in the
+render record. Pixel comparisons still require an explicit `TURBOSLIDE_CHROME` pointing to the
+comparison build.
+
+Installation is disabled unless `TURBOSLIDE_INSTALL_BROWSER=true` or the programmatic
+`launchBrowser({ installBrowser: true })` option is set. Only the literal environment value
+`true` opts in; `installBrowser: false` overrides it. Installed browsers are reused regardless
+of this setting. A missing explicit executable fails without silently downloading another
+browser or changing the override.
+
+When opted in and no browser is installed, the installed `playwright-core` CLI runs
+`install --no-shell chromium`. It does not invoke a package manager, install OS dependencies,
+or install Chrome. It inherits the environment, including Playwright download-host and proxy
+settings. System Chromium and Chrome are launched in separate headless processes; discovery
+does not connect to an open user browser session.
 
 For `sparticuz` the synchronous path is `<tmpdir>/chromium`, where the binary will be once
 `prepareExecutable()` has inflated it, so the browser tests' `existsSync(resolveExecutable().path)`
 skip as before on a machine without it. `prepareExecutable()` (awaited by `launchBrowser`) imports
-the package through a variable specifier, so no bundler follows an optional dependency, refuses to
-run it off Linux x64 with a message, awaits `executablePath()` and records `inflateMs`. The
+the package through a variable specifier, so no bundler follows an optional dependency. Cold
+extraction requires the installation opt-in above, even when `TURBOSLIDE_CHROME=sparticuz` or a
+function marker selects it. An already extracted executable needs no opt-in. Preparation refuses
+to run it off Linux x64, awaits `executablePath()` and records `inflateMs`. The
 backend is forced to `swiftshader` for this source whatever the platform default says.
 
 ### The switches

@@ -757,7 +757,12 @@ export function applyWrite(
   stampMinor(next);
   const validation = validateDocument(next);
   if (!validation.ok || validation.deck === null) {
-    const first = validation.issues.find((row) => row.severity === 3);
+    // A malformed slide also produces a secondary missing-reference issue in
+    // deck.json because it cannot be normalized into the slide map. Report the
+    // invalid field first so a caller can repair the submitted mutation.
+    const first =
+      validation.issues.find((row) => row.severity === 3 && row.code !== 'reference') ??
+      validation.issues.find((row) => row.severity === 3);
     return {
       ok: false,
       code: 'invalid',
