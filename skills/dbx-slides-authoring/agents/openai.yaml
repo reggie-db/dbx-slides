@@ -1,0 +1,4 @@
+interface:
+  display_name: 'dbx-slides authoring'
+  short_description: 'Author native decks with explicit targets and revisions'
+  default_prompt: 'Use $dbx-slides-authoring to create or revise this editable deck.'

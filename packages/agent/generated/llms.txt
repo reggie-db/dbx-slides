@@ -10,7 +10,7 @@ Turboslide keeps a presentation as typed JSON (deck.json plus slides/<id>.json),
 - /openapi.json: the OpenAPI 3.1 contract of POST /api/actions/<id>
 - /mcp: MCP over streamable HTTP; `turboslide mcp` is the same server over stdio
 - /llms-full.txt: this guide with every action and every lint rule
-- /docs/agents/skills.md: the four skills (turboslide-create, turboslide-api, turboslide-studio, turboslide-verify), with links to each SKILL.md and its generated reference tables
+- /docs/agents/skills.md: dbx-slides authoring, API, creation, verification, presentation design and business-value skills, with links to their instructions and references
 - /docs/agents/grammar.md: the deck grammar (slide kinds, layouts, blocks, rules)
 
 ## Rules
@@ -63,12 +63,13 @@ Turboslide keeps a presentation as typed JSON (deck.json plus slides/<id>.json),
 
 ## Skills
 
-- turboslide-create (skills/turboslide-create/SKILL.md): Write or revise slides in the grammar
-- turboslide-api (skills/turboslide-api/SKILL.md): Discover and write through the action table
-- turboslide-studio (skills/turboslide-studio/SKILL.md): Drive the studio through the window API
-- turboslide-verify (skills/turboslide-verify/SKILL.md): Render, lint, judge and verify exports
+- dbx-slides-create (skills/dbx-slides-create/SKILL.md): Write or revise slides in the grammar
+- dbx-slides-api (skills/dbx-slides-api/SKILL.md): Discover and write through the action table
+- dbx-slides-verify (skills/dbx-slides-verify/SKILL.md): Render, lint, judge and verify exports
+
+Use list_skills or skill://index.json on the connected MCP server for the complete catalog, including dbx-slides-authoring, design and business-value resources. Read only the selected skill and its relevant files.
 
 ## Verification
 
-- Render both themes, read the contact sheet by its cell map, run the grammar linter, judge with the six lenses (deck_review prompt), verify exports against the web render (skills/turboslide-verify).
+- Render both themes, read the contact sheet by its cell map, run the grammar linter, judge with the six lenses (deck_review prompt), verify exports against the web render (skills/dbx-slides-verify).
 - A claim about a deck names the revision it was verified at; a severity 3 finding blocks the ship step.

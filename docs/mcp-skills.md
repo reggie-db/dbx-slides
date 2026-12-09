@@ -1,9 +1,20 @@
 # Skills over MCP
 
-The native MCP server serves every skill in the repository's `skills/` directory, including
-upstream skills. The registry reads names and descriptions from `SKILL.md`; it does not maintain
+The native MCP server serves every skill in the repository's `skills/` directory.
+All fork skill names and URIs use the `dbx-slides-` prefix. The registry reads names and
+descriptions from `SKILL.md`; it does not maintain
 a second content catalog. Skills and their supporting files are read-only resources, not deck
 actions. They do not execute scripts, grant permissions or bypass the native dispatcher.
+
+Start with `dbx-slides-authoring` for deck selection, template/brand reuse and ordered writes.
+It routes to the API, creation, presentation-design, business-value and verification skills
+as needed. See the [skill catalog](../skills/README.md).
+
+The upstream Studio browser skill is removed from this fork's skill tree and discovery surfaces.
+dbx-tools launches the Bun server's lightweight `/editor?deck=<id>` page, not `apps/studio`.
+That editor does not expose the full Studio's `window.turboslide.studio` adapter. Removing the
+skill does not remove either application's editor code or change its native action contracts.
+Full Studio browser documentation remains part of that application's docs, not an installed skill.
 
 ## Discovery and progressive loading
 
@@ -63,7 +74,9 @@ Both the Bun server and stdio command accept:
 CLI values override their environment equivalents. A repository override requires a commit.
 Branches, tags and abbreviated hashes are rejected. A source override selects that repository's
 whole `skills/` snapshot, not an overlay that silently replaces individual installed skills.
-For this repository, that snapshot includes the upstream and additional skills together.
+For this repository, that snapshot includes all namespaced fork skills together.
+An older explicitly selected commit can still expose its older names or Studio skill;
+existing immutable caches are not renamed or edited. Use a commit containing the new skill tree.
 The Studio HTTP surface supports the same environment settings. Production Studio builds embed
 the full build stamp for skill loading; a production build without that stamp must set the
 commit environment option. An abbreviated footer stamp is not a valid skill pin.

@@ -1,6 +1,6 @@
 // The skills test (SPEC 7.5; MILESTONES M4 item 3): the public SKILL.md files follow the standard
-// shape, and the four generated product skills agree with the action and rule tables by name.
-import { existsSync, readFileSync } from 'node:fs';
+// shape, and the native reference tables agree with the action and rule tables by name.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ACTION_IDS, actionsOn } from '@turboslide/schema/actions';
@@ -9,18 +9,15 @@ import { describe, expect, it } from 'vitest';
 
 import { REPO_ROOT } from '../generate/contracts.ts';
 import { generateManifest } from '../generate/manifest.ts';
+import { generateBrowserApiReference } from '../generate/skills.ts';
 
 const PRODUCT_SKILLS: Record<string, { reference: string; mentions: string[] }> = {
-  'turboslide-create': { reference: 'grammar.md', mentions: ['slide.insert', 'baseRevision'] },
-  'turboslide-api': {
+  'dbx-slides-create': { reference: 'grammar.md', mentions: ['slide.insert', 'baseRevision'] },
+  'dbx-slides-api': {
     reference: 'actions.md',
     mentions: ['/api/actions', '/mcp', 'force', 'x-turboslide-author'],
   },
-  'turboslide-studio': {
-    reference: 'browser-api.md',
-    mentions: ['window.turboslide.studio', 'describe()'],
-  },
-  'turboslide-verify': {
+  'dbx-slides-verify': {
     reference: 'verification.md',
     mentions: ['judge bundle', 'judge-loop', 'turboslide fix'],
   },
@@ -28,11 +25,15 @@ const PRODUCT_SKILLS: Record<string, { reference: string; mentions: string[] }> 
 
 const PUBLIC_SKILLS: Record<string, { reference: string; mentions: string[] }> = {
   ...PRODUCT_SKILLS,
-  'presentation-design': {
+  'dbx-slides-authoring': {
+    reference: 'workflow.md',
+    mentions: ['targetDeck', 'baseRevision', 'deck_update_slide', 'dbx-slides-verify'],
+  },
+  'dbx-slides-presentation-design': {
     reference: 'layouts.md',
     mentions: ['reading order', 'native', 'editable'],
   },
-  'business-value-slides': {
+  'dbx-slides-business-value': {
     reference: 'catalog.json',
     mentions: ['native', 'targetDeck', 'baseRevision', 'editable'],
   },
@@ -57,6 +58,15 @@ function frontMatter(text: string): Record<string, string> {
 }
 
 describe('the public skills', () => {
+  it('publishes only namespaced skills and does not retain the full Studio skill', () => {
+    const names = readdirSync(join(REPO_ROOT, 'skills')).filter((name) =>
+      existsSync(join(REPO_ROOT, 'skills', name, 'SKILL.md')),
+    );
+    expect(names.sort()).toEqual(Object.keys(PUBLIC_SKILLS).sort());
+    expect(names.every((name) => name.startsWith('dbx-slides-'))).toBe(true);
+    expect(names.some((name) => /studio/.test(name))).toBe(false);
+  });
+
   for (const [name, expected] of Object.entries(PUBLIC_SKILLS)) {
     it(`${name}/SKILL.md has the shape and points at its reference`, () => {
       const path = `skills/${name}/SKILL.md`;
@@ -76,6 +86,12 @@ describe('the public skills', () => {
       expect(text).not.toContain('—');
       const yaml = read(`skills/${name}/agents/openai.yaml`);
       expect(yaml).toContain('display_name');
+      expect(yaml).toContain(`$${name}`);
+      for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+        const target = match[1]!.split('#')[0]!;
+        if (target !== '' && !/^[a-z]+:/i.test(target))
+          expect(existsSync(join(REPO_ROOT, 'skills', name, target)), target).toBe(true);
+      }
     });
   }
 
@@ -91,7 +107,7 @@ describe('the public skills', () => {
 
 describe('the reference tables', () => {
   it('actions.md names every action with its transports, CLI usage and MCP tool', () => {
-    const text = read('skills/turboslide-api/references/actions.md');
+    const text = read('skills/dbx-slides-api/references/actions.md');
     for (const id of ACTION_IDS) expect(text, id).toContain(`\`${id}\``);
     /* a table cell escapes a pipe (markdownTable); motion.add's usage has alternatives */
     for (const spec of actionsOn('cli'))
@@ -100,8 +116,8 @@ describe('the reference tables', () => {
       if (spec.mcp) expect(text, spec.id).toContain(`\`${spec.mcp}\``);
   });
 
-  it('browser-api.md names every window action and the six standard actions', () => {
-    const text = read('skills/turboslide-studio/references/browser-api.md');
+  it('the retained full Studio API generator names every window and standard action', () => {
+    const text = generateBrowserApiReference();
     for (const spec of actionsOn('window')) expect(text, spec.id).toContain(`\`${spec.id}\``);
     for (const id of [
       'source.read',
@@ -115,7 +131,7 @@ describe('the reference tables', () => {
   });
 
   it('verification.md names every rule and the evidence actions', () => {
-    const text = read('skills/turboslide-verify/references/verification.md');
+    const text = read('skills/dbx-slides-verify/references/verification.md');
     for (const id of RULE_IDS) expect(text, id).toContain(`\`${id}\``);
     for (const id of [
       'render.slide',
@@ -130,7 +146,7 @@ describe('the reference tables', () => {
   });
 
   it('grammar.md names every rule', () => {
-    const text = read('skills/turboslide-create/references/grammar.md');
+    const text = read('skills/dbx-slides-create/references/grammar.md');
     for (const id of RULE_IDS) expect(text, id).toContain(`\`${id}\``);
   });
 });

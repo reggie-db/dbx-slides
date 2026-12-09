@@ -20,7 +20,7 @@ describe('generated contracts', () => {
 
   it('give every action a row in the actions reference and every CLI action a usage', () => {
     const reference = readFileSync(
-      join(REPO_ROOT, 'skills/turboslide-api/references/actions.md'),
+      join(REPO_ROOT, 'skills/dbx-slides-api/references/actions.md'),
       'utf8',
     );
     for (const id of ACTION_IDS) expect(reference, id).toContain(`\`${id}\``);

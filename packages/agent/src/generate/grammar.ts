@@ -1,6 +1,6 @@
 // docs/grammar.md (SPEC 7.1, 7.5): the grammar as a document generated from the schema's catalog
 // and rule table, so the prose an agent reads and the code an agent runs cannot disagree. The same
-// text is the turboslide-create skill's reference file.
+// text is the dbx-slides-create skill's reference file.
 import { BLOCK_TYPES } from '@turboslide/schema/blocks';
 import {
   BLOCK_GROUPS,

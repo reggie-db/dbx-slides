@@ -51,7 +51,7 @@ export function whenStudioReady(
 /**
  * Two animation frames: what applySource() awaits after the owner's validator has committed, so
  * the React commit and the stage's layout effect have run (SPEC 7.4). A resolved promise is still
- * not a render (skills/turboslide-studio: wait for fonts and image decode before reading pixels).
+ * not a render: wait for fonts and image decode before reading pixels.
  */
 export function waitForCommit(target: Window = window): Promise<void> {
   return new Promise((resolve) =>

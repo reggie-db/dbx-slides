@@ -84,7 +84,15 @@ test('exposes native MCP tools and resources over the mounted loopback listener'
   expect(tools.length).toBeGreaterThan(30);
   expect(tools.some(({ name }) => name === 'list_skills')).toBe(true);
   const skills = await client.callTool({ name: 'list_skills', arguments: {} });
-  expect(JSON.stringify(skills)).toContain('business-value-slides');
+  expect(JSON.stringify(skills)).toContain('dbx-slides-business-value');
+  expect(JSON.stringify(skills)).toContain('dbx-slides-authoring');
+  expect(JSON.stringify(skills)).not.toContain('turboslide-studio');
+  const authoring = await client.callTool({
+    name: 'get_skill',
+    arguments: { name: 'dbx-slides-authoring' },
+  });
+  expect(authoring.isError).not.toBe(true);
+  expect(JSON.stringify(authoring)).toContain('references/workflow.md');
   expect(tools.find((tool) => tool.name === 'deck_list')?.annotations?.readOnlyHint).toBe(true);
   expect(tools.find((tool) => tool.name === 'deck_rename')?.annotations?.readOnlyHint).toBe(false);
   expect(tools.find((tool) => tool.name === 'deck_rename')?.inputSchema.required).toContain(

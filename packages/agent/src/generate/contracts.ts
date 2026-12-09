@@ -1,6 +1,6 @@
 // Every generated contract surface by repo-relative path (SPEC 7.1; MILESTONES M1 item 4, M4
 // item 1): packages/agent/generated/{cli,mcp-tools,describe,openapi,manifest}.json, the two
-// llms guides, docs/grammar.md, the rule ids as JSON with the lint fixture index (M5), the four
+// llms guides, docs/grammar.md, the rule ids as JSON with the lint fixture index (M5), the native
 // skills' reference files and, since polish two, the docs' action reference and grammar pages
 // under apps/studio/content/docs (docs.ts). generateAll() is pure; writeAll() writes; staleFiles() is what
 // the test and `--check` use. Outputs are deterministic so `git diff --exit-code` passes after a

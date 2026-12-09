@@ -22,7 +22,10 @@ assert.deepEqual(manifest.entrypoints.skills, {
   repository: SKILLS_REPOSITORY,
   commit: manifest.revision,
 });
-assert.equal(await Bun.file(join(root, 'skills/business-value-slides/SKILL.md')).exists(), false);
+assert.equal(
+  await Bun.file(join(root, 'skills/dbx-slides-business-value/SKILL.md')).exists(),
+  false,
+);
 const seed = join(root, manifest.entrypoints.defaultDeck);
 const original = await readFile(join(seed, 'deck.json'));
 const deck = JSON.parse(original.toString());
@@ -119,16 +122,18 @@ try {
   await mcp.connect(new StreamableHTTPClientTransport(mcpUrl));
   try {
     const listed = await mcp.callTool({ name: 'list_skills', arguments: {} });
-    assert(JSON.stringify(listed).includes('business-value-slides'));
-    assert(JSON.stringify(listed).includes('turboslide-api'));
+    assert(JSON.stringify(listed).includes('dbx-slides-business-value'));
+    assert(JSON.stringify(listed).includes('dbx-slides-api'));
+    assert(JSON.stringify(listed).includes('dbx-slides-authoring'));
+    assert(!JSON.stringify(listed).includes('turboslide-studio'));
     const file = await mcp.callTool({
       name: 'read_skill_file',
-      arguments: { name: 'business-value-slides', path: 'references/catalog.json' },
+      arguments: { name: 'dbx-slides-business-value', path: 'references/catalog.json' },
     });
     assert.notEqual(file.isError, true);
     assert(
-      (await mcp.readResource({ uri: 'skill://business-value-slides/SKILL.md' })).contents.length >
-        0,
+      (await mcp.readResource({ uri: 'skill://dbx-slides-business-value/SKILL.md' })).contents
+        .length > 0,
     );
   } finally {
     await mcp.close();
@@ -144,7 +149,9 @@ try {
   try {
     await stdio.connect(stdioTransport);
     const listed = await stdio.callTool({ name: 'list_skills', arguments: {} });
-    assert(JSON.stringify(listed).includes('business-value-slides'));
+    assert(JSON.stringify(listed).includes('dbx-slides-business-value'));
+    assert(JSON.stringify(listed).includes('dbx-slides-authoring'));
+    assert(!JSON.stringify(listed).includes('turboslide-studio'));
   } finally {
     await stdio.close();
     await stdioTransport.close();

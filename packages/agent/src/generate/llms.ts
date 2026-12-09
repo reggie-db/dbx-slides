@@ -38,7 +38,7 @@ function discovery(): string[] {
     `- ${manifest.discovery.llmsFull}: this guide with every action and every lint rule`,
     /* site addresses, not checkout paths: this file is served at /llms.txt, where a repository path
        answered 404 (post-deploy review); the skills themselves live in the public repository */
-    '- /docs/agents/skills.md: the four skills (turboslide-create, turboslide-api, turboslide-studio, turboslide-verify), with links to each SKILL.md and its generated reference tables',
+    '- /docs/agents/skills.md: dbx-slides authoring, API, creation, verification, presentation design and business-value skills, with links to their instructions and references',
     '- /docs/agents/grammar.md: the deck grammar (slide kinds, layouts, blocks, rules)',
     '',
   ];
@@ -116,6 +116,8 @@ function skills(): string[] {
     '',
     ...manifest.skills.map((skill) => `- ${skill.name} (${skill.path}): ${skill.use}`),
     '',
+    'Use list_skills or skill://index.json on the connected MCP server for the complete catalog, including dbx-slides-authoring, design and business-value resources. Read only the selected skill and its relevant files.',
+    '',
   ];
 }
 
@@ -131,7 +133,7 @@ export function generateLlms(): string {
     ...skills(),
     '## Verification',
     '',
-    '- Render both themes, read the contact sheet by its cell map, run the grammar linter, judge with the six lenses (deck_review prompt), verify exports against the web render (skills/turboslide-verify).',
+    '- Render both themes, read the contact sheet by its cell map, run the grammar linter, judge with the six lenses (deck_review prompt), verify exports against the web render (skills/dbx-slides-verify).',
     '- A claim about a deck names the revision it was verified at; a severity 3 finding blocks the ship step.',
     '',
   ].join('\n');

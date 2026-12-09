@@ -1,0 +1,5 @@
+interface:
+  display_name: 'dbx-slides API'
+  short_description: 'Use native slide actions with typed revisions'
+  brand_color: '#070707'
+  default_prompt: 'Use $dbx-slides-api to inspect and edit this deck.'

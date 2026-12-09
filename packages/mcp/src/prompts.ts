@@ -3,7 +3,7 @@
 // boxes, line counts, font sizes and weights, the lint findings), one lens at a time, and returns
 // Finding[] at severity 2 and 3 only, each with slideId, blockId where one exists, evidence and a
 // proposal a fixer can act on without judgment. The text is the procedure of SPEC 7.6 steps 3 and
-// 4 and the completion rules of the turboslide-verify skill.
+// 4 and the completion rules of the dbx-slides-verify skill.
 import type { GetPromptResult, Prompt } from '@modelcontextprotocol/sdk/types.js';
 
 export type JudgeLens = {

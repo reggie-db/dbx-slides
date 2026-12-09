@@ -54,7 +54,7 @@ path. Use the existing deck pack/unpack and template actions if a host needs a g
 
 ## Naming clarification, 2026-12-09
 
-The content skill is now `skills/business-value-slides/`. Its catalog and individual slides
+The content skill is now `skills/dbx-slides-business-value/`. Its catalog and individual slides
 use objectives, outcomes and business value terminology. The optional brand preset uses
 dbx-tools identity colors. The preview has no brand override by default. These clarifications
 change the initial name and example identity, not the accepted distribution or execution decision.
@@ -72,3 +72,19 @@ of the engine. This supersedes the earlier optional archive-copy statement and a
 startup download, while preserving Git as the source of truth and the native action table as
 the execution owner. See [Skills over MCP](../mcp-skills.md) for the operational contract and
 current protocol compatibility boundary.
+
+## Fork skill namespace and authoring clarification, 2026-12-09
+
+All current skill names and directories now use `dbx-slides-`, including
+`dbx-slides-business-value`. The original content-skill path above describes an earlier revision.
+Resources remain relative to each skill and are discovered from actual frontmatter.
+
+The fork adds `dbx-slides-authoring` for explicit targets, native template and brand reuse,
+ordered revisioned writes and final-check barriers. Reusable workflow guidance now lives with
+the native service rather than depending on a dbx-tools host skill. Branding structures and
+visual-quality procedures remain in their existing specialized skills.
+
+The upstream Studio browser skill is no longer distributed. The managed dbx-tools consumer uses
+the lightweight Bun editor at `/editor?deck=<id>`, which does not expose the separate full Studio
+application's browser adapter. This removes a misleading installed workflow without removing
+the editor or the upstream application. Older commit-pinned skill snapshots remain immutable.

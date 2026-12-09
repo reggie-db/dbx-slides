@@ -1,6 +1,6 @@
 // pnpm generate:contracts (SPEC 7.1, MILESTONES M1 item 4). Writes the committed contract surfaces
 // from the action table in @turboslide/schema: packages/agent/generated/{cli,mcp-tools,describe,
-// openapi,manifest}.json, docs/grammar.md and the four skills/*/references/*.md tables. The
+// openapi,manifest}.json, docs/grammar.md and the native skills/*/references/*.md tables. The
 // acceptance runs this and then `git diff --exit-code` on those paths, so every output is
 // committed and current; contracts.test.ts fails when a committed file is stale. `--check` exits 1
 // on stale files without writing, `--list` prints the output paths. Runs with Node's type

@@ -47,17 +47,17 @@ it('advertises the extension and serves Beta entries and directories over the SD
     cacheScope: 'public',
     skills: expect.any(Array),
   });
-  const uri = 'skill://business-value-slides/SKILL.md';
+  const uri = 'skill://dbx-slides-business-value/SKILL.md';
   const got = await connected.request({ method: 'skills/get', params: { uri } }, ResultSchema);
   expect(got.skill).toMatchObject({
     uri,
-    frontmatter: { name: 'business-value-slides' },
+    frontmatter: { name: 'dbx-slides-business-value' },
     resources: expect.any(Array),
   });
   const directory = await connected.request(
     {
       method: 'resources/directory/read',
-      params: { uri: 'skill://business-value-slides/references' },
+      params: { uri: 'skill://dbx-slides-business-value/references' },
     },
     ResultSchema,
   );
@@ -86,15 +86,25 @@ it('composes skill resources with deck resources and offers progressive read-onl
   }
   const listed = await connected.callTool({ name: 'list_skills', arguments: {} });
   expect(JSON.stringify(listed)).not.toContain('sha256:');
+  expect(JSON.stringify(listed)).toContain('dbx-slides-authoring');
+  expect(JSON.stringify(listed)).not.toContain('turboslide-studio');
+  for (const name of ['turboslide-studio', 'turboslide-api', 'business-value-slides']) {
+    expect((await connected.callTool({ name: 'get_skill', arguments: { name } })).isError).toBe(
+      true,
+    );
+  }
+  await expect(
+    connected.readResource({ uri: 'skill://turboslide-studio/SKILL.md' }),
+  ).rejects.toThrow();
   const get = await connected.callTool({
     name: 'get_skill',
-    arguments: { name: 'business-value-slides' },
+    arguments: { name: 'dbx-slides-business-value' },
   });
   expect(get.isError).not.toBe(true);
   expect(JSON.stringify(get)).toContain('references/catalog.json');
   const file = await connected.callTool({
     name: 'read_skill_file',
-    arguments: { name: 'business-value-slides', path: 'references/catalog.json' },
+    arguments: { name: 'dbx-slides-business-value', path: 'references/catalog.json' },
   });
   expect(file.isError).not.toBe(true);
   for (const path of [
@@ -108,7 +118,7 @@ it('composes skill resources with deck resources and offers progressive read-onl
       (
         await connected.callTool({
           name: 'read_skill_file',
-          arguments: { name: 'business-value-slides', path },
+          arguments: { name: 'dbx-slides-business-value', path },
         })
       ).isError,
     ).toBe(true);
@@ -117,7 +127,7 @@ it('composes skill resources with deck resources and offers progressive read-onl
   expect(resources.some(({ uri }) => uri.startsWith('deck://'))).toBe(true);
   expect(resources.some(({ uri }) => uri === 'skill://index.json')).toBe(true);
   expect(
-    (await connected.readResource({ uri: 'skill://business-value-slides/SKILL.md' })).contents,
+    (await connected.readResource({ uri: 'skill://dbx-slides-business-value/SKILL.md' })).contents,
   ).toHaveLength(1);
   expect(
     (await connected.callTool({ name: 'list_skills', arguments: { targetDeck: 'another' } }))

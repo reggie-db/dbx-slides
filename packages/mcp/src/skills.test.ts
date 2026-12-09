@@ -30,22 +30,22 @@ async function fixture() {
 }
 
 describe('repository skill registry', () => {
-  it('discovers all upstream and additional skills without a maintained copy of their metadata', async () => {
+  it('discovers the fork skills without a maintained copy of their metadata', async () => {
     const loaded = await loadSkills({}, {});
     expect(loaded.summaries().map(({ name }) => name)).toEqual([
-      'business-value-slides',
-      'presentation-design',
-      'turboslide-api',
-      'turboslide-create',
-      'turboslide-studio',
-      'turboslide-verify',
+      'dbx-slides-api',
+      'dbx-slides-authoring',
+      'dbx-slides-business-value',
+      'dbx-slides-create',
+      'dbx-slides-presentation-design',
+      'dbx-slides-verify',
     ]);
-    const business = loaded.get('skill://business-value-slides/SKILL.md');
+    const business = loaded.get('skill://dbx-slides-business-value/SKILL.md');
     expect(business.resources.some(({ uri }) => uri.endsWith('/references/catalog.json'))).toBe(
       true,
     );
     const path = fileURLToPath(
-      new URL('../../../skills/business-value-slides/references/catalog.json', import.meta.url),
+      new URL('../../../skills/dbx-slides-business-value/references/catalog.json', import.meta.url),
     );
     const bytes = await readFile(path);
     const resource = business.resources.find(({ uri }) =>
@@ -60,11 +60,11 @@ describe('repository skill registry', () => {
     });
     expect(
       loaded
-        .directory('skill://business-value-slides/references')
+        .directory('skill://dbx-slides-business-value/references')
         .some(({ name, mimeType }) => name === 'recipes' && mimeType === 'inode/directory'),
     ).toBe(true);
     const index = await loaded.read(SKILL_INDEX_URI);
-    expect(JSON.stringify(index)).toContain('business-value-slides');
+    expect(JSON.stringify(index)).toContain('dbx-slides-business-value');
     expect(JSON.stringify(index)).not.toContain('sha256:');
   });
 

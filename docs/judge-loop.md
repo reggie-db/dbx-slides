@@ -35,7 +35,7 @@ bundle to a selection (`turboslide judge bundle 12-20 --out ...`).
 `lint.json` is the linter's judgment; severity 3 beyond `known-findings.json` blocks the ship step
 with no agent involved (`turboslide lint all` exits 1). `lint-gate.json` in the bundle carries the
 same split. Findings with `fix` are applied by `turboslide fix <ids> [--rule <id>]`; every rule
-marked `fix` in the rule table (`docs/grammar.md`, `skills/turboslide-verify/references/verification.md`)
+marked `fix` in the rule table (`docs/grammar.md`, `skills/dbx-slides-verify/references/verification.md`)
 produces fix mutations, and the coverage test (`packages/agent/src/__tests__/coverage.test.ts`)
 proves it on the linter's fixture deck.
 

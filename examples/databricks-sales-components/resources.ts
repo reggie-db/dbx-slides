@@ -5,7 +5,7 @@ import { slideBlocks } from '../../packages/schema/src/deck.ts';
 import { getAt } from '../../packages/schema/src/pointer.ts';
 import catalog from './catalog.json' with { type: 'json' };
 
-export const COMPONENT_SKILL = 'business-value-slides';
+export const COMPONENT_SKILL = 'dbx-slides-business-value';
 export const COMPONENT_SKILL_URL = new URL(`../../skills/${COMPONENT_SKILL}/`, import.meta.url);
 
 /** A prompt is addressed by block and pointer, never by its possibly repeated wording. */

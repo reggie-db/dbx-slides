@@ -30,14 +30,17 @@ Tools > Advanced tools shows more commands in the menus. The [documentation](htt
 ### Agent skills
 
 The public `skills/` tree follows the Agent Skills `SKILL.md` convention. It includes the native
-Turboslide workflows and `presentation-design`, the reusable guidance for clear layouts, type,
+Turboslide workflows and `dbx-slides-presentation-design`, the reusable guidance for clear layouts, type,
 charts, diagrams, and visual review. The optional
-[`business-value-slides`](skills/business-value-slides/SKILL.md) skill supplies
+[`dbx-slides-business-value`](skills/dbx-slides-business-value/SKILL.md) skill supplies
 30 named editable components with descriptions, exact input pointers and individual native
 JSON resources. It loads one component at a time, not a whole deck. See the
 [skill catalog and independent installation](skills/README.md). The MCP server also exposes
 `list_skills`, `get_skill` and `read_skill_file`, plus `skill://` resources and Skills extension
 methods. See [Skills over MCP](docs/mcp-skills.md) for progressive loading and commit pins.
+All names use `dbx-slides-`. Start with `dbx-slides-authoring` for explicit targets, template
+and brand reuse, and ordered writes. The full Studio browser skill is not distributed; the
+dbx-tools consumer uses the lightweight embedded editor and native MCP/HTTP actions.
 
 List the available skills from this repository:
 
@@ -48,15 +51,15 @@ bunx skills add reggie-db/dbx-slides --list
 Install one skill globally for Codex, or select another supported agent:
 
 ```sh
-bunx skills add reggie-db/dbx-slides --skill presentation-design --global --agent codex --yes
+bunx skills add reggie-db/dbx-slides --skill dbx-slides-presentation-design --global --agent codex --yes
 ```
 
 Install the Turboslide authoring and verification workflow together:
 
 ```sh
 bunx skills add reggie-db/dbx-slides \
-  --skill turboslide-create \
-  --skill turboslide-verify \
+  --skill dbx-slides-create \
+  --skill dbx-slides-verify \
   --global \
   --agent codex \
   --yes

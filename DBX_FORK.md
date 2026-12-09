@@ -15,8 +15,15 @@ The customization lets an embedding application supply its own licensed brand re
 copying or replacing Turboslide's renderer or export algorithms.
 
 The fork also maintains the repository's public Agent Skills. Reusable presentation guidance lives
-under `skills/`. The `presentation-design` skill is the canonical public layout and visual-review
+under `skills/`. The `dbx-slides-presentation-design` skill is the canonical public layout and visual-review
 skill and excludes Databricks customer material and private Databricks instructions.
+
+All skill folders and public names use the `dbx-slides-` prefix. `dbx-slides-authoring` owns
+the reusable target-selection, template reuse and revision-ordering workflow. Host-specific
+tool aliases, generator tools and process management remain with the embedding host.
+The upstream Studio browser-automation skill is removed because the managed dbx-tools consumer
+launches the lightweight Bun editor, which has no `window.turboslide.studio` adapter.
+The editor application and upstream full Studio source remain intact.
 
 The fork's `check` workflow runs the full TypeScript build, the public skill tests, the export
 tests, and the CLI build. It records upstream dependency-audit failures without failing the fork,
@@ -50,7 +57,7 @@ Each archive contains:
 - `bin/dbx-slides`, the stable executable entry for lazy installers.
 - The production CLI deployment under `apps/cli`.
 - The native theme and font resources used by bundled rendering and export.
-- The public Agent Skills under `skills/`.
+- A repository/build-commit pin for public Agent Skills, fetched into a verified cache on first boot.
 - The generated agent manifest, MCP tool catalog, OpenAPI document and agent guides under
   `contracts/`.
 - `release.json`, the versioned installer manifest. It records the fork revision, upstream

@@ -1,5 +1,5 @@
 ---
-name: business-value-slides
+name: dbx-slides-business-value
 description: Display business value through editable slide components for objectives, outcomes, cost changes, evidence, implementation plans and decisions. Use with a native Turboslide or dbx-slides action connection, not for application UI.
 ---
 

@@ -1,3 +1,4 @@
 interface:
   display_name: 'Business value slides'
   short_description: 'Communicate objectives, outcomes and business value'
+  default_prompt: 'Use $dbx-slides-business-value to communicate these objectives and outcomes.'

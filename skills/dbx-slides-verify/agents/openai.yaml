@@ -1,0 +1,5 @@
+interface:
+  display_name: 'dbx-slides verify'
+  short_description: 'Verify decks, renders and requested exports'
+  brand_color: '#070707'
+  default_prompt: 'Use $dbx-slides-verify to check this deck and its exports.'

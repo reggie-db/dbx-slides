@@ -3,16 +3,22 @@ title: Skills
 description: Discover authoring, design and business-value skills through the native MCP server.
 ---
 
-A skill is a folder with a `SKILL.md` file that an agent reads before it starts a task. The `skills/` folder includes the four upstream product skills plus presentation-design and business-value-slides. Their Markdown instructions and supporting files are available through the native MCP server.
+A skill is a folder with a `SKILL.md` file that an agent reads when needed. The fork's
+[`skills/` tree](https://github.com/reggie-db/dbx-slides/tree/main/skills) publishes
+namespaced instructions and supporting files through the native MCP server.
 
-| Skill                                                                                                       | Use it to                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [turboslide-create](https://github.com/Kevin-Liu-01/Turboslide/blob/main/skills/turboslide-create/SKILL.md) | Write or revise slides in the deck grammar: typed blocks in named slots, with no coordinates.                                                     |
-| [turboslide-api](https://github.com/Kevin-Liu-01/Turboslide/blob/main/skills/turboslide-api/SKILL.md)       | Read a presentation and make the smallest typed write over the command line, MCP or HTTP, with `baseRevision`, a lease, and a read of the result. |
-| [turboslide-studio](https://github.com/Kevin-Liu-01/Turboslide/blob/main/skills/turboslide-studio/SKILL.md) | Drive an open studio page through `window.turboslide.studio`: its controls, the source of a slide, the view and presenting.                       |
-| [turboslide-verify](https://github.com/Kevin-Liu-01/Turboslide/blob/main/skills/turboslide-verify/SKILL.md) | Check a presentation by its output: render both appearances, read the contact sheet, run the linter, and compare downloads with the web render.   |
+| Skill                                                                                                                              | Use it to                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [dbx-slides-authoring](https://github.com/reggie-db/dbx-slides/blob/main/skills/dbx-slides-authoring/SKILL.md)                     | Select the target, reuse templates, order revisioned writes, and verify the final deck. |
+| [dbx-slides-api](https://github.com/reggie-db/dbx-slides/blob/main/skills/dbx-slides-api/SKILL.md)                                 | Discover native MCP, HTTP and CLI actions and use their typed contracts.                |
+| [dbx-slides-create](https://github.com/reggie-db/dbx-slides/blob/main/skills/dbx-slides-create/SKILL.md)                           | Author editable slides with native layouts and blocks.                                  |
+| [dbx-slides-presentation-design](https://github.com/reggie-db/dbx-slides/blob/main/skills/dbx-slides-presentation-design/SKILL.md) | Compose slides with clear hierarchy, native visuals and semantic colors.                |
+| [dbx-slides-business-value](https://github.com/reggie-db/dbx-slides/blob/main/skills/dbx-slides-business-value/SKILL.md)           | Select objective, outcome, evidence and decision components.                            |
+| [dbx-slides-verify](https://github.com/reggie-db/dbx-slides/blob/main/skills/dbx-slides-verify/SKILL.md)                           | Validate, lint, render and inspect requested exports.                                   |
 
-Give an agent the skill that matches its task. For most tasks, give it turboslide-api. Before the agent reports that the work is done, have it use turboslide-verify.
+The fork does not distribute the upstream full Studio browser skill. The embedded Bun editor
+does not expose that application's `window.turboslide.studio` adapter. Use the native MCP/HTTP
+surface for agent authoring; the editor remains available for people.
 
 ## MCP discovery
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: 'dbx-slides create'
+  short_description: 'Create native editable slide documents'
+  brand_color: '#070707'
+  default_prompt: 'Use $dbx-slides-create to build these editable slides.'

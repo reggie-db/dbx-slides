@@ -129,23 +129,18 @@ export function generateManifest(): Manifest {
     execution: EXECUTION_RULES,
     skills: [
       {
-        name: 'turboslide-create',
-        path: 'skills/turboslide-create/SKILL.md',
+        name: 'dbx-slides-create',
+        path: 'skills/dbx-slides-create/SKILL.md',
         use: 'Write or revise slides in the grammar',
       },
       {
-        name: 'turboslide-api',
-        path: 'skills/turboslide-api/SKILL.md',
+        name: 'dbx-slides-api',
+        path: 'skills/dbx-slides-api/SKILL.md',
         use: 'Discover and write through the action table',
       },
       {
-        name: 'turboslide-studio',
-        path: 'skills/turboslide-studio/SKILL.md',
-        use: 'Drive the studio through the window API',
-      },
-      {
-        name: 'turboslide-verify',
-        path: 'skills/turboslide-verify/SKILL.md',
+        name: 'dbx-slides-verify',
+        path: 'skills/dbx-slides-verify/SKILL.md',
         use: 'Render, lint, judge and verify exports',
       },
     ],

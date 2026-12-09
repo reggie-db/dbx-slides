@@ -581,7 +581,7 @@ export const QUESTIONS: readonly Question[] = [
     question: 'How do I connect Claude Code or Codex?',
     answer: [
       'Add `turboslide mcp --deck <folder>` to the agent’s MCP servers to work on a presentation folder.',
-      'For turboslide.com, run `turboslide login --to https://www.turboslide.com` to get an API key. The agent then calls `/mcp` or the HTTP actions with that key. Give the agent the turboslide-api skill.',
+      'For turboslide.com, run `turboslide login --to https://www.turboslide.com` to get an API key. The agent then calls `/mcp` or the HTTP actions with that key. Give the agent the dbx-slides-api skill.',
     ],
     links: [
       { label: 'MCP', href: '/docs/agents/mcp' },
