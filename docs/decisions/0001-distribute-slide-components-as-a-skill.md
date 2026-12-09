@@ -1,0 +1,53 @@
+---
+status: accepted
+date: 2026-12-09
+supersedes: []
+---
+
+# 0001. Distribute slide components as a self-contained skill
+
+## Context
+
+The native component research produced 30 editable compositions and one preview deck.
+An authoring model needs descriptions, input locations and individual resources, not the
+entire preview document or all research notes in its context. Content changes should not
+require a new dbx-slides engine release.
+
+## Decision
+
+Publish one optional skill in `skills/databricks-slide-components/` in the public repository.
+Its compact catalog selects a component card and native `Slide` JSON resource. Required input
+pointers come from the native block catalog. Brand presets are native `BrandKit` records.
+The native action table, dispatcher, revision checks and target-deck routing own execution.
+Do not register a synthetic MCP tool for each composition.
+
+Use Git commit SHA as the content snapshot identifier. Install the skill directory with an
+existing skill installer or a pinned sparse checkout. No application release, package registry,
+startup download, host gallery registration or default-template change is required.
+An application archive may include a snapshot because it already packages `skills/`; this
+does not make an application version the content update mechanism.
+
+The example deck remains an optional preview and development fixture. Narrative recipes
+select components in an intentional order; they do not create another renderer or mutation
+path. Use the existing deck pack/unpack and template actions if a host needs a gallery deck.
+
+## Consequences
+
+- Skill installation carries the catalog, selected-resource paths, slide assets, presets and
+  instructions together. Nothing essential depends on an adjacent repository directory.
+- Load only the catalog and chosen card/resource. Thirty component-specific skills would
+  duplicate instructions and increase discovery context.
+- JSON assets remain reviewable in Git. Do not commit derived ZIP files, private originals,
+  logos, customer claims, local renders or runtime state.
+- A pinned commit provides reproducible content, not a promise of compatibility with every
+  older engine. Discover the target contract, validate and render the actual authored deck.
+- Keep source composition, preview and skill assets synchronized through the existing
+  composition generator and deterministic tests.
+
+## Alternatives considered
+
+- Application-release-only distribution: couples content updates to engine upgrades.
+- A deck as the only interface: loads unrelated slides and hides individual input contracts.
+- One tool per component: duplicates native execution and expands the tool list.
+- Release ZIP assets as the source of truth: obscures diffs and adds a publication dependency.
+  Native bundles can be generated later as optional transport artifacts.

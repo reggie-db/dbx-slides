@@ -1,0 +1,94 @@
+{
+  "id": "ownership-matrix",
+  "name": "Access and ownership matrix",
+  "description": "Clarify access, output ownership and operating responsibility",
+  "slide": "assets/slides/ownership-matrix.json",
+  "caution": "Do not conflate ownership, accountability and access grants.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{group 1}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/1/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/1/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/1/cells/3",
+      "text": "{{review / operate}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{group 2}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/2/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/2/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/2/cells/3",
+      "text": "{{review / operate}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{group 3}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/3/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/3/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/3/cells/3",
+      "text": "{{review / operate}}"
+    },
+    { "block": "ownership", "slot": "main", "pointer": "/rows/4/cells/0", "text": "{{group 4}}" },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/4/cells/1",
+      "text": "{{least privilege}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/4/cells/2",
+      "text": "{{owned output}}"
+    },
+    {
+      "block": "ownership",
+      "slot": "main",
+      "pointer": "/rows/4/cells/3",
+      "text": "{{review / operate}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. An ownership diagram is not evidence that permissions have been granted."
+}

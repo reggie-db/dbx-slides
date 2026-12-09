@@ -1,0 +1,60 @@
+{
+  "id": "medallion-process",
+  "name": "Data quality progression",
+  "description": "Connect refinement stages with data contracts and consumers",
+  "slide": "assets/slides/medallion-process.json",
+  "caution": "Semantic stage labels carry meaning; do not rely on metal-colored fills.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "stage-1-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{data contract}}"
+    },
+    {
+      "block": "stage-1-quality",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{quality / consumer}}"
+    },
+    {
+      "block": "stage-2-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{data contract}}"
+    },
+    {
+      "block": "stage-2-quality",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{quality / consumer}}"
+    },
+    {
+      "block": "stage-3-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{data contract}}"
+    },
+    {
+      "block": "stage-3-quality",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{quality / consumer}}"
+    },
+    {
+      "block": "replay-rule",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{replay, lineage and access rules}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Stage names carry meaning, not metal-colored fills. This remains readable without color."
+}

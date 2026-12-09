@@ -1,0 +1,48 @@
+{
+  "id": "proof-scorecard",
+  "name": "Proof scorecard",
+  "description": "Make a proof-of-value result reviewable",
+  "slide": "assets/slides/proof-scorecard.json",
+  "caution": "Separate baseline, target and observed result; retain conditions.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "metric-1-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
+    { "block": "metric-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "metric-1-baseline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{baseline / target}}"
+    },
+    { "block": "metric-2-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
+    { "block": "metric-2-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "metric-2-baseline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{baseline / target}}"
+    },
+    { "block": "metric-3-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
+    { "block": "metric-3-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "metric-3-baseline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{baseline / target}}"
+    },
+    {
+      "block": "test-conditions",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{test conditions and acceptance decision}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. "
+}

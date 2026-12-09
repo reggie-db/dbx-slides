@@ -1,0 +1,27 @@
+{
+  "id": "decision-close",
+  "name": "Decision and next action",
+  "description": "Leave a meeting with a named action, owner and date",
+  "slide": "assets/slides/decision-close.json",
+  "caution": "Replace a generic thank-you with the decision and acceptance criterion.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision to make}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "requested-action",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{specific action and expected output}}"
+    },
+    { "block": "owner", "slot": "main", "pointer": "/text", "text": "Owner: {{name}}" },
+    { "block": "when", "slot": "main", "pointer": "/text", "text": "By: {{date}}" },
+    { "block": "success", "slot": "main", "pointer": "/text", "text": "{{acceptance criterion}}" }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. "
+}

@@ -32,6 +32,10 @@ const PUBLIC_SKILLS: Record<string, { reference: string; mentions: string[] }> =
     reference: 'layouts.md',
     mentions: ['reading order', 'native', 'editable'],
   },
+  'databricks-slide-components': {
+    reference: 'catalog.json',
+    mentions: ['native', 'targetDeck', 'baseRevision', 'editable'],
+  },
 };
 
 const MAX_LINES = 50;

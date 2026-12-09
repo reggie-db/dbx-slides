@@ -1,0 +1,51 @@
+{
+  "id": "phased-plan",
+  "name": "Phased rollout plan",
+  "description": "Make delivery timing, workstreams and exit gates explicit",
+  "slide": "assets/slides/phased-plan.json",
+  "caution": "Recompute bar positions and widths from real dates; default geometry is not a schedule.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "workstream-1-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 1}}"
+    },
+    {
+      "block": "workstream-2-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 2}}"
+    },
+    {
+      "block": "workstream-3-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 3}}"
+    },
+    {
+      "block": "workstream-4-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{workstream 4}}"
+    },
+    {
+      "block": "exit-gates",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{phase exit gates / owner / dates}}"
+    }
+  ],
+  "dataEdits": [
+    "Compute each workstream bar position and width from dated intervals on one common scale.",
+    "Update phase headings, exit gates, owners and dates together. Existing widths are not durations."
+  ],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Bar lengths are placeholders, not durations. Set positions from dated workstream intervals."
+}

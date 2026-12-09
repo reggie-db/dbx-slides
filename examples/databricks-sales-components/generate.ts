@@ -2,12 +2,10 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
-import { blockTextPaths } from '../../packages/schema/src/catalog.ts';
-import { slideBlocks } from '../../packages/schema/src/deck.ts';
-import { getAt } from '../../packages/schema/src/pointer.ts';
 import { validateDocument } from '../../packages/schema/src/validate.ts';
 import { componentDocument, DATABRICKS_CORPORATE, DATABRICKS_FIELD } from './components.ts';
 import catalog from './catalog.json' with { type: 'json' };
+import { COMPONENT_SKILL_URL, componentCard, componentIndex, componentSlots } from './resources.ts';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const formatOptions = (await resolveConfig(root)) ?? {};
@@ -17,35 +15,40 @@ if (!result.ok || result.issues.length) {
   throw new Error(`Invalid component fixtures: ${JSON.stringify(result.issues)}`);
 }
 
-async function json(path: string, value: unknown): Promise<void> {
+async function json(path: string | URL, value: unknown): Promise<void> {
+  const target = typeof path === 'string' ? `${root}${path}` : fileURLToPath(path);
   await writeFile(
-    `${root}${path}`,
-    await format(JSON.stringify(value), { ...formatOptions, filepath: `${root}${path}` }),
+    target,
+    await format(JSON.stringify(value), { ...formatOptions, filepath: target }),
   );
 }
 
 await mkdir(`${root}deck/slides`, { recursive: true });
 await mkdir(`${root}brands`, { recursive: true });
+for (const path of ['assets/slides/', 'assets/brands/', 'references/components/']) {
+  await mkdir(new URL(path, COMPONENT_SKILL_URL), { recursive: true });
+}
+await json(new URL('references/catalog.json', COMPONENT_SKILL_URL), componentIndex());
 await json('deck/deck.json', document.deck);
 for (const slide of Object.values(document.slides)) {
   await json(`deck/slides/${slide.id}.json`, slide);
+  await json(new URL(`assets/slides/${slide.id}.json`, COMPONENT_SKILL_URL), slide);
+  await json(
+    new URL(`references/components/${slide.id}.json`, COMPONENT_SKILL_URL),
+    componentCard(slide),
+  );
 }
 await json('brands/databricks-corporate.json', DATABRICKS_CORPORATE);
 await json('brands/databricks-field.json', DATABRICKS_FIELD);
 await json(
+  new URL('assets/brands/databricks-corporate.json', COMPONENT_SKILL_URL),
+  DATABRICKS_CORPORATE,
+);
+await json(new URL('assets/brands/databricks-field.json', COMPONENT_SKILL_URL), DATABRICKS_FIELD);
+await json(
   'slots.json',
   Object.fromEntries(
-    Object.values(document.slides).map((slide) => [
-      slide.id,
-      slideBlocks(slide).flatMap(({ block, slot }) =>
-        blockTextPaths(block).flatMap((pointer) => {
-          const value = getAt(block, pointer);
-          return typeof value === 'string' && value.includes('{{')
-            ? [{ block: block.id, slot, pointer, text: value }]
-            : [];
-        }),
-      ),
-    ]),
+    Object.values(document.slides).map((slide) => [slide.id, componentSlots(slide)]),
   ),
 );
 const sourceLink = (ref: string): string => {

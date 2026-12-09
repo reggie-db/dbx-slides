@@ -20,6 +20,7 @@ import {
   DATABRICKS_FIELD,
 } from './components.ts';
 import catalog from './catalog.json' with { type: 'json' };
+import { COMPONENT_SKILL_URL, componentCard, componentIndex } from './resources.ts';
 
 describe('Databricks sales component fixtures', () => {
   it('validates natively and matches every ranked component exactly once', () => {
@@ -74,6 +75,33 @@ describe('Databricks sales component fixtures', () => {
     }
   });
 
+  it('publishes self-contained cards and native resources for every selectable component', () => {
+    const index = JSON.parse(
+      readFileSync(new URL('references/catalog.json', COMPONENT_SKILL_URL), 'utf8'),
+    );
+    expect(index).toEqual(componentIndex());
+    for (const entry of componentIndex()) {
+      expect(entry.description.length).toBeGreaterThan(15);
+      for (const resource of [entry.card, entry.slide]) {
+        expect(new URL(resource, COMPONENT_SKILL_URL).href).toStartWith(COMPONENT_SKILL_URL.href);
+        expect(existsSync(new URL(resource, COMPONENT_SKILL_URL))).toBe(true);
+      }
+      const slide = componentDocument().slides[entry.id];
+      if (!slide) throw new Error(`Missing ${entry.id}`);
+      const card = JSON.parse(readFileSync(new URL(entry.card, COMPONENT_SKILL_URL), 'utf8'));
+      expect(card).toEqual(componentCard(slide));
+      expect(JSON.parse(readFileSync(new URL(entry.slide, COMPONENT_SKILL_URL), 'utf8'))).toEqual(
+        slide,
+      );
+      expect(card.requiredSlots.length).toBeGreaterThan(0);
+      for (const input of componentCard(slide).requiredSlots) {
+        const block = slideBlocks(slide).find((row) => row.block.id === input.block)?.block;
+        expect(block).toBeDefined();
+        expect(getAt(block, input.pointer)).toBe(input.text);
+      }
+    }
+  });
+
   it('maps every placeholder to its exact native text pointer', () => {
     const expected = Object.fromEntries(
       Object.values(componentDocument().slides).map((slide) => [
@@ -109,7 +137,10 @@ describe('Databricks sales component fixtures', () => {
       registerStoreActions(dispatcher, { store, lint: lintLists() });
       const context = { author: parseAuthor('agent:component-test'), deckDir: dir };
       let after = seed.id;
-      for (const component of Object.values(document.slides)) {
+      for (const entry of componentIndex()) {
+        const component = JSON.parse(
+          readFileSync(new URL(entry.slide, COMPONENT_SKILL_URL), 'utf8'),
+        );
         const result = await dispatcher.dispatch(
           'slide.insert',
           {

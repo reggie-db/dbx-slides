@@ -32,7 +32,11 @@ Tools > Advanced tools shows more commands in the menus. The [documentation](htt
 The public `skills/` tree follows the Agent Skills `SKILL.md` convention. It includes the native
 Turboslide workflows and `presentation-design`, the reusable guidance for clear layouts, type,
 charts, diagrams, and visual review. The reusable guidance contains no Databricks customer or
-private Databricks material.
+private Databricks material. The optional
+[`databricks-slide-components`](skills/databricks-slide-components/SKILL.md) skill supplies
+30 named editable components with descriptions, exact input pointers and individual native
+JSON resources. It loads one component at a time, not a whole deck. See the
+[skill catalog and independent installation](skills/README.md).
 
 List the available skills from this repository:
 

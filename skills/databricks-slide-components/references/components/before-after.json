@@ -1,0 +1,26 @@
+{
+  "id": "before-after",
+  "name": "Before and after",
+  "description": "Connect present constraints to a proposed change",
+  "slide": "assets/slides/before-after.json",
+  "caution": "Pair rows using identical scope. Do not equate proposed outcomes with measured evidence.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "before-label", "slot": "main", "pointer": "/text", "text": "{{current state}}" },
+    { "block": "after-label", "slot": "main", "pointer": "/text", "text": "{{proposed state}}" },
+    { "block": "before-1", "slot": "main", "pointer": "/text", "text": "{{constraint 1}}" },
+    { "block": "after-1", "slot": "main", "pointer": "/text", "text": "{{matched change 1}}" },
+    { "block": "before-2", "slot": "main", "pointer": "/text", "text": "{{constraint 2}}" },
+    { "block": "after-2", "slot": "main", "pointer": "/text", "text": "{{matched change 2}}" },
+    { "block": "before-3", "slot": "main", "pointer": "/text", "text": "{{constraint 3}}" },
+    { "block": "after-3", "slot": "main", "pointer": "/text", "text": "{{matched change 3}}" }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. "
+}

@@ -1,0 +1,52 @@
+{
+  "id": "query-evidence",
+  "name": "Query and result evidence",
+  "description": "Let a technical buyer inspect the query behind a result",
+  "slide": "assets/slides/query-evidence.json",
+  "caution": "Keep query/result filters, grain, unit and execution context aligned; never include secrets.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "query-label", "slot": "main", "pointer": "/text", "text": "{{query / version}}" },
+    {
+      "block": "query-text",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{reviewed query with bounded line length}}"
+    },
+    {
+      "block": "query-result",
+      "slot": "main",
+      "pointer": "/rows/0/cells/0",
+      "text": "{{dimension}}"
+    },
+    {
+      "block": "query-result",
+      "slot": "main",
+      "pointer": "/rows/0/cells/1",
+      "text": "{{measure}}"
+    },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{key}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{value}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{key}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/2/cells/1", "text": "{{value}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{key}}" },
+    { "block": "query-result", "slot": "main", "pointer": "/rows/3/cells/1", "text": "{{value}}" },
+    {
+      "block": "query-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{unit / filter / grain / execution time}}"
+    }
+  ],
+  "dataEdits": [
+    "Replace both query text and the native result table with reviewed evidence from the same execution.",
+    "Include filters, unit, grain, query version and execution time."
+  ],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Use a supported catalog mono face only if available in the chosen brand. Keep SQL editable."
+}

@@ -1,0 +1,82 @@
+{
+  "id": "capacity-allocation",
+  "name": "Delivery capacity allocation",
+  "description": "Make delivery effort and scope constraints visible",
+  "slide": "assets/slides/capacity-allocation.json",
+  "caution": "Require one period and one unit; allocations must reconcile to total.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "capacity-total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
+    {
+      "block": "capacity-unit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{team-days / period}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/1/cells/0",
+      "text": "{{workstream 1}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/1/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/2/cells/0",
+      "text": "{{workstream 2}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/2/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/3/cells/0",
+      "text": "{{workstream 3}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/3/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/4/cells/0",
+      "text": "{{workstream 4}}"
+    },
+    {
+      "block": "capacity-table",
+      "slot": "main",
+      "pointer": "/rows/4/cells/1",
+      "text": "{{units}}"
+    },
+    {
+      "block": "capacity-check",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{sum of allocations = total; dependencies and exclusions}}"
+    }
+  ],
+  "dataEdits": [
+    "Set native allocation table values and the total using the same unit and period.",
+    "Verify that the sum of allocations equals the total; document excluded capacity."
+  ],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Keep arithmetic, units and period consistent. Capacity is an input to value, not proof of ROI."
+}

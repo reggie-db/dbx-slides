@@ -1,0 +1,22 @@
+{
+  "id": "cost-bridge",
+  "name": "Cost bridge",
+  "description": "Explain the drivers of a cost change",
+  "slide": "assets/slides/cost-bridge.json",
+  "caution": "A change in cost is not complete ROI. Include transition costs and recurring costs; prevent double counting.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{cost claim}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    }
+  ],
+  "dataEdits": [
+    "Replace the indexed baseline, changes and proposed total, not just their labels.",
+    "Recompute bar geometry from the actual cumulative costs. Include transition costs.",
+    "The repository composition source exports costBridge(baseline, changes, unit). If geometry cannot be recomputed, choose evidence-table instead."
+  ],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Values are instructional index units, not customer savings. Regenerate with approved inputs. The proposed total includes positive transition costs and negative savings; do not hide offsets."
+}

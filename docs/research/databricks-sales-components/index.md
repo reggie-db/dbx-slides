@@ -22,8 +22,9 @@ ordering, and unmeasured for actual sales impact.
 ## Use the result
 
 - [Ranked catalog and deduplication map](catalog.md)
-- [Native library](../../../examples/databricks-sales-components/README.md)
-- [Agent authoring procedure](../../../examples/databricks-sales-components/AGENT-GUIDE.md)
+- [Installable component skill](../../../skills/databricks-slide-components/SKILL.md)
+- [Native composition source and preview](../../../examples/databricks-sales-components/README.md)
+- [Agent authoring procedure](../../../skills/databricks-slide-components/references/authoring.md)
 - [Branding/theme extension candidates](branding-gaps.md)
 - [Source coverage and exclusions](coverage.md)
 - [Verification and theme matrix](verification.md)

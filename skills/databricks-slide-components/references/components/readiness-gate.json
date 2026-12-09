@@ -1,0 +1,54 @@
+{
+  "id": "readiness-gate",
+  "name": "Readiness decision gate",
+  "description": "Decide whether to expand, revise or stop a pilot",
+  "slide": "assets/slides/readiness-gate.json",
+  "caution": "Keep failed, unknown and untested states distinct; define stop criteria.",
+  "requiredSlots": [
+    {
+      "block": "headline",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{expand, revise or stop}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    { "block": "gate-date", "slot": "main", "pointer": "/text", "text": "{{gate}}" },
+    {
+      "block": "gate-timing",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{review date / cohort}}"
+    },
+    {
+      "block": "gate-1-evidence",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / owner / status}}"
+    },
+    {
+      "block": "gate-2-evidence",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / owner / status}}"
+    },
+    {
+      "block": "gate-3-evidence",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / owner / status}}"
+    },
+    {
+      "block": "gate-branches",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{expand criterion}}  /  {{revise criterion}}  /  {{stop criterion}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Define a stop branch as well as a success branch. Unknown or untested is not passed."
+}

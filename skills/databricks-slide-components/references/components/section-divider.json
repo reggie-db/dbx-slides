@@ -1,0 +1,19 @@
+{
+  "id": "section-divider",
+  "name": "Section divider",
+  "description": "Mark a real change in the buyer's question",
+  "slide": "assets/slides/section-divider.json",
+  "caution": "Dark, light and event treatments are skin variants, not different components.",
+  "requiredSlots": [
+    { "block": "section-number", "slot": "main", "pointer": "/text", "text": "{{section number}}" },
+    { "block": "section-title", "slot": "main", "pointer": "/text", "text": "{{section title}}" },
+    {
+      "block": "section-purpose",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{question this section answers}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. "
+}

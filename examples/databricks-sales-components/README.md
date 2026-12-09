@@ -1,23 +1,25 @@
 # Databricks sales components
 
 Thirty editable Turboslide compositions, ordered by usefulness to a Databricks sales team.
-Start with the [ranked catalog](../../docs/research/databricks-sales-components/catalog.md).
-Give an authoring agent [AGENT-GUIDE.md](AGENT-GUIDE.md), the selected slide JSON, and approved
-customer evidence. Source decks and customer claims are not included.
+For authoring, install the [component skill](../../skills/databricks-slide-components/SKILL.md)
+and read its compact catalog, selected input card and individual native slide. This directory
+owns composition source, research metadata and the optional preview deck. The complete deck
+is not required model context. Source decks and customer claims are not included.
 
 ## Files
 
-| File                               | Purpose                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| `deck/deck.json`                   | Complete native component deck in ranked order                           |
-| `deck/slides/<component-id>.json`  | Independently reusable, editable native slide                            |
-| `slots.json`                       | Block IDs, slot names, native text pointers, and placeholder strings     |
-| `catalog.json`                     | Ranked source of truth, scores, merged aliases, sources, and constraints |
-| `brands/databricks-corporate.json` | Corporate palette and native DM Sans preset                              |
-| `brands/databricks-field.json`     | Older Field palette variant, kept separate                               |
-| `components.ts`                    | Native compositions, brand presets, and data-driven cost bridge          |
-| `generate.ts`                      | Regenerates fixtures, slot map, presets, and ranked Markdown reference   |
-| `components.test.ts`               | Deterministic validation, geometry, generation, and arithmetic tests     |
+| File                               | Purpose                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `deck/deck.json`                   | Complete native component deck in ranked order                                        |
+| `deck/slides/<component-id>.json`  | Independently reusable, editable native slide                                         |
+| `slots.json`                       | Block IDs, slot names, native text pointers, and placeholder strings                  |
+| `catalog.json`                     | Ranked source of truth, scores, merged aliases, sources, and constraints              |
+| `brands/databricks-corporate.json` | Corporate palette and native DM Sans preset                                           |
+| `brands/databricks-field.json`     | Older Field palette variant, kept separate                                            |
+| `components.ts`                    | Native compositions, brand presets, and data-driven cost bridge                       |
+| `generate.ts`                      | Regenerates preview fixtures, skill assets, input cards, presets and ranked reference |
+| `resources.ts`                     | Derives skill discovery and input cards from the native compositions                  |
+| `components.test.ts`               | Deterministic validation, geometry, generation, and arithmetic tests                  |
 
 The JSON uses the existing Turboslide schema. It does not need a plugin, importer, HTML runtime,
 or external CSS. Charts and tables stay native; the cost bridge uses editable boxes and labels

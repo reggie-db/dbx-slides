@@ -58,6 +58,9 @@ These specifications are in `archive/rounds/` since the last push of Round 1 (`N
 
 ## Records and folders
 
+The [slide component distribution decision](decisions/0001-distribute-slide-components-as-a-skill.md)
+records the optional skill and its independent content snapshots.
+
 The [research catalog](research/README.md) indexes measured investigations and their primary sources.
 
 | Folder or file                                     | What it holds                                                                                                                                  |

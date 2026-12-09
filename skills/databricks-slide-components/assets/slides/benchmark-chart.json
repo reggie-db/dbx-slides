@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "benchmark-chart",
+  "title": "Benchmark and implication",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Measured comparison",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "benchmark",
+        "type": "chart",
+        "kind": "column",
+        "categories": ["Workload A", "Workload B", "Workload C"],
+        "series": [
+          { "name": "Baseline", "values": [100, 100, 100], "color": "ink-2" },
+          { "name": "Proposed", "values": [70, 60, 55], "color": "blue" }
+        ],
+        "legend": "bottom",
+        "labels": true,
+        "numberFormat": "plain",
+        "pos": { "x": 137, "y": 330, "w": 820, "h": 400 }
+      },
+      {
+        "id": "implication-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 1013, "y": 330, "w": 450, "h": 370 }
+      },
+      {
+        "id": "implication-label",
+        "type": "text",
+        "text": "Business implication",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1037, "y": 358, "w": 402, "h": 68 }
+      },
+      {
+        "id": "implication",
+        "type": "text",
+        "text": "{{interpretation with unit and denominator}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1037, "y": 448, "w": 402, "h": 208 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Numeric series are instructional indexed values, not a benchmark claim. Replace the data, categories and units together. Zero baseline remains visible."
+}

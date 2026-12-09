@@ -12,9 +12,9 @@ Design the message and reading order before styling the slide. Keep the result e
 1. Read the deck, its theme or brand kit, and adjacent slides before adding a visual language.
 2. Read [references/layouts.md](references/layouts.md) and choose the simplest pattern that fits
    the message. Use a native layout or reusable component when one expresses the idea.
-   For a Databricks sales deck, select from the
-   [ranked native components](../../docs/research/databricks-sales-components/catalog.md) and
-   follow the [agent authoring guide](../../examples/databricks-sales-components/AGENT-GUIDE.md).
+   For Databricks sales components, use the optional `databricks-slide-components` skill.
+   Its compact catalog routes to one input card and native slide at a time.
+   The complete preview deck is not required context.
 3. Give the slide one principal message and a clear reading order. Remove repeated copy before
    reducing type size or adding another panel.
 4. Use freeform positioning only when the composition cannot be expressed by a shared layout.

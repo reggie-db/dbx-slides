@@ -1,0 +1,42 @@
+{
+  "id": "agenda",
+  "name": "Question-led agenda",
+  "description": "Set expectations around the decisions the meeting will address",
+  "slide": "assets/slides/agenda.json",
+  "caution": "Use sparingly; do not repeat it before every section.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{meeting objective}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source / period / scope}}"
+    },
+    {
+      "block": "agenda-item-1",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 1}}"
+    },
+    {
+      "block": "agenda-item-2",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 2}}"
+    },
+    {
+      "block": "agenda-item-3",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 3}}"
+    },
+    {
+      "block": "agenda-item-4",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision question 4}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. "
+}
