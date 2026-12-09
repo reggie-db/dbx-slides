@@ -11,6 +11,7 @@ import {
 } from '@turboslide/store/blob-postgres';
 
 import { startServer } from './server.ts';
+import { HeaderContentInput } from './header-content.ts';
 import { basePathSchema, DEFAULT_SERVER_DECK, serverPath, VIEWER_PATHS } from './shared.ts';
 
 export const SERVER_ENV = {
@@ -19,6 +20,10 @@ export const SERVER_ENV = {
   basePath: 'DBX_SLIDES_BASE_PATH',
   fileStorageDir: 'DBX_SLIDES_FILE_STORAGE_DIR',
   disableFileActions: 'DBX_SLIDES_DISABLE_FILE_ACTIONS',
+  headerStyle: 'DBX_SLIDES_HEADER_STYLE',
+  headerStyleFile: 'DBX_SLIDES_HEADER_STYLE_FILE',
+  headerScript: 'DBX_SLIDES_HEADER_SCRIPT',
+  headerScriptFile: 'DBX_SLIDES_HEADER_SCRIPT_FILE',
   postgresConnectionUri: 'DBX_SLIDES_POSTGRES_CONNECTION_URI',
   postgresSchema: 'DBX_SLIDES_POSTGRES_SCHEMA',
   postgresConnectionEndpoint: 'DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT',
@@ -59,6 +64,28 @@ const ServerInput = z
       .boolean()
       .optional()
       .describe('Let the parent own file selection, naming and uploads; keep editing and exports'),
+    headerStyle: f
+      .option({ env: SERVER_ENV.headerStyle })
+      .schema(HeaderContentInput.shape.headerStyle)
+      .describe(
+        'CSS to inject into the viewer and editor head; repeatable, accepts multiple values',
+      ),
+    headerStyleFile: f
+      .option({ env: SERVER_ENV.headerStyleFile })
+      .schema(HeaderContentInput.shape.headerStyleFile)
+      .describe('UTF-8 CSS files to inline into the head; repeatable, accepts multiple paths'),
+    headerScript: f
+      .option({ env: SERVER_ENV.headerScript })
+      .schema(HeaderContentInput.shape.headerScript)
+      .describe(
+        'JavaScript to inject into the viewer and editor head; repeatable, accepts multiple values',
+      ),
+    headerScriptFile: f
+      .option({ env: SERVER_ENV.headerScriptFile })
+      .schema(HeaderContentInput.shape.headerScriptFile)
+      .describe(
+        'UTF-8 JavaScript files to inline into the head; repeatable, accepts multiple paths',
+      ),
     postgresConnectionUri: f
       .option({ env: SERVER_ENV.postgresConnectionUri })
       .string()
@@ -154,6 +181,8 @@ export function createServerCommand(
 CLI values override environment variables. Explicit CLI connection and token sources
 also override their environment alternatives. Specify only one source of each kind.
 Without PostgreSQL options, presentations use local files.
+Header content is trusted CSS/JavaScript, not HTML. Files are read once at startup.
+Within each type, inline values precede files; all styles precede all scripts.
 Endpoint requests use Authorization: Bearer <token>, including on loopback.
 With PostgreSQL, ?user=<name> selects an isolated namespace.`,
       },
@@ -203,6 +232,10 @@ async function serve(options: ServerCliOptions): Promise<void> {
     basePath,
     fileStorageDir,
     disableFileActions,
+    headerStyle,
+    headerStyleFile,
+    headerScript,
+    headerScriptFile,
     postgresConnectionUri,
     postgresSchema,
     postgresConnectionEndpoint,
@@ -219,6 +252,10 @@ async function serve(options: ServerCliOptions): Promise<void> {
     directory,
     port,
     disableFileActions,
+    headerStyle,
+    headerStyleFile,
+    headerScript,
+    headerScriptFile,
     ...(fileStorageDir === undefined ? {} : { fileStorageDir }),
     ...(basePath === undefined ? {} : { basePath }),
     ...(postgresConnectionUri === undefined ? {} : { postgresConnectionUri }),

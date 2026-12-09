@@ -56,6 +56,8 @@ These specifications are in `archive/rounds/` since the last push of Round 1 (`N
 
 ## Records and folders
 
+The [research catalog](research/README.md) indexes measured investigations and their primary sources.
+
 | Folder or file                                     | What it holds                                                                                                                                  |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | [gslides-parity/](gslides-parity/)                 | The evidence of every round, one folder per round, with the evidence policy in its `README.md`; the gate still reads its matrix and ship lists |

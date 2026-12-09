@@ -6,12 +6,9 @@ body,
   margin: 0;
 }
 
-.editor-loading,
-.editor-error {
-  position: absolute;
-  inset: auto 16px 16px;
-  z-index: var(--ts-layer-toast);
+body {
   background: var(--pt-paper);
   color: var(--pt-ink);
-  border: 1px solid var(--pt-edge);
+  font: 14px/1.5 var(--pt-text);
+  -webkit-font-smoothing: antialiased;
 }

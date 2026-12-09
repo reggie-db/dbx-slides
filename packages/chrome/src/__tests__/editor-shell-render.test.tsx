@@ -456,6 +456,23 @@ describe('Tools > Preferences: Match the system, Reduce motion and Show tooltips
 });
 
 describe('the editor shell in its default state', () => {
+  it('uses the shell snackbar for a persistent route notice', () => {
+    render(
+      <Harness
+        shell={shellState()}
+        input={input({
+          notice: {
+            message: { id: 1, text: 'The presentation could not be saved' },
+            tone: 'error',
+          },
+        })}
+      />,
+    );
+    const notice = screen.getByRole('alert');
+    expect(notice.textContent).toContain('The presentation could not be saved');
+    expect(document.querySelectorAll('[data-control="snackbar"]')).toHaveLength(1);
+  });
+
   it('offers a formatting-only embed without app chrome or file surfaces', async () => {
     const { container } = render(
       <Harness

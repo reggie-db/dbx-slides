@@ -10,12 +10,13 @@ import { tipProps } from './Tooltip';
 import './Snackbar.css';
 
 /**
- * The snackbar (SPEC 1.1, 11.3; R08 B11): one sentence at the bottom left, 8 px above the bottom
+ * The snackbar (SPEC 1.1, 11.3; R08 B11): one sentence at the bottom left above the bottom
  * bar, held for 5 s, with at most one action (Undo) and an X. It replaces the 1.4 s toast plate,
  * which could not take a click. `useSnackbar()` owns the message and the hold and hands the shell
  * a `show(text, action)`; a new message replaces the one on screen and restarts the hold; the
  * action runs and dismisses; the X dismisses; Esc dismisses while the action or the X has focus.
- * The plate is `role="status"` and stays mounted so the live region announces each message.
+ * The plate stays mounted so the live region announces each message. Loading and error states
+ * can be controlled by the caller without the transient message timer.
  * New in Turboslide (no Prototemplate source).
  */
 export const SNACKBAR_HOLD_MS = 5000;
@@ -60,17 +61,19 @@ export function useSnackbar(hold: number = SNACKBAR_HOLD_MS): SnackbarState {
 
 export type SnackbarProps = {
   message: SnackbarMessage | null;
-  onDismiss: () => void;
+  onDismiss?: () => void;
+  busy?: boolean;
+  tone?: 'neutral' | 'error';
 };
 
-export function Snackbar({ message, onDismiss }: SnackbarProps) {
+export function Snackbar({ message, onDismiss, busy = false, tone = 'neutral' }: SnackbarProps) {
   /* the toast layer of the stacking scale while a message shows: in the browser's top layer, over
      an open dialog, so Share's Copy Link confirmation reads and takes the pointer over the Share
      dialog (docs/DESIGN.md 2.2, 2.3; chrome.layers.toast-over-dialog) */
   const plate = useRef<HTMLDivElement>(null);
   useLayer(plate, { layer: 'toast', open: message !== null });
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || onDismiss === undefined) return;
     event.preventDefault();
     event.stopPropagation();
     onDismiss();
@@ -79,14 +82,25 @@ export function Snackbar({ message, onDismiss }: SnackbarProps) {
     <div
       ref={plate}
       className={message === null ? 'ts-snackbar pt-float' : 'ts-snackbar pt-float is-on'}
-      role="status"
-      aria-live="polite"
+      role={tone === 'error' ? 'alert' : 'status'}
+      aria-live={tone === 'error' ? 'assertive' : 'polite'}
+      aria-atomic="true"
+      data-tone={tone}
       data-control="snackbar"
       onKeyDown={onKeyDown}
     >
       {message === null ? null : (
         <>
-          <span className="ts-snackbar-text">{message.text}</span>
+          {busy ? (
+            <span className="ts-snackbar-spinner" aria-hidden="true" />
+          ) : tone === 'error' ? (
+            <span className="ts-snackbar-icon" aria-hidden="true">
+              <Icon name="exclamation" />
+            </span>
+          ) : null}
+          <span className="ts-snackbar-text" tabIndex={tone === 'error' ? 0 : undefined}>
+            {message.text}
+          </span>
           {message.action !== undefined ? (
             <button
               type="button"
@@ -94,23 +108,28 @@ export function Snackbar({ message, onDismiss }: SnackbarProps) {
               data-control="snackbar.action"
               onClick={() => {
                 message.action?.run();
-                onDismiss();
+                onDismiss?.();
               }}
-              {...tipProps({ name: message.action.label, doc: 'Esc dismisses the message' })}
+              {...tipProps({
+                name: message.action.label,
+                doc: onDismiss ? 'Esc dismisses the message' : 'Try the action again',
+              })}
             >
               {message.action.label}
             </button>
           ) : null}
-          <button
-            type="button"
-            className="ts-snackbar-x"
-            aria-label="Dismiss"
-            data-control="snackbar.dismiss"
-            onClick={onDismiss}
-            {...tipProps({ name: 'Dismiss', key: 'Esc' })}
-          >
-            <Icon name="close" />
-          </button>
+          {onDismiss === undefined ? null : (
+            <button
+              type="button"
+              className="ts-snackbar-x"
+              aria-label="Dismiss"
+              data-control="snackbar.dismiss"
+              onClick={onDismiss}
+              {...tipProps({ name: 'Dismiss', key: 'Esc' })}
+            >
+              <Icon name="close" />
+            </button>
+          )}
         </>
       )}
     </div>

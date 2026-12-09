@@ -65,6 +65,16 @@ acceptance commands per milestone are in the milestone plan; the M1 acceptance i
 
 ## The agent surface
 
+The managed Bun server's PostgreSQL storage uses one stable application schema
+(`dbx_slides` by default, or the host-selected `--postgres-schema`). Never derive
+the schema from `CURRENT_USER` or fall back to `public` after permission errors.
+The embedding host owns normalization of owner and service-principal access
+before it starts the server. Request identities select blob namespaces, not
+database roles. Preserve existing owner data with a one-time import, without
+overwriting destination rows or restoring deleted rows on every restart.
+The native `/health` response is ready only after MCP initialization and tool
+discovery succeed. Stop readiness probes after success.
+
 Every editor or agent write goes through one action of `packages/schema/src/actions.ts` and one
 dispatcher (`@turboslide/agent/dispatch`); the store applies it through `applyWrite` (SPEC 7.1).
 From M4 the studio hosts that table for agents (MILESTONES M4 item 1):

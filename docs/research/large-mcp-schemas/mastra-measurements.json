@@ -1,0 +1,62 @@
+[
+  {
+    "label": "current",
+    "vendor": "json-schema",
+    "bytes": 155194,
+    "sameJson": true,
+    "checks": [
+      {
+        "name": "valid",
+        "accepted": true
+      },
+      {
+        "name": "extraRoot",
+        "accepted": false
+      },
+      {
+        "name": "invalidNested",
+        "accepted": false
+      }
+    ]
+  },
+  {
+    "label": "namedPreservingMetadata",
+    "vendor": "json-schema",
+    "bytes": 155135,
+    "sameJson": true,
+    "checks": [
+      {
+        "name": "valid",
+        "accepted": true
+      },
+      {
+        "name": "extraRoot",
+        "accepted": false
+      },
+      {
+        "name": "invalidNested",
+        "accepted": false
+      }
+    ]
+  },
+  {
+    "label": "withoutInspectorAnnotation",
+    "vendor": "json-schema",
+    "bytes": 108621,
+    "sameJson": true,
+    "checks": [
+      {
+        "name": "valid",
+        "accepted": true
+      },
+      {
+        "name": "extraRoot",
+        "accepted": false
+      },
+      {
+        "name": "invalidNested",
+        "accepted": false
+      }
+    ]
+  }
+]

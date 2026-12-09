@@ -74,6 +74,8 @@ import {
   editorBrandCss as readEditorBrandCss,
   viewerRuntime,
 } from './browser-assets.ts';
+import { renderHeaderContent } from './header-content.ts';
+import type { HeaderContentOptions } from './header-content.ts';
 
 const runtime = viewerRuntime();
 const bundle = loadThemeBundle();
@@ -142,7 +144,7 @@ function assetRouteOf(pathname: string): AssetRoute | null {
   }
 }
 
-export type ServerOptions = {
+export type ServerOptions = HeaderContentOptions & {
   directory: string;
   port: number;
   stateDir?: string;
@@ -186,6 +188,7 @@ function digest(value: string): string {
 
 export async function startServer(options: ServerOptions) {
   const basePath = normalizeBasePath(options.basePath);
+  const headerContent = await renderHeaderContent(options);
   const directory = realpathSync(options.directory);
   const stateDir = resolve(
     options.stateDir ??
@@ -796,32 +799,35 @@ export async function startServer(options: ServerOptions) {
       }
 
       try {
-        if (path === VIEWER_PATHS.viewer) {
+        if (path === VIEWER_PATHS.viewer || path === VIEWER_PATHS.editor) {
           await context.ensureDeck(id);
-          const html = await renderViewer(deck.directory, basePath);
-          return new Response(request.method === 'HEAD' ? null : html, {
+          let html: string;
+          if (path === VIEWER_PATHS.viewer) {
+            html = await renderViewer(deck.directory, basePath);
+          } else {
+            const current = loadDeck(deck.directory).deck;
+            html = page(
+              current.title,
+              `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}" data-disable-file-actions="${options.disableFileActions === true}"></div>`,
+              serverPath(VIEWER_PATHS.editorScript, basePath),
+              serverPath(VIEWER_PATHS.editorCss, basePath),
+              `<base href="${serverPath('/', basePath)}"><script>${themeBootScript(deckAppearance(current))}</script><link rel="stylesheet" href="${serverPath(VIEWER_PATHS.themeCss, basePath)}">`,
+            );
+          }
+          const response = new Response(request.method === 'HEAD' ? null : html, {
             headers: {
               ...headers,
               'Content-Type': 'text/html; charset=utf-8',
             },
           });
-        }
-        if (path === VIEWER_PATHS.editor) {
-          await context.ensureDeck(id);
-          const current = loadDeck(deck.directory).deck;
-          const html = page(
-            current.title,
-            `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}" data-disable-file-actions="${options.disableFileActions === true}"></div>`,
-            serverPath(VIEWER_PATHS.editorScript, basePath),
-            serverPath(VIEWER_PATHS.editorCss, basePath),
-            `<base href="${serverPath('/', basePath)}"><script>${themeBootScript(deckAppearance(current))}</script><link rel="stylesheet" href="${serverPath(VIEWER_PATHS.themeCss, basePath)}">`,
-          );
-          return new Response(request.method === 'HEAD' ? null : html, {
-            headers: {
-              ...headers,
-              'Content-Type': 'text/html; charset=utf-8',
-            },
-          });
+          if (headerContent === '' || request.method === 'HEAD') return response;
+          return new HTMLRewriter()
+            .on('head', {
+              element(head) {
+                head.append(headerContent, { html: true });
+              },
+            })
+            .transform(response);
         }
         if (path === VIEWER_PATHS.document) {
           return Response.json((await (await context.backend(id)).store.read()).document, {

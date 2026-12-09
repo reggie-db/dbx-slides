@@ -67,7 +67,8 @@ the selected default deck are included. No workspace packages, host-installed `n
 native addon binaries or standalone executable are shipped.
 
 The builder checks out the annotated tag in a disposable worktree, installs its locked
-development dependencies, typechecks the server and runs the focused native tests. Before accepting the archive, it extracts a second copy,
+development dependencies with `bun install --frozen-lockfile`, typechecks the server through
+`bun run typecheck apps/server` and runs the focused native tests. Before accepting the archive, it extracts a second copy,
 prepares the runtime dependencies and checks both entrypoints, HTTP routes and CLI HTML output.
 The server smoke forbids runtime `Bun.build()` and `Bun.Transpiler` use.
 
@@ -110,6 +111,15 @@ Only explicit dispatch starts the release workflow. It verifies the uploaded arc
 publishes it, with no workspace install, application rebuild, native runner or mandatory
 second-platform archive. Missing assets fail with local-build instructions. Ordinary pushes,
 PRs and tag pushes do not run Actions. Weekly upstream detection remains separate.
+
+Release orchestration, application bundling, validation and runtime preparation require Bun,
+not pnpm or its package cache. The runtime archive retains its registry-independent
+`pnpm-lock.yaml`, which Bun reads directly. Development, Worker and contract-generation scripts
+also use Bun. The repository is not fully migrated: `bun run build` still uses Turbo with the
+pnpm workspace configuration, and the full check runner, reusable check workflow, upstream-sync
+workflow and Vercel deployment still invoke pnpm. Keep `pnpm-lock.yaml` and the workspace
+configuration until those paths have been migrated and validated. Removing a local pnpm cache
+would not prevent future pnpm commands from downloading dependencies again.
 
 To upload a manually prepared asset to an existing draft:
 
@@ -172,6 +182,10 @@ option accepts either a flag or an environment variable:
 | `--port`                                  | `DBX_SLIDES_PORT`                                  | `4321`            |
 | `--base-path`                             | `DBX_SLIDES_BASE_PATH`                             | `/`               |
 | `--disable-file-actions`                  | `DBX_SLIDES_DISABLE_FILE_ACTIONS`                  | `false`           |
+| `--header-style`                          | `DBX_SLIDES_HEADER_STYLE`                          | Unset             |
+| `--header-style-file`                     | `DBX_SLIDES_HEADER_STYLE_FILE`                     | Unset             |
+| `--header-script`                         | `DBX_SLIDES_HEADER_SCRIPT`                         | Unset             |
+| `--header-script-file`                    | `DBX_SLIDES_HEADER_SCRIPT_FILE`                    | Unset             |
 | `--file-storage-dir`                      | `DBX_SLIDES_FILE_STORAGE_DIR`                      | Unset             |
 | `--postgres-connection-uri`               | `DBX_SLIDES_POSTGRES_CONNECTION_URI`               | Unset             |
 | `--postgres-connection-endpoint`          | `DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT`          | Unset             |
@@ -188,6 +202,31 @@ For same-origin iframe hosting, set `--base-path /api/slides/host` and forward t
 unchanged to the loopback server. Browser assets, API requests, fonts and navigation use the
 configured prefix. The parent proxy is responsible for authenticating users and supplying a trusted
 user identity; this option does not make the loopback server a public authenticated service.
+
+To add CSS or JavaScript to the viewer and editor `<head>`, use inline content or local files:
+
+```sh
+bun run server \
+  --header-style ':root { --host-accent: teal; }' \
+  --header-style 'html { accent-color: var(--host-accent); }' \
+  --header-style-file ./host.css ./overrides.css \
+  --header-script 'document.documentElement.dataset.host = "embedded";' \
+  --header-script-file ./host.js ./events.js
+```
+
+Each flag accepts one or more quoted values and can be repeated. Each value or UTF-8 file
+becomes its own `<style>` or classic `<script>` tag. All styles precede all scripts; within
+each type, inline values precede files, preserving the order within each flag.
+Environment variables supply one value or path each; CLI values replace that flag's environment
+value. Files are resolved relative to the server's working directory and read once before it
+listens. A missing or unreadable file prevents startup; restart to load file changes.
+Content runs in both pages, including when mounted under `--base-path`, and is not included in
+downloaded presentations. Head scripts run before the body is parsed; use a `DOMContentLoaded`
+listener when they need body elements.
+
+These are trusted host configuration options, not a way to accept CSS, JavaScript or file paths
+from request parameters. Supply CSS or JavaScript bodies without wrapping tags.
+In-process callers can pass the same camel-case options as string arrays to `startServer()`.
 
 Without PostgreSQL, `--file-storage-dir <directory>` enables persistent per-user storage through
 the existing hosted-deck store. The supplied deck remains a read-only seed. Without this option,
@@ -245,7 +284,16 @@ The endpoint must use HTTPS unless it addresses loopback over HTTP. Use exactly 
 `--postgres-connection-uri` and `--postgres-connection-endpoint`. The AppKit endpoint must be
 enabled separately; this server option does not register it.
 
-The adapter creates the `turboslide_blobs` table when it connects. The `user` query parameter
+The adapter creates `dbx_slides.turboslide_blobs` when it connects. Select a different
+dedicated application schema with `--postgres-schema` or `DBX_SLIDES_POSTGRES_SCHEMA`.
+The schema is stable across local owner and deployed service-principal connections.
+The host must grant those application identities access to that schema and its existing
+and future tables before starting the server; request identities never select database roles.
+There is no fallback to `public` on a permission error. When its owner first connects,
+an existing `public.turboslide_blobs` is imported once, transactionally, without overwriting
+destination rows. The source is retained; later starts do not restore deleted destination rows.
+
+The `user` query parameter
 selects a storage namespace. The first request for a user seeds that namespace with the selected
 deck and its sibling decks. The same deck id can therefore exist independently for two users:
 
@@ -294,6 +342,11 @@ The server uses Bun, not Vite. `/` serves the standalone viewer directly, with t
 and book views, theme switching and presentation mode. `/editor` serves the native canvas editor
 directly. Its title, File menu, presentation picker, rename control, toolbar and filmstrip remain
 inside the editor. Turboslide identity and sharing controls are omitted.
+
+Loading, error and notification messages use compact floating plates in both appearances.
+The opening indicator stays visible until the document loads; an opening failure offers Retry.
+Long messages wrap on narrow screens, with error details scrollable inside the plate.
+Inline form validation stays beside its field.
 
 Both pages can be used as an iframe `src`. They do not exchange presentation selection, identity,
 or navigation messages with the parent page. The consuming application owns the iframe URL:

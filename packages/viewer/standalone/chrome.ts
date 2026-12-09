@@ -167,7 +167,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .help-card td { padding: 6px 18px 6px 0; border-top: 1px solid var(--hair-soft); color: var(--ink-2); }
 .help-card td:first-child { color: var(--ink); font-family: var(--display); font-weight: 500; white-space: nowrap; }
 .help-card p { font-size: 12.5px; line-height: 1.5; color: var(--titanium); margin: 14px 0 0; }
-.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: var(--paper); border-radius: var(--radius); font-size: 12.5px; padding: 7px 12px; opacity: 0; transition: opacity 160ms; pointer-events: none; z-index: 21; }
+.toast { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(420px, calc(100vw - 24px)); margin: 0; background: var(--ink); color: var(--paper); border: 1px solid var(--edge); border-radius: var(--radius); font: 13px/1.4 var(--text); padding: 7px 12px; overflow-wrap: anywhere; opacity: 0; transition: opacity 160ms; pointer-events: none; z-index: 21; }
 .toast.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .progress i, .toast { transition: none; } }
 
@@ -238,6 +238,6 @@ export function standaloneChromeHtml(title: string): string {
     `<div class="help" id="help" hidden><div class="help-card" role="dialog" aria-label="Keyboard shortcuts"><h3>Keyboard shortcuts</h3><table>` +
     `<tr><td>Right, Space, J, L</td><td>Next slide</td></tr><tr><td>Left, K, H</td><td>Previous slide</td></tr><tr><td>Home, End</td><td>First and last slide</td></tr><tr><td>1 to 9, then Enter</td><td>Go to a slide number</td></tr><tr><td>G</td><td>Grid of every slide</td></tr><tr><td>B</td><td>Book view, the deck read top to bottom</td></tr><tr><td>[ or S</td><td>Show or hide the slide list</td></tr><tr><td>D</td><td>Dark or light</td></tr><tr><td>P</td><td>Presentation mode, chrome hidden</td></tr><tr><td>F</td><td>Fullscreen</td></tr><tr><td>?</td><td>Keyboard shortcuts</td></tr><tr><td>Esc</td><td>Back to the slide view, or close a panel</td></tr>` +
     `</table><p>Click the left or right half of a slide to move. In the book view, click a page to open it as a slide. The URL hash tracks the current slide.</p></div></div>` +
-    `<div class="toast" id="toast"></div>`
+    `<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>`
   );
 }

@@ -9,6 +9,7 @@ import { expect } from '@playwright/test';
 import { launchBrowser } from '@turboslide/headless/launch';
 import { workedDocument } from '@turboslide/schema/fixtures';
 import { startServer } from './src/server.ts';
+import { VIEWER_PATHS } from './src/shared.ts';
 
 const lock = new URL('../../.turboslide/e2e.lock', import.meta.url);
 await mkdir(new URL('.', lock), { recursive: true });
@@ -40,10 +41,25 @@ try {
     }
   }
 
+  const headerStyleFile = join(root, 'header style.css');
+  const headerScriptFile = join(root, 'header script.js');
+  await writeFile(headerStyleFile, ':root { --server-header-order: file; }');
+  await writeFile(headerScriptFile, 'document.documentElement.dataset.headerOrder += ",file";');
+  const headerLiteral = '</ScRiPt><div id="header-breakout">must stay text</div>';
   server = await startServer({
     directory: join(root, 'first'),
     port: 0,
     stateDir: join(root, 'state'),
+    headerStyle: [
+      ':root { --server-header-order: first; }',
+      ':root { --server-header-order: second; }',
+    ],
+    headerStyleFile: [headerStyleFile],
+    headerScript: [
+      'document.documentElement.dataset.headerOrder = "first";',
+      `document.documentElement.dataset.headerOrder += ",second"; document.documentElement.dataset.headerLiteral = ${JSON.stringify(headerLiteral)}; document.documentElement.dataset.headerBeforeBody = String(document.body === null);`,
+    ],
+    headerScriptFile: [headerScriptFile],
   });
   launched = await launchBrowser({ probeRenderer: false });
   const page = await launched.browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -55,9 +71,32 @@ try {
   page.on('response', (response) => {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
   });
+  const expectHeaderContent = async () => {
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-header-order', 'first,second,file');
+    await expect(html).toHaveAttribute('data-header-literal', headerLiteral);
+    await expect(html).toHaveAttribute('data-header-before-body', 'true');
+    await expect(page.locator('#header-breakout')).toHaveCount(0);
+    assert.equal(
+      await html.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue('--server-header-order').trim(),
+      ),
+      'file',
+    );
+    assert.equal(
+      await page.evaluate(
+        () =>
+          [...document.querySelectorAll('head > style')].filter((element) =>
+            element.textContent.includes('--server-header-order'),
+          ).length,
+      ),
+      3,
+    );
+  };
 
   await page.goto(new URL('/?user=reggie.pierce', server.url).href);
   await page.locator('#viewer').waitFor();
+  await expectHeaderContent();
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect(page.locator('#sb-title')).toContainText('first presentation');
   await page.setViewportSize({ width: 296, height: 540 });
@@ -92,8 +131,8 @@ try {
   });
   const embeddedViewer = page.frameLocator('iframe');
   await embeddedViewer.getByRole('button', { name: 'Fullscreen', exact: true }).waitFor();
-  const frame = page.frames().find((candidate) => candidate.parentFrame() !== null)!;
-  await frame.evaluate(() => {
+  const viewerFrame = page.frames().find((candidate) => candidate.parentFrame() !== null)!;
+  await viewerFrame.evaluate(() => {
     Object.defineProperty(document.documentElement, 'requestFullscreen', {
       configurable: true,
       value: undefined,
@@ -104,7 +143,7 @@ try {
   await page.evaluate(() => {
     delete document.body.dataset.expansion;
   });
-  await frame.evaluate(() => {
+  await viewerFrame.evaluate(() => {
     Object.defineProperty(document.documentElement, 'requestFullscreen', {
       configurable: true,
       value: () => Promise.reject(new Error('Fullscreen denied')),
@@ -114,8 +153,64 @@ try {
   await expect(page.locator('body')).toHaveAttribute('data-expansion', 'requested');
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  let releaseDocument: () => void = () => undefined;
+  const documentGate = new Promise<void>((resolve) => {
+    releaseDocument = resolve;
+  });
+  let documentContinued: () => void = () => undefined;
+  const documentRequestContinued = new Promise<void>((resolve) => {
+    documentContinued = resolve;
+  });
+  const documentPattern = `**${VIEWER_PATHS.document}?deck=first`;
+  await page.route(documentPattern, async (route) => {
+    await documentGate;
+    await route.continue();
+    documentContinued();
+  });
   await page.goto(new URL('/editor?deck=first&slide=1&user=reggie.pierce', server.url).href);
+  const loading = page.locator('.ts-snackbar[role="status"]');
+  await expect(loading).toContainText('Opening presentation…');
+  await loading.locator('.ts-snackbar-spinner').waitFor();
+  await expect(loading).toHaveCSS('opacity', '1');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    assert(
+      await loading.evaluate(
+        (element) =>
+          getComputedStyle(element).backgroundColor !==
+          getComputedStyle(document.body).backgroundColor,
+      ),
+      'the floating message must contrast with the page regardless of stylesheet import order',
+    );
+    for (const width of [1440, 320, 296]) {
+      await page.setViewportSize({ width, height: 540 });
+      const loadingBox = await loading.boundingBox();
+      assert(
+        loadingBox && loadingBox.width < 240 && loadingBox.height <= 42,
+        `loading should be a compact floating message: ${JSON.stringify(loadingBox)}`,
+      );
+      assert(
+        loadingBox.x >= 0 && loadingBox.x + loadingBox.width <= width,
+        `loading message clipped: ${JSON.stringify(loadingBox)}`,
+      );
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(
+    await loading
+      .locator('.ts-snackbar-spinner')
+      .evaluate((element) => getComputedStyle(element).animationName),
+    'none',
+  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  releaseDocument();
+  await documentRequestContinued;
+  await page.unroute(documentPattern);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.ts-editor').waitFor();
+  await expectHeaderContent();
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect(page.locator('.pt-viewer')).toHaveAttribute('data-editor-chrome', 'embedded');
   await expect(page.locator('[data-control="title.home"]')).toHaveCount(0);
@@ -296,6 +391,56 @@ try {
     await embedded.stop(true);
     await embedded.closeStorage();
   }
+
+  // The failure is deliberate. Keep it on a fresh page so its expected HTTP error does not
+  // weaken the successful editor's console and response checks.
+  await page.close();
+  const statusPage = await launched.browser.newPage({ viewport: { width: 320, height: 568 } });
+  statusPage.on('pageerror', (error) => errors.push(error.message));
+  const openingError =
+    'The presentation could not be opened. Check your connection and try again. ' +
+    'request-id-without-spaces-'.repeat(6);
+  await statusPage.route(documentPattern, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { message: openingError } }),
+    }),
+  );
+  await statusPage.goto(new URL('/editor?deck=first', server.url).href);
+  const alert = statusPage.getByRole('alert');
+  await expect(alert).toContainText(openingError);
+  const errorBox = await alert.boundingBox();
+  assert(errorBox && errorBox.x >= 0 && errorBox.x + errorBox.width <= 320);
+  assert(errorBox.height <= 100, `error message is too tall: ${JSON.stringify(errorBox)}`);
+  assert(
+    await alert
+      .locator('.ts-snackbar-text')
+      .evaluate((element) => element.scrollWidth <= element.clientWidth),
+    'long error identifiers must wrap rather than clip the message or its Retry button',
+  );
+  assert(
+    await alert
+      .locator('.ts-snackbar-text')
+      .evaluate((element) => element.scrollHeight > element.clientHeight),
+    'long error details must remain available by scrolling inside the plate',
+  );
+  const details = alert.locator('.ts-snackbar-text');
+  await details.focus();
+  await details.press('End');
+  await expect
+    .poll(() =>
+      details.evaluate(
+        (element) => element.scrollTop + element.clientHeight >= element.scrollHeight - 1,
+      ),
+    )
+    .toBe(true);
+  await expect(statusPage.getByRole('button', { name: 'Retry', exact: true })).toBeInViewport();
+  await statusPage.unroute(documentPattern);
+  await statusPage.getByRole('button', { name: 'Retry', exact: true }).click();
+  await statusPage.locator('.ts-editor').waitFor();
+  await expect(statusPage.locator('.ts-snackbar.is-on')).toHaveCount(0);
+  await statusPage.close();
 
   assert.deepEqual(errors, []);
 } finally {

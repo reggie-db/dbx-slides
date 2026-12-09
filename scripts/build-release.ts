@@ -54,11 +54,8 @@ if (await reuseLocalArchive(out, tag, revision)) {
   try {
     await run(['git', 'worktree', 'add', '--detach', source, revision]);
     added = true;
-    await run(
-      ['pnpm', '--filter', '@turboslide/server...', 'install', '--frozen-lockfile'],
-      source,
-    );
-    await run(['pnpm', 'exec', 'tsc', '-b', 'apps/server'], source);
+    await run(['bun', 'install', '--frozen-lockfile'], source);
+    await run(['bun', 'run', 'typecheck', 'apps/server'], source);
     await run(
       [
         'bun',

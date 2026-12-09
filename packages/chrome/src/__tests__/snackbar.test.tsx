@@ -49,6 +49,41 @@ afterEach(() => {
 });
 
 describe('Snackbar', () => {
+  it('keeps a loading message until the caller settles, without a dismiss control', () => {
+    const { rerender } = render(
+      <Snackbar message={{ id: 0, text: 'Opening presentation…' }} busy />,
+    );
+    const region = screen.getByRole('status');
+    expect(region.classList.contains('is-on')).toBe(true);
+    expect(region.textContent).toBe('Opening presentation…');
+    expect(region.querySelector('.ts-snackbar-spinner')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    act(() => vi.advanceTimersByTime(SNACKBAR_HOLD_MS * 2));
+    expect(region.classList.contains('is-on')).toBe(true);
+    rerender(<Snackbar message={null} />);
+    expect(region.classList.contains('is-on')).toBe(false);
+  });
+
+  it('announces a persistent failure with a retry action', () => {
+    const retry = vi.fn();
+    render(
+      <Snackbar
+        message={{
+          id: 1,
+          text: 'Cannot open presentation',
+          action: { label: 'Retry', run: retry },
+        }}
+        tone="error"
+      />,
+    );
+    const region = screen.getByRole('alert');
+    expect(region.getAttribute('aria-live')).toBe('assertive');
+    expect(region.querySelector('.ts-snackbar-icon')).not.toBeNull();
+    expect(screen.getByText('Cannot open presentation').getAttribute('tabindex')).toBe('0');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
   it('stays mounted as a status region and shows a message for five seconds', () => {
     mount();
     const region = screen.getByRole('status');

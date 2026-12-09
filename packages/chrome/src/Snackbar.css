@@ -1,22 +1,22 @@
-/* Snackbar (Snackbar.tsx): paper text on an ink plate, the toast's grammar (Toast.css): the
-   small floating plate of tokens.css (.pt-float: the frame, the 6 px corner, the ring), at the bottom left 8 px above the bottom bar (--pt-status-h, 32 px until
-   tokens.css carries it) and 8 px from the left edge; 40 px tall, one sentence, the one action
-   as a paper text button at weight 500, the X as a 32 px icon square. It fades and rises 4 px
-   over the toast duration and settles the same way; it takes the pointer only while on. */
+/* Snackbar (Snackbar.tsx): a compact ink plate above the bottom bar. Long errors scroll inside
+   the plate instead of growing across the editor; indicators and controls keep their size. */
 .ts-snackbar {
   position: fixed;
-  left: 8px;
-  bottom: calc(var(--pt-status-h, 32px) + 8px);
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(var(--pt-status-h, 0px) + max(12px, env(safe-area-inset-bottom)));
   z-index: var(--ts-layer-toast);
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  max-width: min(560px, calc(100vw - 16px));
-  padding: 0 4px 0 14px;
-  background: var(--pt-ink);
-  color: var(--pt-paper);
+  width: max-content;
+  max-width: min(
+    420px,
+    calc(100vw - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)))
+  );
+  margin: 0;
+  padding: 0 6px 0 12px;
   font: 13px/1.4 var(--pt-text);
   font-variant-numeric: var(--pt-numerals);
   opacity: 0;
@@ -27,6 +27,11 @@
   pointer-events: none;
 }
 
+.ts-snackbar.pt-float {
+  background: var(--pt-ink);
+  color: var(--pt-paper);
+}
+
 .ts-snackbar.is-on {
   opacity: 1;
   transform: translateY(0);
@@ -35,9 +40,52 @@
 
 .ts-snackbar-text {
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.ts-snackbar[data-tone='error'] .ts-snackbar-text {
+  max-height: min(5.6em, calc(100dvh - 64px));
+  overflow-y: auto;
+}
+
+.ts-snackbar-text:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+.ts-snackbar-spinner,
+.ts-snackbar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.ts-snackbar-spinner {
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ts-snackbar-spin var(--pt-dur-loop) linear infinite;
+}
+
+.ts-snackbar-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+@keyframes ts-snackbar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-reduce-motion] .ts-snackbar-spinner {
+  animation: none;
 }
 
 .ts-snackbar-action,
@@ -49,7 +97,8 @@
   border-radius: var(--pt-radius-sm);
   color: var(--pt-paper);
   cursor: pointer;
-  height: 32px;
+  min-height: 40px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,13 +106,12 @@
 }
 
 .ts-snackbar-action {
-  padding: 0 10px;
-  margin-left: 4px;
+  padding: 0 8px;
   font-weight: 500;
 }
 
 .ts-snackbar-x {
-  width: 32px;
+  width: 40px;
   padding: 0;
 }
 
@@ -89,5 +137,9 @@
   .ts-snackbar.is-on {
     transition: none;
     transform: none;
+  }
+
+  .ts-snackbar-spinner {
+    animation: none;
   }
 }

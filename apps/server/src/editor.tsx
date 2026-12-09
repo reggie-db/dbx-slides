@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Overlay } from '@turboslide/chrome/Overlay';
+import { Snackbar } from '@turboslide/chrome/Snackbar';
 import { ViewerShell } from '@turboslide/chrome/ViewerShell';
 import { usePtShell, usePtStage } from '@turboslide/chrome/shell-context';
 import type { EditorShellInput } from '@turboslide/chrome/editor-shell';
@@ -519,14 +520,38 @@ function App() {
 
   if (failure && !document)
     return (
-      <div role="alert" className="editor-error">
-        {failure}
-      </div>
+      <Snackbar
+        message={{
+          id: 0,
+          text: failure,
+          action: {
+            label: 'Retry',
+            run: () => {
+              setFailure('');
+              void refresh()
+                .then(() => {
+                  failed.current = '';
+                  bridge.current?.publish();
+                })
+                .catch(reportFailure);
+            },
+          },
+        }}
+        tone="error"
+      />
     );
-  if (!document || !activeId) return <div className="editor-loading">Opening presentation…</div>;
+  if (!document || !activeId)
+    return <Snackbar message={{ id: 0, text: 'Opening presentation…' }} busy />;
 
   const editor: EditorShellInput = {
     disableFileActions,
+    notice: failure
+      ? {
+          message: { id: 0, text: failure },
+          tone: 'error',
+          onDismiss: () => setFailure(''),
+        }
+      : undefined,
     deckId,
     document,
     slideId: activeId,
@@ -611,50 +636,43 @@ function App() {
   };
   void historyTick;
   return (
-    <>
-      {failure && (
-        <div role="alert" className="editor-error">
-          {failure}
-        </div>
-      )}
-      <ViewerShell
-        id={`viewer:${deckId}`}
-        title={document.deck.title}
-        count={`${order.length} slides`}
-        sections={sections}
-        active={activeId}
-        modes={['slide']}
-        thumb="row"
-        hash={false}
-        keys="paged"
-        onSelect={(id) => {
-          editorHandle?.commitText();
-          flushHeldBursts();
-          setSelection(null);
-          setSlideId(id);
-        }}
-        editor={editor}
-        editorChrome="embedded"
-      >
-        <Stage
-          document={document}
-          deckId={deckId}
-          slideId={activeId}
-          assetBase={assetBase(deckId, user, basePath)}
-          index={index}
-          total={order.length}
-          dispatch={dispatch}
-          selection={selection}
-          onSelectionChange={setSelection}
-          onMultiSelectionChange={() => updateSelection((tick) => tick + 1)}
-          onCaret={() => updateSelection((tick) => tick + 1)}
-          handle={setEditorHandle}
-          overlay={(view) => <Overlay view={view} />}
-          onError={reportFailure}
-          disableFileIntake={disableFileActions}
-        />
-      </ViewerShell>
-    </>
+    <ViewerShell
+      id={`viewer:${deckId}`}
+      title={document.deck.title}
+      count={`${order.length} slides`}
+      sections={sections}
+      active={activeId}
+      modes={['slide']}
+      thumb="row"
+      hash={false}
+      keys="paged"
+      onSelect={(id) => {
+        editorHandle?.commitText();
+        flushHeldBursts();
+        setSelection(null);
+        setSlideId(id);
+      }}
+      editor={editor}
+      editorChrome="embedded"
+    >
+      <Stage
+        document={document}
+        deckId={deckId}
+        slideId={activeId}
+        assetBase={assetBase(deckId, user, basePath)}
+        index={index}
+        total={order.length}
+        dispatch={dispatch}
+        selection={selection}
+        onSelectionChange={setSelection}
+        onMultiSelectionChange={() => updateSelection((tick) => tick + 1)}
+        onCaret={() => updateSelection((tick) => tick + 1)}
+        handle={setEditorHandle}
+        overlay={(view) => <Overlay view={view} />}
+        onError={reportFailure}
+        disableFileIntake={disableFileActions}
+      />
+    </ViewerShell>
   );
 }
 

@@ -29,6 +29,28 @@ describe('Fireargs server CLI', () => {
     expect(await parse()).toEqual({ port: 4321 });
   });
 
+  test.each([
+    ['headerStyle', '--header-style', 'body { color: inherit; }'],
+    ['headerStyleFile', '--header-style-file', './styles with spaces.css'],
+    ['headerScript', '--header-script', 'window.headerReady = true;'],
+    ['headerScriptFile', '--header-script-file', './scripts with spaces.js'],
+  ] as const)('accepts one, many and repeated values for %s', async (key, flag, value) => {
+    expect(await parse([flag, value])).toEqual({ port: 4321, [key]: [value] });
+    expect(await parse([flag, value, value, flag, value])).toEqual({
+      port: 4321,
+      [key]: [value, value, value],
+    });
+    expect(await parse([], { [SERVER_ENV[key]]: value })).toEqual({
+      port: 4321,
+      [key]: [value],
+    });
+    expect(await parse([flag, value], { [SERVER_ENV[key]]: 'ignored' })).toEqual({
+      port: 4321,
+      [key]: [value],
+    });
+    await expect(parse([flag])).rejects.toThrow();
+  });
+
   test('accepts a host-selected PostgreSQL schema from CLI or environment', async () => {
     expect(await parse(['--postgres-schema', 'presentation_storage'])).toEqual({
       port: 4321,
@@ -287,6 +309,8 @@ describe('Fireargs server CLI', () => {
           [SERVER_ENV.postgresConnectionEndpoint]: endpoint,
           [SERVER_ENV.postgresConnectionBearerToken]: 'secret-parent-token',
           [SERVER_ENV.postgresConnectionBearerTokenFile]: '/does/not/exist/token',
+          [SERVER_ENV.headerStyleFile]: '/does/not/exist/styles.css',
+          [SERVER_ENV.headerScriptFile]: '/does/not/exist/scripts.js',
         },
         stdout: 'pipe',
         stderr: 'pipe',

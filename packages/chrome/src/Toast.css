@@ -11,15 +11,14 @@
   left: 50%;
   bottom: 22px;
   transform: translate(-50%, 4px);
-  max-width: calc(100vw - 32px);
-  background: var(--pt-ink);
-  color: var(--pt-paper);
-  font: 12.5px/1.4 var(--pt-text);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 24px));
+  margin: 0;
+  font: 13px/1.4 var(--pt-text);
   font-variant-numeric: var(--pt-numerals);
   padding: 7px 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   opacity: 0;
   transition:
     opacity var(--pt-dur-toast) var(--pt-ease-out),
@@ -27,6 +26,11 @@
   pointer-events: none;
   z-index: var(--ts-layer-toast);
   view-transition-name: pt-toast;
+}
+
+.pt-toast.pt-float {
+  background: var(--pt-ink);
+  color: var(--pt-paper);
 }
 
 .pt-toast.is-on {

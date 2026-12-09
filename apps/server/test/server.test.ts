@@ -187,6 +187,61 @@ describe('Bun presentation server', () => {
     }
   });
 
+  test('adds configured styles and scripts to both page heads, reading files only at startup', async () => {
+    const styleFile = join(root, 'header style.css');
+    const scriptFile = join(root, 'header script.js');
+    await writeFile(styleFile, '/* header style file */');
+    await writeFile(scriptFile, 'window.headerFile = true;');
+    const configured = await startServer({
+      directory,
+      port: 0,
+      stateDir: join(root, 'header-state'),
+      basePath: '/header-test',
+      headerStyle: ['/* first inline style */', '/* second inline style */'],
+      headerStyleFile: [styleFile],
+      headerScript: ['window.headerInline = true;'],
+      headerScriptFile: [scriptFile],
+    });
+    try {
+      await rm(styleFile);
+      await rm(scriptFile);
+      const injected =
+        '<style>/* first inline style */</style>\n' +
+        '<style>/* second inline style */</style>\n' +
+        '<style>/* header style file */</style>\n' +
+        '<script>window.headerInline = true;</script>\n' +
+        '<script>window.headerFile = true;</script>';
+      for (const path of [VIEWER_PATHS.viewer, VIEWER_PATHS.editor]) {
+        const url = new URL(`/header-test${path}?deck=first`, configured.url);
+        const response = await fetch(url);
+        const html = await response.text();
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Content-Type')).toContain('text/html');
+        expect(response.headers.get('Content-Security-Policy')).toBe('frame-ancestors *');
+        expect(html).toContain(`${injected}</head>`);
+        expect(html.indexOf(injected)).toBeLessThan(html.indexOf('<body>'));
+        const head = await fetch(url, { method: 'HEAD' });
+        expect(head.status).toBe(200);
+        expect(await head.text()).toBe('');
+      }
+      const response = await fetch(
+        new URL(`/header-test${VIEWER_PATHS.document}?deck=first`, configured.url),
+      );
+      expect(response.headers.get('Content-Type')).toContain('application/json');
+      expect(await response.text()).not.toContain('window.headerInline');
+    } finally {
+      await configured.stop(true);
+      await configured.closeStorage();
+    }
+  });
+
+  test('refuses to start when a configured header file cannot be read', async () => {
+    const missing = join(root, 'missing-header-source');
+    for (const key of ['headerStyleFile', 'headerScriptFile'] as const) {
+      await expect(startServer({ directory, port: 0, [key]: [missing] })).rejects.toThrow(missing);
+    }
+  });
+
   test('isolates persistent file users and never modifies the seed deck', async () => {
     const fileStorageDir = join(root, 'persistent-files');
     const seedBefore = await readFile(join(directory, 'slides/title.json'), 'utf8');
@@ -274,8 +329,21 @@ describe('Bun presentation server', () => {
   });
 
   test('starts the package CLI from another directory and serves its browser assets', async () => {
+    await writeFile(join(root, 'cli-header.css'), '/* header from CLI file */');
+    await writeFile(join(root, 'cli-header.js'), 'window.headerFromCliFile = true;');
     const child = Bun.spawn(
-      [process.execPath, fileURLToPath(new URL('../bin/dbx-slides-server.mjs', import.meta.url))],
+      [
+        process.execPath,
+        fileURLToPath(new URL('../bin/dbx-slides-server.mjs', import.meta.url)),
+        '--header-style',
+        '/* header from CLI */',
+        '--header-style-file',
+        'cli-header.css',
+        '--header-script',
+        'window.headerFromCli = true;',
+        '--header-script-file',
+        'cli-header.js',
+      ],
       {
         cwd: root,
         env: {
@@ -310,6 +378,15 @@ describe('Bun presentation server', () => {
       const loaded = await fetch(new URL(VIEWER_PATHS.document + '?deck=first', origin));
       expect(loaded.status).toBe(200);
       expect(output).toContain('Storage: files');
+      for (const path of [VIEWER_PATHS.viewer, VIEWER_PATHS.editor]) {
+        const html = await (await fetch(new URL(`${path}?deck=first`, origin))).text();
+        expect(html).toContain(
+          '<style>/* header from CLI */</style>\n' +
+            '<style>/* header from CLI file */</style>\n' +
+            '<script>window.headerFromCli = true;</script>\n' +
+            '<script>window.headerFromCliFile = true;</script></head>',
+        );
+      }
       for (const asset of [
         VIEWER_PATHS.editorScript,
         VIEWER_PATHS.editorCss,

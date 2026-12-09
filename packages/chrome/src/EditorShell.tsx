@@ -2871,7 +2871,19 @@ export function EditorShell({
           />
         </>
       ) : null}
-      <Snackbar message={snackbar.message} onDismiss={snackbar.dismiss} />
+      <Snackbar
+        {...(input.notice ?? { message: snackbar.message, onDismiss: snackbar.dismiss })}
+        onDismiss={
+          input.notice === undefined
+            ? snackbar.dismiss
+            : input.notice.onDismiss === undefined
+              ? undefined
+              : () => {
+                  snackbar.dismiss();
+                  input.notice?.onDismiss?.();
+                }
+        }
+      />
       {applicationChrome ? (
         <AnnouncerRegion
           on={effectiveSettings.announce === true}
