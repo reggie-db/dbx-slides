@@ -1,11 +1,18 @@
 ---
-status: active
+status: done
 created: 2026-12-08
 specs: [README.md, docs/release-installation.md]
 decisions: []
+closed: 2026-12-08
 ---
 
 # Prebuilt application and lazy runtime dependencies
+
+## Outcome
+
+Implemented release format 2 with prebuilt application assets, minimal pinned runtime dependencies
+and verified local/uploaded archive reuse. Clean-tag packaging, extracted runtime preparation,
+HTTP/CLI behavior and an actual headless editor/viewer smoke passed without runtime compilation.
 
 ## Scope
 
@@ -54,16 +61,24 @@ preparation command. Consumer repositories remain independent and are not edited
 - Local archive reuse, corruption, manifest identity/runtime checks and rejection of installed
   native dependencies are covered in deterministic verifier tests.
 
-## Remaining verification
+## Final verification
 
-- [ ] Run the complete clean-tag archive builder and prove a second invocation reuses the same
-      archive without rebuilding.
-- [ ] Record final validation results and close this enhancement.
+- [x] Complete clean-tag builder passed from commit `c688fea`, using a temporary local-only
+      annotated tag. The tag was removed after verification and was never pushed.
+- [x] Second builder invocation reused the exact verified archive with an unchanged SHA-256.
+- [x] Native server/release tests: 48 passed, one live PostgreSQL test skipped without configured
+      integration credentials. Targeted typechecks, strict script typechecks, ESLint, formatting
+      and extracted HTTP/CLI/runtime preparation smokes passed.
+- [x] Actual headless browser smoke passed with runtime compilation disabled, including editor
+      hydration, file-action suppression, prefixed resources and the 296px viewer toolbar.
+- [x] Current behavior and independent installer responsibilities are documented in the README
+      and installation contract. Project-docs lint reports existing historical broken links;
+      no findings refer to this enhancement or its current reference documentation.
 
 ## Consumer contract
 
 The caller must validate checksum/revision, prepare under its existing installation lock, require
 readiness and entrypoint files, then atomically publish staging. The native implementation and
-scope are documented in [the installation contract](../release-installation.md). Adoption and
+scope are documented in [the installation contract](../../release-installation.md). Adoption and
 concurrency/rollback testing in any external installer belong to that installer and are not
 claimed as verified here. No consumer repository or published release was modified for this work.
