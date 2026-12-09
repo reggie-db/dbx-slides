@@ -2,6 +2,9 @@
 // semantics; this adapter supplies its byte storage contract with atomic conditional writes.
 import { createHash } from 'node:crypto';
 
+import type * as BunRuntime from 'bun';
+import { z } from 'zod';
+
 import type { BlobCallOptions, BlobClient, BlobEntry, BlobPutOptions } from './blob-store.ts';
 import { BlobExistsError, BlobPreconditionError, BlobStaleReadError } from './blob-store.ts';
 import type { PostgresConnectionEndpoint } from './postgres-connection.ts';
@@ -9,33 +12,18 @@ import { postgresConnectionOptions } from './postgres-connection.ts';
 import { isSafeKey } from './seed.ts';
 
 const TABLE = 'turboslide_blobs';
+const MIGRATIONS_TABLE = 'turboslide_blob_migrations';
 const BUN_SQL_MODULE = 'bun';
 
-type SqlQuery<T> = Promise<T> & {
-  cancel: () => SqlQuery<T>;
-};
+/** Dedicated application schema, independent of the connecting database identity. */
+export const DEFAULT_POSTGRES_BLOB_SCHEMA = 'dbx_slides';
 
-type SqlClient = {
-  <T = unknown>(strings: TemplateStringsArray, ...values: unknown[]): SqlQuery<T>;
-  array: (values: readonly unknown[], typeNameOrTypeId?: number | string) => unknown;
-  close: (options?: { timeout?: number }) => Promise<void>;
-  connect: () => Promise<SqlClient>;
-};
-
-type SqlConstructor = new (
-  connectionString: string | URL,
-  options?: {
-    connectionTimeout?: number;
-    idleTimeout?: number;
-    max?: number;
-    password?: () => Promise<string>;
-    database?: string;
-  },
-) => SqlClient;
-
-type BunSqlModule = {
-  SQL: SqlConstructor;
-};
+/** PostgreSQL schema selected by the host application, never a user namespace. */
+export const PostgresBlobSchemaName = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/)
+  .describe('Dedicated PostgreSQL schema shared across application storage identities');
 
 type EntryRow = {
   pathname: string;
@@ -100,7 +88,10 @@ function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('The operation was aborted', 'AbortError');
 }
 
-async function query<T>(pending: SqlQuery<T>, options: BlobCallOptions | undefined): Promise<T> {
+async function query<T>(
+  pending: BunRuntime.SQL.Query<T>,
+  options: BlobCallOptions | undefined,
+): Promise<T> {
   const signal = options?.signal;
   if (signal?.aborted) {
     pending.cancel();
@@ -119,17 +110,22 @@ async function query<T>(pending: SqlQuery<T>, options: BlobCallOptions | undefin
 }
 
 /**
- * Opens the PostgreSQL byte store used by BlobStore and creates its table when absent.
+ * Opens the PostgreSQL byte store in the application's dedicated shared schema.
  * The URL is validated before Bun opens a connection so usage errors never echo credentials.
  */
 export async function postgresBlobClient(
   source: string | PostgresConnectionEndpoint,
+  storageOptions: { schema?: string } = {},
 ): Promise<PostgresBlobClient> {
+  const schema = PostgresBlobSchemaName.parse(
+    storageOptions.schema ?? DEFAULT_POSTGRES_BLOB_SCHEMA,
+  );
+  const table = `${schema}.${TABLE}`;
   const connection =
     typeof source === 'string'
       ? { url: validatePostgresUrl(source) }
       : await postgresConnectionOptions(source);
-  const { SQL } = (await import(BUN_SQL_MODULE)) as BunSqlModule;
+  const { SQL } = (await import(BUN_SQL_MODULE)) as typeof BunRuntime;
   const sql = new SQL(connection.url, {
     max: 10,
     idleTimeout: 30_000,
@@ -140,15 +136,46 @@ export async function postgresBlobClient(
   });
   try {
     await sql.connect();
-    await sql`
-      CREATE TABLE IF NOT EXISTS turboslide_blobs (
-        pathname TEXT PRIMARY KEY,
-        body BYTEA NOT NULL,
-        version TEXT NOT NULL,
-        content_type TEXT,
-        uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
+    await sql.begin(async (transaction) => {
+      await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${table}, 0))`;
+      const [existing] = await transaction<{ present: boolean }[]>`
+        SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = ${schema}) AS present
+      `;
+      if (!existing?.present) await transaction`CREATE SCHEMA ${transaction(schema)}`;
+      // One-time import only when this identity owns the old table.
+      // Creating the destination here preserves the
+      // host's default grants; ALTER TABLE SET SCHEMA would retain stale ACLs.
+      const [legacy] = await transaction<{ owned: boolean }[]>`
+        SELECT relowner = (SELECT oid FROM pg_roles WHERE rolname = CURRENT_USER) AS owned
+        FROM pg_class WHERE oid = to_regclass(${'public.' + TABLE})
+      `;
+      await transaction`
+        CREATE TABLE IF NOT EXISTS ${transaction(table)} (
+          pathname TEXT PRIMARY KEY,
+          body BYTEA NOT NULL,
+          version TEXT NOT NULL,
+          content_type TEXT,
+          uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      if (legacy?.owned) {
+        const migrations = `${schema}.${MIGRATIONS_TABLE}`;
+        const legacySource = `public.${TABLE}`;
+        await transaction`CREATE TABLE IF NOT EXISTS ${transaction(migrations)} (source TEXT PRIMARY KEY)`;
+        const imported = await transaction<{ source: string }[]>`
+          INSERT INTO ${transaction(migrations)} (source) VALUES (${legacySource})
+          ON CONFLICT DO NOTHING RETURNING source
+        `;
+        if (imported.length) {
+          await transaction`
+            INSERT INTO ${transaction(table)} (pathname, body, version, content_type, uploaded_at)
+            SELECT pathname, body, version, content_type, uploaded_at
+            FROM ${transaction(legacySource)}
+            ON CONFLICT (pathname) DO NOTHING
+          `;
+        }
+      }
+    });
   } catch (error) {
     await sql.close({ timeout: 0 });
     throw error;
@@ -162,7 +189,7 @@ export async function postgresBlobClient(
           OCTET_LENGTH(body)::INTEGER AS size,
           version,
           uploaded_at
-        FROM turboslide_blobs
+        FROM ${sql(table)}
         WHERE LEFT(pathname, LENGTH(${prefix})) = ${prefix}
         ORDER BY pathname
       `,
@@ -172,7 +199,7 @@ export async function postgresBlobClient(
   };
 
   return {
-    location: connectionLocation(connection.url),
+    location: `${connectionLocation(connection.url)}#${table}`,
     async head(pathname, options) {
       const safe = pathnameOf(pathname);
       const rows = await query<EntryRow[]>(
@@ -182,7 +209,7 @@ export async function postgresBlobClient(
             OCTET_LENGTH(body)::INTEGER AS size,
             version,
             uploaded_at
-          FROM turboslide_blobs
+          FROM ${sql(table)}
           WHERE pathname = ${safe}
         `,
         options,
@@ -200,7 +227,7 @@ export async function postgresBlobClient(
             OCTET_LENGTH(body)::INTEGER AS size,
             version,
             uploaded_at
-          FROM turboslide_blobs
+          FROM ${sql(table)}
           WHERE pathname = ${safe}
         `,
         options,
@@ -237,7 +264,7 @@ export async function postgresBlobClient(
       if (!options.overwrite) {
         rows = await query<EntryRow[]>(
           sql<EntryRow[]>`
-            INSERT INTO turboslide_blobs (
+            INSERT INTO ${sql(table)} (
               pathname,
               body,
               version,
@@ -258,7 +285,7 @@ export async function postgresBlobClient(
       } else if (options.ifMatch !== undefined) {
         rows = await query<EntryRow[]>(
           sql<EntryRow[]>`
-            UPDATE turboslide_blobs
+            UPDATE ${sql(table)}
             SET
               body = ${bytes},
               version = ${version},
@@ -277,7 +304,7 @@ export async function postgresBlobClient(
       } else {
         rows = await query<EntryRow[]>(
           sql<EntryRow[]>`
-            INSERT INTO turboslide_blobs (
+            INSERT INTO ${sql(table)} (
               pathname,
               body,
               version,
@@ -308,7 +335,7 @@ export async function postgresBlobClient(
       const safe = pathnames.map(pathnameOf);
       if (safe.length === 0) return;
       await query(
-        sql`DELETE FROM turboslide_blobs WHERE pathname = ANY(${sql.array(safe, 'TEXT')})`,
+        sql`DELETE FROM ${sql(table)} WHERE pathname = ANY(${sql.array(safe, 'TEXT')})`,
         options,
       );
     },

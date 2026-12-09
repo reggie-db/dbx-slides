@@ -1116,6 +1116,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.4
+      bun-types:
+        specifier: 'catalog:'
+        version: 1.4.4
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

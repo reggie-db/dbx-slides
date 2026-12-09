@@ -5,6 +5,10 @@ import { f } from 'fireargs';
 import { z } from 'zod';
 
 import { findDeckDir } from '@turboslide/cli/deck-files';
+import {
+  DEFAULT_POSTGRES_BLOB_SCHEMA,
+  PostgresBlobSchemaName,
+} from '@turboslide/store/blob-postgres';
 
 import { startServer } from './server.ts';
 import { basePathSchema, DEFAULT_SERVER_DECK, serverPath, VIEWER_PATHS } from './shared.ts';
@@ -16,6 +20,7 @@ export const SERVER_ENV = {
   fileStorageDir: 'DBX_SLIDES_FILE_STORAGE_DIR',
   disableFileActions: 'DBX_SLIDES_DISABLE_FILE_ACTIONS',
   postgresConnectionUri: 'DBX_SLIDES_POSTGRES_CONNECTION_URI',
+  postgresSchema: 'DBX_SLIDES_POSTGRES_SCHEMA',
   postgresConnectionEndpoint: 'DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT',
   postgresConnectionBearerToken: 'DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN',
   postgresConnectionBearerTokenFile: 'DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN_FILE',
@@ -60,6 +65,14 @@ const ServerInput = z
       .min(1)
       .optional()
       .describe('PostgreSQL connection URI instead of local file storage'),
+    postgresSchema: f
+      .option({ env: SERVER_ENV.postgresSchema })
+      .string()
+      .pipe(PostgresBlobSchemaName)
+      .optional()
+      .describe(
+        `Dedicated PostgreSQL storage schema shared across app identities (default ${DEFAULT_POSTGRES_BLOB_SCHEMA})`,
+      ),
     postgresConnectionEndpoint: f
       .option({ env: SERVER_ENV.postgresConnectionEndpoint })
       .string()
@@ -191,6 +204,7 @@ async function serve(options: ServerCliOptions): Promise<void> {
     fileStorageDir,
     disableFileActions,
     postgresConnectionUri,
+    postgresSchema,
     postgresConnectionEndpoint,
     postgresConnectionBearerToken,
     postgresConnectionBearerTokenFile,
@@ -208,6 +222,7 @@ async function serve(options: ServerCliOptions): Promise<void> {
     ...(fileStorageDir === undefined ? {} : { fileStorageDir }),
     ...(basePath === undefined ? {} : { basePath }),
     ...(postgresConnectionUri === undefined ? {} : { postgresConnectionUri }),
+    ...(postgresSchema === undefined ? {} : { postgresSchema }),
     ...(postgresConnectionEndpoint === undefined
       ? {}
       : {

@@ -29,6 +29,20 @@ describe('Fireargs server CLI', () => {
     expect(await parse()).toEqual({ port: 4321 });
   });
 
+  test('accepts a host-selected PostgreSQL schema from CLI or environment', async () => {
+    expect(await parse(['--postgres-schema', 'presentation_storage'])).toEqual({
+      port: 4321,
+      postgresSchema: 'presentation_storage',
+    });
+    expect(await parse([], { [SERVER_ENV.postgresSchema]: 'presentation_storage' })).toEqual({
+      port: 4321,
+      postgresSchema: 'presentation_storage',
+    });
+    for (const value of ['public.table', '', 'unsafe;schema', 'x'.repeat(64)]) {
+      await expect(parse(['--postgres-schema', value])).rejects.toThrow();
+    }
+  });
+
   test('file actions can be disabled from CLI or environment without PostgreSQL', async () => {
     expect(await parse(['--disable-file-actions'])).toEqual({
       port: 4321,

@@ -149,6 +149,8 @@ export type ServerOptions = {
   /** Persistent per-user file storage; the supplied deck is a read-only seed. */
   fileStorageDir?: string;
   postgresConnectionUri?: string;
+  /** Dedicated application storage schema, independent of the connecting database role. */
+  postgresSchema?: string;
   postgresConnectionEndpoint?: PostgresConnectionEndpoint;
   /** Mount all browser routes under this prefix; leave empty for a standalone origin. */
   basePath?: string;
@@ -205,7 +207,10 @@ export async function startServer(options: ServerOptions) {
     );
   }
   const postgresSource = options.postgresConnectionUri ?? options.postgresConnectionEndpoint;
-  const postgres = postgresSource === undefined ? null : await postgresBlobClient(postgresSource);
+  const postgres =
+    postgresSource === undefined
+      ? null
+      : await postgresBlobClient(postgresSource, { schema: options.postgresSchema });
   const blob =
     postgres ??
     (options.fileStorageDir ? diskBlobClient(options.fileStorageDir, { hidden: true }) : null);
