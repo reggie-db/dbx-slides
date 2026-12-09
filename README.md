@@ -112,6 +112,8 @@ option accepts either a flag or an environment variable:
 | ----------------------------------------- | -------------------------------------------------- | ---------------- |
 | `--deck`                                  | `DBX_SLIDES_DECK`                                  | `decks/gt-brand` |
 | `--port`                                  | `DBX_SLIDES_PORT`                                  | `4321`           |
+| `--base-path`                             | `DBX_SLIDES_BASE_PATH`                             | `/`              |
+| `--file-storage-dir`                      | `DBX_SLIDES_FILE_STORAGE_DIR`                      | Unset            |
 | `--postgres-connection-uri`               | `DBX_SLIDES_POSTGRES_CONNECTION_URI`               | Unset            |
 | `--postgres-connection-endpoint`          | `DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT`          | Unset            |
 | `--postgres-connection-bearer-token`      | `DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN`      | Unset            |
@@ -122,6 +124,19 @@ also overrides its environment alternative, as does an explicit CLI token source
 Providing both connection sources or both token sources at the same precedence is an error.
 Run `bun run server --help` for generated help, including the environment variable names.
 The old `TURBOSLIDE_` connection environment names and `--postgres-url` flag are not accepted.
+
+For same-origin iframe hosting, set `--base-path /api/slides/host` and forward that prefix
+unchanged to the loopback server. Browser assets, API requests, fonts and navigation use the
+configured prefix. The parent proxy is responsible for authenticating users and supplying a trusted
+user identity; this option does not make the loopback server a public authenticated service.
+
+Without PostgreSQL, `--file-storage-dir <directory>` enables persistent per-user storage through
+the existing hosted-deck store. The supplied deck remains a read-only seed. Without this option,
+local file behavior is unchanged.
+
+Release archives include `decks/gt-brand`, identified by `entrypoints.defaultDeck` in `release.json`.
+An installer should resolve that path relative to the extracted archive and pass it through `--deck`.
+The default deck lookup otherwise remains relative to the caller's working directory.
 
 To keep presentations in PostgreSQL, pass a connection URI to the server. PostgreSQL becomes
 the source of truth;
