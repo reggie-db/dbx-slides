@@ -182,6 +182,9 @@ jobs:
         with:
           bun-version: '1.4.4'
 
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Assemble lazy-install archive
         id: archive
         shell: bash
