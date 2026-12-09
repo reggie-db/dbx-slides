@@ -73,10 +73,42 @@ bun run release:bundle -- --tag v2026.12.8-dbx.1 --out release-out
 
 Pushing an annotated `v*` semantic-version tag starts the release workflow. The tag must point to
 a commit already on `main`. The workflow validates that source once, then builds Linux and macOS
-archives. Ordinary pushes and pull requests do not run Actions. The upstream sync workflow checks
+archives for platforms without verified prebuilt assets. Ordinary pushes and pull requests do not run Actions. The upstream sync workflow checks
 weekly and runs compatibility tests only when it detects upstream changes. Release validation runs
-once per release workflow, with cached dependencies and TypeScript build state. Pull requests are
+once per source commit, with cached dependencies and TypeScript build state. A resumed release reuses
+successful validation from the release workflow for that exact commit. Pull requests are
 optional for repository administrators; non-admin contributors still use pull requests.
+
+### Build macOS locally
+
+Build on the target platform from an existing annotated tag. The builder creates a clean worktree
+at that tag, installs its locked dependencies, and produces an archive and SHA-256 checksum:
+
+```sh
+bun run release:bundle -- --tag v2026.12.8-dbx.7 --out release-out
+```
+
+Upload to the tag's draft release using the verifier:
+
+```sh
+bun scripts/release-assets.ts --tag v2026.12.8-dbx.7 --dir release-out --upload
+```
+
+The upload requires an existing draft release and an authenticated `gh` session for this repository.
+It verifies the checksum and manifest version, source commit, platform and architecture. It does
+not replace existing assets or modify published releases. `--repo` selects another repository.
+
+The release workflow verifies existing asset pairs before selecting runners. A valid macOS pair
+removes macOS from the build matrix; a valid Linux pair removes Linux. Missing platforms are built
+in CI. Incomplete, corrupt or mismatched pairs fail the release rather than silently rebuilding.
+Both pairs are verified again before publication.
+
+To avoid allocating a macOS runner, build the annotated tag locally before pushing the tag, then
+upload to its draft before the workflow's asset inspection. To resume a draft after uploading:
+
+```sh
+gh workflow run release.yml --repo reggie-db/dbx-slides --ref main -f tag=v2026.12.8-dbx.7
+```
 
 To validate an existing tag without creating or changing a release:
 

@@ -56,7 +56,13 @@ export const turboslideConfig = [
             parserOptions: {
               ...config.languageOptions?.parserOptions,
               project: undefined,
-              projectService: { allowDefaultProject: ['scripts/build-release.ts'] },
+              projectService: {
+                allowDefaultProject: [
+                  'scripts/build-release.ts',
+                  'scripts/release-assets.ts',
+                  'scripts/release-assets.test.ts',
+                ],
+              },
             },
           },
           rules: { ...config.rules, ...repoRules },
