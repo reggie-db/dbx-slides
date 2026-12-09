@@ -198,6 +198,37 @@ describe('Bun presentation server', () => {
       });
     try {
       const before = await (await get(user)).json();
+      const list = () =>
+        fetch(new URL(`${VIEWER_PATHS.actions}deck.list`, isolated.url), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: isolated.url.origin,
+            [VIEWER_USER_HEADER]: user,
+          },
+          body: '{}',
+        }).then((response) => response.json());
+      expect((await list()).map((row: { id: string }) => row.id)).toEqual(['first']);
+      const copied = await fetch(
+        new URL(`${VIEWER_PATHS.actions}deck.copy?deck=first`, isolated.url),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: isolated.url.origin,
+            [VIEWER_USER_HEADER]: user,
+          },
+          body: JSON.stringify({
+            id: 'first',
+            name: 'User-created deck',
+            newId: 'user-created',
+            baseRevision: before.deck.revision,
+          }),
+        },
+      );
+      expect(copied.status).toBe(200);
+      const ownedIds = (await list()).map((row: { id: string }) => row.id);
+      expect(ownedIds).toHaveLength(2);
       const saved = await fetch(
         new URL(`${VIEWER_PATHS.actions}slide.update?deck=first&user=ignored`, isolated.url),
         {
@@ -231,6 +262,7 @@ describe('Bun presentation server', () => {
       await isolated.stop(true);
       await isolated.closeStorage();
       isolated = await startServer({ directory, port: 0, fileStorageDir });
+      expect((await list()).map((row: { id: string }) => row.id)).toEqual(ownedIds);
       expect((await (await get(user)).json()).slides.title.heading).toBe(
         'Private persistent heading',
       );

@@ -72,6 +72,46 @@ try {
       `${control} clipped: ${JSON.stringify(box)}`,
     );
   }
+  // Mobile engines may omit iframe fullscreen or reject it under a parent policy.
+  // Both cases ask the embedding application to expand, without an unhandled rejection.
+  await page.goto(new URL('/?deck=first', server.url).href);
+  await page.setContent(
+    '<iframe title="Embedded viewer" style="width:100%;height:500px"></iframe>',
+  );
+  await page.evaluate(() => {
+    const frame = document.querySelector('iframe')!;
+    frame.src = location.href;
+    window.addEventListener('message', (event) => {
+      if (
+        event.source === document.querySelector('iframe')?.contentWindow &&
+        event.origin === location.origin &&
+        event.data?.type === 'dbx-slides:fullscreen'
+      )
+        document.body.dataset.expansion = 'requested';
+    });
+  });
+  const embeddedViewer = page.frameLocator('iframe');
+  await embeddedViewer.getByRole('button', { name: 'Fullscreen', exact: true }).waitFor();
+  const frame = page.frames().find((candidate) => candidate.parentFrame() !== null)!;
+  await frame.evaluate(() => {
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  await embeddedViewer.getByRole('button', { name: 'Fullscreen', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-expansion', 'requested');
+  await page.evaluate(() => {
+    delete document.body.dataset.expansion;
+  });
+  await frame.evaluate(() => {
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: () => Promise.reject(new Error('Fullscreen denied')),
+    });
+  });
+  await embeddedViewer.getByRole('button', { name: 'Fullscreen', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-expansion', 'requested');
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto(new URL('/editor?deck=first&slide=1&user=reggie.pierce', server.url).href);

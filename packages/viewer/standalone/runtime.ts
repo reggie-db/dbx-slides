@@ -584,10 +584,22 @@
   }
   function fullscreen(): void {
     if (document.fullscreenElement) {
-      void document.exitFullscreen();
+      void document.exitFullscreen().catch(() => present(false));
       return;
     }
-    void document.documentElement.requestFullscreen();
+    const fallback = (): void => {
+      if (window.parent !== window) {
+        // The host checks source and origin before expanding the active frame.
+        window.parent.postMessage({ type: 'dbx-slides:fullscreen' }, location.origin);
+      } else {
+        present();
+      }
+    };
+    if (typeof document.documentElement.requestFullscreen !== 'function') {
+      fallback();
+      return;
+    }
+    void document.documentElement.requestFullscreen().catch(fallback);
   }
   document.addEventListener('fullscreenchange', () => present(Boolean(document.fullscreenElement)));
   function copyLink(): void {

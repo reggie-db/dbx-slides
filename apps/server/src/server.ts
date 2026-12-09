@@ -1,7 +1,7 @@
 // Loopback presentation server over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { createDispatcher } from '@turboslide/agent/dispatch';
 import { bindRequestAuthor } from '@turboslide/agent/http/auth';
@@ -24,7 +24,7 @@ import { openFileStore } from '@turboslide/store/file-store';
 import { checkRevision, openHostedDecks } from '@turboslide/store/hosted';
 import type { HostedDecks } from '@turboslide/store/hosted';
 import { packDeckDir } from '@turboslide/store/pack';
-import { directorySeed } from '@turboslide/store/seed';
+import { directorySeed, TEMPLATES_KEY } from '@turboslide/store/seed';
 import type { DeckStore } from '@turboslide/store/store';
 import {
   copyDeck,
@@ -201,14 +201,9 @@ export async function startServer(options: ServerOptions) {
   );
   const seedDeckId = loadDeck(directory).deck.id;
   const sourceDecksDir = dirname(directory);
-  const seedFolders = readdirSync(sourceDecksDir, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        (entry.name === 'templates' || existsSync(join(sourceDecksDir, entry.name, 'deck.json'))),
-    )
-    .map((entry) => entry.name);
-  const seed = directorySeed(sourceDecksDir, { only: seedFolders });
+  // Preload only the selected deck. Templates remain available for new decks;
+  // existing user-owned decks are neither filtered nor removed.
+  const seed = directorySeed(sourceDecksDir, { only: [basename(directory), TEMPLATES_KEY] });
   if (
     options.postgresConnectionUri !== undefined &&
     options.postgresConnectionEndpoint !== undefined
