@@ -16,6 +16,64 @@ test('unsupported tags fail instead of guessing', () => {
   expect(() => nextReleaseTag('v1.2.3-rc.1')).toThrow('unsupported');
 });
 
+test('release workflow supports keyless GitHub publication and explicit npm bootstrap', async () => {
+  const workflow = Bun.YAML.parse(
+    await Bun.file(new URL('../.github/workflows/release.yml', import.meta.url)).text(),
+  ) as {
+    on: {
+      workflow_dispatch: {
+        inputs: Record<string, { type: string; default?: boolean }>;
+      };
+    };
+    jobs: Record<
+      string,
+      {
+        if?: string;
+        needs?: string;
+        permissions: Record<string, string>;
+        steps: { name?: string; run?: string; env?: Record<string, string> }[];
+      }
+    >;
+  };
+  const inputs = workflow.on.workflow_dispatch.inputs;
+  expect(inputs.publish_npm).toMatchObject({ type: 'boolean', default: true });
+  expect(inputs.bootstrap_npm).toMatchObject({ type: 'boolean', default: false });
+  const release = workflow.jobs.release!;
+  const npm = workflow.jobs['publish-npm']!;
+  expect(npm.needs).toBe('release');
+  expect(npm.if).toBe('${{ inputs.publish_npm }}');
+  expect(npm.permissions['id-token']).toBe('write');
+  const verify = release.steps.find(
+    (step) => step.name === 'Verify the exact prebuilt application',
+  )!;
+  expect(verify.run).toContain('bootstrap_npm requires publish_npm=true');
+  expect(verify.run).toContain('scripts/release-assets.ts --allow-published');
+  const smoke = release.steps.find((step) => step.name === 'Check and smoke the exact packages')!;
+  expect(smoke.run).toContain('bun scripts/smoke-slides-package.ts');
+  expect(smoke.run).toContain('bunx publint@');
+  const publish = npm.steps.find(
+    (step) => step.name === 'Publish with OIDC or stage the initial package',
+  )!;
+  expect(publish.env?.NODE_AUTH_TOKEN).toBe(
+    "${{ inputs.bootstrap_npm && secrets.NPM_BOOTSTRAP_TOKEN || '' }}",
+  );
+  expect(publish.run).toContain('npm stage publish "$client"');
+  expect(publish.run).toContain('npm publish "$client"');
+  expect(publish.run).toContain('dist.integrity');
+  for (const job of Object.values(workflow.jobs)) {
+    for (const step of job.steps) {
+      if (!step.run) continue;
+      const shell = Bun.spawnSync(['bash', '-n'], {
+        stdin: Buffer.from(step.run),
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      expect(shell.stderr.toString()).toBe('');
+      expect(shell.exitCode).toBe(0);
+    }
+  }
+});
+
 test('the fork check uses scoped Bun commands without the upstream build or acceptance suite', async () => {
   const pkg: { scripts: Record<string, string> } = await Bun.file(
     new URL('../package.json', import.meta.url),

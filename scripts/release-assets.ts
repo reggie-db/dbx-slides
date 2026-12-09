@@ -39,10 +39,11 @@ function output(command: string[]): string {
 
 type ReleaseAsset = { id: number; name: string };
 
-export async function findDraftRelease(
+export async function findRelease(
   tag: string,
   list: () => unknown,
   wait: () => Promise<unknown>,
+  requireDraft = true,
 ): Promise<Record<string, unknown>> {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const releases = list();
@@ -52,23 +53,26 @@ export async function findDraftRelease(
         typeof entry === 'object' && entry !== null && entry.tag_name === tag,
     );
     if (release) {
-      if (release.draft !== true) throw new Error('Published releases are immutable');
+      if (requireDraft && release.draft !== true)
+        throw new Error('Published releases are immutable');
       return release;
     }
     // A freshly created draft can take a moment to appear in GitHub's release list.
     if (attempt < 5) await wait();
   }
-  throw new Error('Expected an existing draft release');
+  throw new Error(`Expected an existing ${requireDraft ? 'draft ' : ''}release`);
 }
 
-async function draftRelease(
+async function releaseMetadata(
   repo: string,
   tag: string,
+  requireDraft: boolean,
 ): Promise<{ id: number; assets: ReleaseAsset[] }> {
-  const release = await findDraftRelease(
+  const release = await findRelease(
     tag,
     () => JSON.parse(output(['gh', 'api', `repos/${repo}/releases?per_page=100`])),
     () => Bun.sleep(2_000),
+    requireDraft,
   );
   if (typeof release.id !== 'number' || !Array.isArray(release.assets)) {
     throw new Error('Invalid draft release');
@@ -220,17 +224,20 @@ async function main(): Promise<void> {
       dir: { type: 'string', default: 'release-out' },
       repo: { type: 'string', default: 'reggie-db/dbx-slides' },
       upload: { type: 'boolean' },
+      'allow-published': { type: 'boolean' },
     },
     strict: true,
   });
   const tag = values.tag;
   if (!tag) throw new Error('--tag is required');
+  if (values.upload && values['allow-published'])
+    throw new Error('--allow-published is read-only and cannot be combined with --upload');
   // Validate before passing the tag to GitHub or using it in a filename.
   archiveName(tag);
   const revision = values.revision ?? output(['git', 'rev-parse', `refs/tags/${tag}^{commit}`]);
   const directory = resolve(values.dir);
   mkdirSync(directory, { recursive: true });
-  const release = await draftRelease(values.repo, tag);
+  const release = await releaseMetadata(values.repo, tag, !values['allow-published']);
   if (values.upload) {
     const name = archiveName(tag);
     await verifyArchive(directory, tag, revision);

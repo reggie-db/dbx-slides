@@ -8,8 +8,12 @@ on:
         description: Existing v-prefixed tag with a prebuilt application asset
         required: true
         type: string
+      publish_npm:
+        description: Publish to npm after GitHub (disable for a GitHub-only release)
+        type: boolean
+        default: true
       bootstrap_npm:
-        description: First npm publish only, using the temporary NPM_BOOTSTRAP_TOKEN secret
+        description: Stage the first npm version using the temporary NPM_BOOTSTRAP_TOKEN secret
         type: boolean
         default: false
 
@@ -41,25 +45,51 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          PUBLISH_NPM: ${{ inputs.publish_npm }}
+          BOOTSTRAP_NPM: ${{ inputs.bootstrap_npm }}
         run: |
           set -euo pipefail
+          if [ "$BOOTSTRAP_NPM" = true ] && [ "$PUBLISH_NPM" != true ]; then
+            echo 'bootstrap_npm requires publish_npm=true' >&2
+            exit 2
+          fi
           if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
             echo 'Release tag must be annotated' >&2
             exit 2
           fi
           revision="$(git rev-parse "refs/tags/$TAG^{commit}")"
           git merge-base --is-ancestor "$revision" origin/main
-          bun scripts/release-assets.ts --tag "$TAG" --revision "$revision" --dir "$RUNNER_TEMP/release-assets" --repo "$GITHUB_REPOSITORY"
+          bun scripts/release-assets.ts --allow-published --tag "$TAG" --revision "$revision" --dir "$RUNNER_TEMP/release-assets" --repo "$GITHUB_REPOSITORY"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/slides-packages" --pattern 'dbx-tools-slides-*.tgz*'
           bun scripts/slides-artifacts.ts --tag "$TAG" --revision "$revision" --dir "$RUNNER_TEMP/slides-packages"
+      - name: Check and smoke the exact packages
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          client="$RUNNER_TEMP/slides-packages/dbx-tools-slides-${TAG#v}.tgz"
+          server="$RUNNER_TEMP/slides-packages/dbx-tools-slides-server-${TAG#v}.tgz"
+          bunx publint@0.3.25 --strict "$client"
+          bunx @arethetypeswrong/cli@0.18.5 --profile esm-only "$client"
+          bun scripts/smoke-slides-package.ts --client "$client" --server "$server"
       - name: Publish verified release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+        run: |
+          set -euo pipefail
+          if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          else
+            echo 'Existing published release verified without changing its assets.'
+          fi
+      - name: Record GitHub-only publication
+        if: ${{ !inputs.publish_npm }}
+        run: echo 'GitHub release verified and published. npm publication was explicitly skipped.' >> "$GITHUB_STEP_SUMMARY"
 
   publish-npm:
     needs: release
+    if: ${{ inputs.publish_npm }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -78,7 +108,9 @@ jobs:
           node-version: '24.13.0'
           package-manager-cache: false
       - run: bun install --frozen-lockfile
-      - name: Verify and smoke the published packages
+      - name: Install the staging-capable publishing CLI
+        run: npm install --global npm@11.15.0 --ignore-scripts
+      - name: Verify the published packages
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -87,19 +119,14 @@ jobs:
           revision="$(git rev-parse "refs/tags/$TAG^{commit}")"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/slides-packages" --pattern 'dbx-tools-slides-*.tgz*'
           bun scripts/slides-artifacts.ts --tag "$TAG" --revision "$revision" --dir "$RUNNER_TEMP/slides-packages"
-          client="$RUNNER_TEMP/slides-packages/dbx-tools-slides-${TAG#v}.tgz"
-          server="$RUNNER_TEMP/slides-packages/dbx-tools-slides-server-${TAG#v}.tgz"
-          bunx publint@0.3.25 --strict "$client"
-          bunx @arethetypeswrong/cli@0.18.5 --profile esm-only "$client"
-          bun scripts/smoke-slides-package.ts --client "$client" --server "$server"
-      - name: Publish with npm trusted publishing
+      - name: Publish with OIDC or stage the initial package
         env:
           TAG: ${{ inputs.tag }}
           BOOTSTRAP_NPM: ${{ inputs.bootstrap_npm }}
           NODE_AUTH_TOKEN: ${{ inputs.bootstrap_npm && secrets.NPM_BOOTSTRAP_TOKEN || '' }}
         run: |
           set -euo pipefail
-          # Normal releases use OIDC only. A new package needs one explicit bootstrap.
+          # Normal releases use OIDC only. Bootstrap stages without bypassing maintainer 2FA.
           node -e "if (Number(process.versions.node.split('.')[0]) < 24) process.exit(1)"
           if [ "$BOOTSTRAP_NPM" = true ]; then
             test -n "$NODE_AUTH_TOKEN" || { echo 'Missing temporary bootstrap secret' >&2; exit 1; }
@@ -114,6 +141,9 @@ jobs:
             expected="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')))" "$RUNNER_TEMP/npm-integrity.json")"
             actual="sha512-$(openssl dgst -sha512 -binary "$client" | openssl base64 -A)"
             test "$expected" = "$actual"
+          elif [ "$BOOTSTRAP_NPM" = true ]; then
+            npm stage publish "$client" --access public --tag latest --provenance
+            echo 'Initial npm version staged. Approve it on npmjs.com with 2FA.' >> "$GITHUB_STEP_SUMMARY"
           else
             npm publish "$client" --access public --tag latest --provenance
           fi

@@ -9,7 +9,7 @@ import { RUNTIME_LOCKFILE } from './prepare-runtime.ts';
 import {
   archiveName,
   createApplicationArchive,
-  findDraftRelease,
+  findRelease,
   hasApplicationAsset,
   reuseLocalArchive,
   verifyArchive,
@@ -51,13 +51,13 @@ test('draft visibility retries are bounded, published releases are immutable', a
     waits += 1;
   };
   const draft = { tag_name: tag, draft: true, id: 1, assets: [] };
-  expect(await findDraftRelease(tag, () => (++calls === 1 ? [] : [draft]), wait)).toEqual(draft);
+  expect(await findRelease(tag, () => (++calls === 1 ? [] : [draft]), wait)).toEqual(draft);
   expect(calls).toBe(2);
   expect(waits).toBe(1);
   calls = 0;
   waits = 0;
   await expect(
-    findDraftRelease(
+    findRelease(
       tag,
       () => {
         calls += 1;
@@ -68,9 +68,27 @@ test('draft visibility retries are bounded, published releases are immutable', a
   ).rejects.toThrow('existing draft');
   expect(calls).toBe(6);
   expect(waits).toBe(5);
-  await expect(findDraftRelease(tag, () => [{ ...draft, draft: false }], wait)).rejects.toThrow(
+  await expect(findRelease(tag, () => [{ ...draft, draft: false }], wait)).rejects.toThrow(
     'immutable',
   );
+});
+
+test('explicit read-only verification accepts published releases without changing them', async () => {
+  const published = Object.freeze({ tag_name: tag, draft: false, id: 1, assets: [] });
+  expect(
+    await findRelease(
+      tag,
+      () => [published],
+      async () => undefined,
+      false,
+    ),
+  ).toBe(published);
+  const upload = Bun.spawnSync(
+    ['bun', 'scripts/release-assets.ts', '--tag', tag, '--upload', '--allow-published'],
+    { stdout: 'pipe', stderr: 'pipe' },
+  );
+  expect(upload.exitCode).not.toBe(0);
+  expect(upload.stderr.toString()).toContain('read-only');
 });
 
 test('one verified application asset replaces the platform matrix', () => {

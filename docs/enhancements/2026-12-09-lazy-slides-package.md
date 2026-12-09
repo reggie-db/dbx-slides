@@ -64,3 +64,13 @@ commit in 60.90 seconds, beyond the launcher's one-minute startup budget. Warm-c
 passed. The launcher now allows five minutes by default, matching the skills library's
 clone budget, and the packed smoke uses a fresh skill cache. The failed local-only
 `v2026.12.8-dbx.19` tag is not published or moved; the corrected build uses the next tag.
+
+The `v2026.12.8-dbx.20` artifacts passed cold-cache packed smokes and package-resolution
+gates, and all six artifacts are in a GitHub draft. Bootstrap now uses `npm stage publish`
+with a temporary token that does not bypass 2FA. The maintainer approves the staged version
+in Firefox. Normal releases retain direct tokenless OIDC publication.
+
+The workflow supports `publish_npm=false` for an explicit GitHub-only release without
+npm credentials. A later dispatch can verify the same published assets and complete npm
+bootstrap. Read-only verification accepts published releases; upload mode remains draft-only.
+Combining `bootstrap_npm=true` with `publish_npm=false` fails before publication.

@@ -23,11 +23,27 @@ They live under `~/.dbx-tools/slides/<identity-hash>` by default; `init({ cacheD
 or `DBX_SLIDES_CACHE_DIR` overrides the root without changing the host's dependencies.
 Skills remain in a separate commit-keyed cache and are fetched at boot when absent.
 
+Before npm bootstrap, install the lightweight package directly from the matching release:
+
+```sh
+bun add https://github.com/reggie-db/dbx-slides/releases/download/v<version>/dbx-tools-slides-<version>.tgz
+```
+
+Its package name and API are unchanged. First use downloads the pinned server artifact;
+it does not require a GitHub key for a public release.
+
 `bun run release` builds both packages locally from the annotated tag, smoke-tests them
 in a disposable consumer and uploads the exact artifacts to the draft release.
 `release.yml` verifies the assets, publishes GitHub first, then uses npm trusted publishing
 with `id-token: write` and provenance. Retries compare the existing npm tarball's integrity;
 they never overwrite an npm version or move a release tag.
+
+Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets without
+npm credentials. npm publication remains enabled by default. Once npm is configured,
+dispatch the same tag again with `publish_npm=true`; the workflow re-verifies the published
+GitHub assets without replacing them, then publishes or stages the exact lightweight tarball.
+`bootstrap_npm=true` requires `publish_npm=true`. If a bootstrap version is already staged,
+approve or reject that pending stage before trying to stage the same version again.
 
 Configure npm's GitHub trusted publisher with owner `reggie-db`, repository `dbx-slides`,
 workflow filename `release.yml`, no environment, and permission for direct `npm publish`.
@@ -35,10 +51,14 @@ No long-lived npm token is used by
 the workflow. Initial package creation/publication and passkey-protected npm account
 configuration require an authenticated maintainer. Do not store a bootstrap token in
 the repository or workflow; use the project's secret manager if one is needed temporarily.
-The explicit `bootstrap_npm=true` workflow input permits a first publish using the temporary
-`NPM_BOOTSTRAP_TOKEN` repository secret. It is off by default and is never an automatic fallback
-for failed OIDC authentication. Delete that secret and revoke the token after bootstrap;
-subsequent releases use the trusted publisher without a token.
+The explicit `bootstrap_npm=true` workflow input stages the first version with
+`npm stage publish`, using the temporary `NPM_BOOTSTRAP_TOKEN` repository secret.
+The token needs package write access, but does not need to bypass 2FA. Approve the staged
+version on npmjs.com with a passkey or 2FA to publish it. Staging a new package creates npm's
+`0.0.0-stage` placeholder; that placeholder is not the actual server package.
+Bootstrap is off by default and is never an automatic fallback for failed OIDC authentication.
+Delete the GitHub secret and revoke the token afterward. Subsequent releases use direct
+trusted publishing without a token, unless the maintainer chooses staged releases instead.
 
 ## Legacy application archive
 
@@ -136,3 +156,8 @@ stale values. Update the package's lockfile with the configured registry when th
 with runtime compilation disabled. Add `--browser` for an actual headless viewer/editor smoke;
 set `TURBOSLIDE_CHROME` when using an installed Chrome. It takes the shared browser-test lock and
 starts only an ephemeral server. It never uses fixed-port dev services.
+
+`bun scripts/smoke-slides-package.ts --client <release-tarball-url>` installs the lightweight
+package in a disposable consumer, fetches the actual public GitHub server artifact, verifies
+the isolated runtime and cold skill cache, checks MCP/editor routes, and closes its processes.
+Use `--server <local-tarball>` only to substitute the download before a release is public.

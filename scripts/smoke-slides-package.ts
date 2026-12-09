@@ -25,9 +25,9 @@ const { values } = parseArgs({
     server: { type: 'string' },
   },
 });
-if (!values.client || !values.server) throw new Error('Expected --client <tgz> --server <tgz>');
-const clientArchive = resolve(values.client);
-const serverArchive = resolve(values.server);
+if (!values.client) throw new Error('Expected --client <tgz path or https URL> [--server <tgz>]');
+const clientArchive = values.client.startsWith('https://') ? values.client : resolve(values.client);
+const serverArchive = values.server ? resolve(values.server) : undefined;
 const scratch = await mkdtemp(join(tmpdir(), 'slides-package-smoke-'));
 const nativeFetch = globalThis.fetch;
 let running: Slides.SlidesServer | undefined;
@@ -56,12 +56,13 @@ try {
   const slides: typeof Slides = await import(pathToFileURL(join(pkgRoot, 'dist/slides.js')).href);
   const release: RuntimeRelease = JSON.parse(await readFile(join(pkgRoot, 'runtime.json'), 'utf8'));
   let downloads = 0;
-  // Only the runtime transport is substituted. init() performs real hash/extract/prepare/locking.
+  // A local server archive substitutes only transport. Omit it to test the public GitHub download.
+  // init() always performs real hash/extract/prepare/locking.
   const asset = `https://github.com/${release.repository}/releases/download/v${release.version}/${serverArchiveName(release.version)}`;
   globalThis.fetch = Object.assign(async (...args: Parameters<typeof fetch>) => {
     if (String(args[0]) === asset) {
       downloads++;
-      return new Response(Bun.file(serverArchive));
+      if (serverArchive) return new Response(Bun.file(serverArchive));
     }
     return nativeFetch(...args);
   }, nativeFetch);
