@@ -355,13 +355,20 @@ function App() {
       ) {
         event.preventDefault();
         event.stopImmediatePropagation();
+      } else if (
+        event instanceof KeyboardEvent &&
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'o'
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
       }
     };
-    for (const type of ['dragover', 'drop', 'paste', 'click']) {
+    for (const type of ['dragover', 'drop', 'paste', 'click', 'keydown']) {
       window.document.addEventListener(type, blockFile, true);
     }
     return () => {
-      for (const type of ['dragover', 'drop', 'paste', 'click']) {
+      for (const type of ['dragover', 'drop', 'paste', 'click', 'keydown']) {
         window.document.removeEventListener(type, blockFile, true);
       }
     };
