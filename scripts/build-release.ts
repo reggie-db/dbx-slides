@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { archiveName, reuseLocalArchive, verifyArchive } from './release-assets.ts';
+import {
+  archiveName,
+  createApplicationArchive,
+  reuseLocalArchive,
+  verifyArchive,
+} from './release-assets.ts';
 
 const root = resolve(import.meta.dir, '..');
 const { values } = parseArgs({
@@ -82,7 +87,7 @@ if (await reuseLocalArchive(out, tag, revision)) {
     );
     // Archive before installation so no host-specific node_modules or readiness marker is shipped.
     const pending = join(scratch, name);
-    await run(['tar', '-czf', pending, '-C', staged, 'dbx-slides']);
+    createApplicationArchive(staged, pending);
     mkdirSync(smoke);
     await run(['tar', '-xzf', pending, '-C', smoke]);
     const extracted = join(smoke, 'dbx-slides');

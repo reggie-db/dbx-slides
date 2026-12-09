@@ -66,6 +66,9 @@ preparation command. Consumer repositories remain independent and are not edited
 - [x] Complete clean-tag builder passed from commit `c688fea`, using a temporary local-only
       annotated tag. The tag was removed after verification and was never pushed.
 - [x] Second builder invocation reused the exact verified archive with an unchanged SHA-256.
+- [x] Archive creation excludes extended attributes and AppleDouble sidecars. A regression test
+      inspects decompressed archive bytes because macOS tar hides those entries when listing;
+      the initial Linux publication verifier exposed this cross-platform packaging issue.
 - [x] Native server/release tests: 48 passed, one live PostgreSQL test skipped without configured
       integration credentials. Targeted typechecks, strict script typechecks, ESLint, formatting
       and extracted HTTP/CLI/runtime preparation smokes passed.

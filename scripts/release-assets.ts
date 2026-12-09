@@ -12,6 +12,24 @@ export function archiveName(tag: string): string {
   return `dbx-slides-${tag.slice(1)}-bun.tar.gz`;
 }
 
+/** Exclude host metadata, including AppleDouble files hidden by macOS tar listings. */
+export function createApplicationArchive(directory: string, archive: string): void {
+  const result = Bun.spawnSync(
+    [
+      'tar',
+      '--no-xattrs',
+      ...(process.platform === 'darwin' ? ['--no-mac-metadata'] : []),
+      '-czf',
+      archive,
+      '-C',
+      directory,
+      'dbx-slides',
+    ],
+    { env: { ...process.env, COPYFILE_DISABLE: '1' }, stderr: 'inherit' },
+  );
+  if (result.exitCode !== 0) throw new Error('Could not create application archive');
+}
+
 function output(command: string[]): string {
   const result = Bun.spawnSync(command, { stderr: 'inherit' });
   if (result.exitCode !== 0) throw new Error(`${command[0]} failed (${result.exitCode})`);

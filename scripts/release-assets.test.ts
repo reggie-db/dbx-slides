@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { RUNTIME_LOCKFILE } from './prepare-runtime.ts';
 import {
   archiveName,
+  createApplicationArchive,
   findDraftRelease,
   hasApplicationAsset,
   reuseLocalArchive,
@@ -14,6 +16,32 @@ import {
 
 const tag = 'v2026.12.8-dbx.12';
 const revision = 'a'.repeat(40);
+
+test('application archives omit host extended attributes and hidden AppleDouble entries', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'dbx-slides-archive-metadata-'));
+  try {
+    const root = join(directory, 'dbx-slides');
+    mkdirSync(root);
+    const file = join(root, 'resource.txt');
+    writeFileSync(file, 'resource');
+    if (process.platform === 'darwin') {
+      for (const path of [root, file]) {
+        const result = Bun.spawnSync(['xattr', '-w', 'com.dbx-slides.test', 'host-only', path]);
+        expect(result.exitCode).toBe(0);
+      }
+    }
+    const archive = join(directory, 'application.tar.gz');
+    createApplicationArchive(directory, archive);
+    // Inspect physical bytes: macOS tar silently hides AppleDouble members when listing.
+    const contents = gunzipSync(readFileSync(archive));
+    expect(contents.includes(Buffer.from('resource.txt'))).toBe(true);
+    for (const metadata of ['._dbx-slides', '._resource.txt', 'LIBARCHIVE.xattr', 'host-only']) {
+      expect(contents.includes(Buffer.from(metadata))).toBe(false);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test('draft visibility retries are bounded, published releases are immutable', async () => {
   let calls = 0;
