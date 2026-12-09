@@ -3,10 +3,47 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { archiveName, missingTargets, RELEASE_TARGETS, verifyArchive } from './release-assets.ts';
+import {
+  archiveName,
+  findDraftRelease,
+  missingTargets,
+  RELEASE_TARGETS,
+  verifyArchive,
+} from './release-assets.ts';
 
 const tag = 'v2026.12.8-dbx.7';
 const revision = 'a'.repeat(40);
+
+test('fresh draft visibility retries are bounded and never retry a published release', async () => {
+  let calls = 0;
+  let waits = 0;
+  const wait = async () => {
+    waits += 1;
+  };
+  const draft = { tag_name: tag, draft: true, id: 1, assets: [] };
+  expect(await findDraftRelease(tag, () => (++calls === 1 ? [] : [draft]), wait)).toEqual(draft);
+  expect(calls).toBe(2);
+  expect(waits).toBe(1);
+  calls = 0;
+  waits = 0;
+  await expect(
+    findDraftRelease(
+      tag,
+      () => {
+        calls += 1;
+        return [];
+      },
+      wait,
+    ),
+  ).rejects.toThrow('existing draft');
+  expect(calls).toBe(6);
+  expect(waits).toBe(5);
+  waits = 0;
+  await expect(findDraftRelease(tag, () => [{ ...draft, draft: false }], wait)).rejects.toThrow(
+    'immutable',
+  );
+  expect(waits).toBe(0);
+});
 
 test('only missing platforms enter the runner matrix; partial uploads fail closed', () => {
   expect(missingTargets([], tag)).toEqual([...RELEASE_TARGETS]);

@@ -25,17 +25,39 @@ function output(command: string[]): string {
 
 type ReleaseAsset = { id: number; name: string };
 
-function draftRelease(repo: string, tag: string): { id: number; assets: ReleaseAsset[] } {
-  const releases: unknown = JSON.parse(
-    output(['gh', 'api', `repos/${repo}/releases?per_page=100`]),
+export async function findDraftRelease(
+  tag: string,
+  list: () => unknown,
+  wait: () => Promise<unknown>,
+): Promise<Record<string, unknown>> {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const releases = list();
+    if (!Array.isArray(releases)) throw new Error('Invalid GitHub release list');
+    const release = releases.find(
+      (entry): entry is Record<string, unknown> =>
+        typeof entry === 'object' && entry !== null && entry.tag_name === tag,
+    );
+    if (release) {
+      if (release.draft !== true) throw new Error('Published releases are immutable');
+      return release;
+    }
+    // A freshly created draft can take a moment to appear in GitHub's release list.
+    if (attempt < 5) await wait();
+  }
+  throw new Error('Expected an existing draft release');
+}
+
+async function draftRelease(
+  repo: string,
+  tag: string,
+): Promise<{ id: number; assets: ReleaseAsset[] }> {
+  const release = await findDraftRelease(
+    tag,
+    () => JSON.parse(output(['gh', 'api', `repos/${repo}/releases?per_page=100`])),
+    () => Bun.sleep(2_000),
   );
-  if (!Array.isArray(releases)) throw new Error('Invalid GitHub release list');
-  const release = releases.find(
-    (entry): entry is Record<string, unknown> =>
-      typeof entry === 'object' && entry !== null && entry.tag_name === tag && entry.draft === true,
-  );
-  if (!release || typeof release.id !== 'number' || !Array.isArray(release.assets)) {
-    throw new Error('Expected an existing draft; published releases are immutable');
+  if (typeof release.id !== 'number' || !Array.isArray(release.assets)) {
+    throw new Error('Invalid draft release');
   }
   const assets = release.assets.map((asset: unknown) => {
     if (
@@ -134,7 +156,7 @@ async function main(): Promise<void> {
   const revision = values.revision ?? output(['git', 'rev-parse', `refs/tags/${tag}^{commit}`]);
   const directory = resolve(values.dir);
   mkdirSync(directory, { recursive: true });
-  const release = draftRelease(values.repo, tag);
+  const release = await draftRelease(values.repo, tag);
   if (values.upload) {
     const platform = values.platform ?? process.platform;
     const architecture = values.architecture ?? process.arch;
