@@ -14,14 +14,17 @@
     "./prompts": "./src/prompts.ts",
     "./stdio": "./src/stdio.ts",
     "./http": "./src/http.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./skills": "./src/skills.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "catalog:",
     "@turboslide/agent": "workspace:*",
     "@turboslide/identity": "workspace:*",
     "@turboslide/schema": "workspace:*",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "skills": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

@@ -18,6 +18,8 @@ import { lintLists } from '@turboslide/cli/deps/theme';
 import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
 import { createMcpHttpHandler, SESSION_HEADER } from '@turboslide/mcp/http';
 import type { McpHttpHandler } from '@turboslide/mcp/http';
+import { loadSkills } from '@turboslide/mcp/skills';
+import type { SkillSourceOptions } from '@turboslide/mcp/skills';
 import { createMcpServer } from '@turboslide/mcp/server';
 import type { DeckSource } from '@turboslide/mcp/resources';
 import { BUNDLE_MAX_BYTES, BUNDLE_MEDIA_TYPE } from '@turboslide/store/bundle';
@@ -144,23 +146,24 @@ function assetRouteOf(pathname: string): AssetRoute | null {
   }
 }
 
-export type ServerOptions = HeaderContentOptions & {
-  directory: string;
-  port: number;
-  stateDir?: string;
-  /** Persistent per-user file storage; the supplied deck is a read-only seed. */
-  fileStorageDir?: string;
-  postgresConnectionUri?: string;
-  /** Dedicated application storage schema, independent of the connecting database role. */
-  postgresSchema?: string;
-  postgresConnectionEndpoint?: PostgresConnectionEndpoint;
-  /** Mount all browser routes under this prefix; leave empty for a standalone origin. */
-  basePath?: string;
-  /** Hide file management and inbound file controls in the browser, not the HTTP API. */
-  disableFileActions?: boolean;
-  /** A separate mirror per test or process. The default is under the server state directory. */
-  overlayRoot?: string;
-};
+export type ServerOptions = HeaderContentOptions &
+  SkillSourceOptions & {
+    directory: string;
+    port: number;
+    stateDir?: string;
+    /** Persistent per-user file storage; the supplied deck is a read-only seed. */
+    fileStorageDir?: string;
+    postgresConnectionUri?: string;
+    /** Dedicated application storage schema, independent of the connecting database role. */
+    postgresSchema?: string;
+    postgresConnectionEndpoint?: PostgresConnectionEndpoint;
+    /** Mount all browser routes under this prefix; leave empty for a standalone origin. */
+    basePath?: string;
+    /** Hide file management and inbound file controls in the browser, not the HTTP API. */
+    disableFileActions?: boolean;
+    /** A separate mirror per test or process. The default is under the server state directory. */
+    overlayRoot?: string;
+  };
 
 type ViewerDeck = { directory: string; title: string };
 type ViewerBackend = {
@@ -187,6 +190,8 @@ function digest(value: string): string {
 }
 
 export async function startServer(options: ServerOptions) {
+  const skills = loadSkills(options);
+  await skills;
   const basePath = normalizeBasePath(options.basePath);
   const headerContent = await renderHeaderContent(options);
   const directory = realpathSync(options.directory);
@@ -468,6 +473,7 @@ export async function startServer(options: ServerOptions) {
           }),
       };
       const created = createMcpServer({
+        skills,
         dispatcher,
         resolveTarget: async (targetId) => {
           await context.refreshDecks();
@@ -486,7 +492,11 @@ export async function startServer(options: ServerOptions) {
       });
       return {
         server: created.server,
-        facts: { deckId, user: identity.user, tools: created.tools.map((entry) => entry.name) },
+        facts: {
+          deckId,
+          user: identity.user,
+          tools: created.catalogTools.map((entry) => entry.name),
+        },
       };
     },
   });

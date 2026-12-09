@@ -1,4 +1,4 @@
-import { chmodSync, cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
@@ -9,6 +9,7 @@ import {
   buildEditorAssets,
   VIEWER_RUNTIME_FILE,
 } from '../apps/server/src/browser-assets.ts';
+import { SKILLS_ENV, SKILLS_REPOSITORY, SkillCommit } from '../packages/mcp/src/skills.ts';
 import { DEFAULT_SERVER_DECK } from '../apps/server/src/shared.ts';
 import { requireBunVersion, RUNTIME_LOCKFILE, RUNTIME_READY_FILE } from './prepare-runtime.ts';
 
@@ -21,7 +22,10 @@ export async function buildApplication(
   version: string,
   revision: string,
 ): Promise<void> {
+  SkillCommit.parse(revision);
   const root = resolve(import.meta.dir, '..');
+  if (resolve(bundle) === root)
+    throw new Error('Cannot build an application over its source checkout');
   const manifest = await Bun.file(join(root, RELEASE_RUNTIME_PACKAGE, 'package.json')).json();
   const catalog = (await Bun.file(join(root, 'package.json')).json()).workspaces;
   const minimumVersion = catalog.catalog['bun-types'] as string;
@@ -31,6 +35,8 @@ export async function buildApplication(
     if (dependencyVersion !== expected)
       throw new Error(`Update the runtime package and lockfile for ${name}`);
   }
+  // Remove snapshots left by an older build into the same generated output directory.
+  rmSync(join(bundle, 'skills'), { recursive: true, force: true });
   const browser = join(bundle, 'resources/viewer');
   mkdirSync(browser, { recursive: true });
   await buildEditorAssets(browser);
@@ -71,7 +77,6 @@ export async function buildApplication(
       'packages/export/src/calibration/calibration.json',
       'resources/export/src/calibration/calibration.json',
     ],
-    ['skills', 'skills'],
     [DEFAULT_SERVER_DECK, DEFAULT_SERVER_DECK],
     ['LICENSE', 'LICENSE'],
     ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md'],
@@ -109,6 +114,8 @@ export async function buildApplication(
 const root = new URL('../../', import.meta.url);
 process.env.TURBOSLIDE_PACKAGES_DIR = fileURLToPath(new URL('resources/', root));
 process.env.${BROWSER_ASSETS_VARIABLE} = fileURLToPath(new URL('resources/viewer/', root));
+process.env.${SKILLS_ENV.commit} ??= ${JSON.stringify(revision)};
+process.env.${SKILLS_ENV.repository} ??= ${JSON.stringify(SKILLS_REPOSITORY)};
 process.env.TURBOSLIDE_PAPER_DIST = fileURLToPath(new URL('resources/paper/', root));
 await import('./dist/main.mjs');
 `,
@@ -142,7 +149,7 @@ await import('./dist/main.mjs');
           server: 'bin/dbx-slides-server',
           serverModule: SERVER_MODULE,
           defaultDeck: DEFAULT_SERVER_DECK,
-          skills: 'skills',
+          skills: { repository: SKILLS_REPOSITORY, commit: revision },
         },
         contracts: {
           describe: 'contracts/describe.json',

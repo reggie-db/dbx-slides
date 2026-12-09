@@ -35,7 +35,9 @@ charts, diagrams, and visual review. The optional
 [`business-value-slides`](skills/business-value-slides/SKILL.md) skill supplies
 30 named editable components with descriptions, exact input pointers and individual native
 JSON resources. It loads one component at a time, not a whole deck. See the
-[skill catalog and independent installation](skills/README.md).
+[skill catalog and independent installation](skills/README.md). The MCP server also exposes
+`list_skills`, `get_skill` and `read_skill_file`, plus `skill://` resources and Skills extension
+methods. See [Skills over MCP](docs/mcp-skills.md) for progressive loading and commit pins.
 
 List the available skills from this repository:
 
@@ -65,8 +67,10 @@ bunx skills add reggie-db/dbx-slides \
 `bun run release:bundle` creates one prebuilt JavaScript application archive,
 `dbx-slides-<version>-bun.tar.gz`, and its SHA-256 checksum. It builds the browser editor
 JavaScript and CSS, transpiles the standalone viewer runtime once, and bundles the Bun server
-and CLI with bundle-safe dependencies. Fonts, themes, shader resources, contracts, skills and
-the selected default deck are included. No workspace packages, host-installed `node_modules`,
+and CLI with bundle-safe dependencies. Fonts, themes, shader resources, contracts and
+the selected default deck are included. Skills are loaded from a commit-keyed cache, downloading
+a missing snapshot on boot. The default pin is the release build commit; use `--skills-commit`
+or `DBX_SLIDES_SKILLS_COMMIT` to select another full GitHub commit. No workspace packages, host-installed `node_modules`,
 native addon binaries or standalone executable are shipped.
 
 The builder checks out the annotated tag in a disposable worktree, installs its locked

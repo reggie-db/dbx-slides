@@ -33,6 +33,7 @@ The documents of Turboslide. Start with the first table. `docs/readme/docs-index
 | [hosting-chromium.md](hosting-chromium.md)         | Renders and exports inside the Vercel function                                                                                                          |
 | [html-layers.md](html-layers.md)                   | A deck's and a slide's own HTML and CSS layers, and the server's sanitizer                                                                              |
 | [editor-host-bridge.md](editor-host-bridge.md)     | The embedded editor bridge and host-owned file actions                                                                                                  |
+| [mcp-skills.md](mcp-skills.md)                     | MCP skill discovery, commit-pinned boot loading and cache lifecycle                                                                                     |
 | [release-installation.md](release-installation.md) | The prebuilt application archive and installation contract                                                                                              |
 | [native.md](native.md)                             | The Rust crate with its napi and wasm bindings                                                                                                          |
 | [export-verification.md](export-verification.md)   | The verify loop, the render worker and the calibration constants                                                                                        |

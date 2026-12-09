@@ -10,7 +10,8 @@
   "dependencies": {
     "sharp": "0.35.5",
     "jsdom": "26.1.0",
-    "playwright-core": "1.62.1"
+    "playwright-core": "1.62.1",
+    "skills": "^1"
   },
   "trustedDependencies": [
     "sharp"

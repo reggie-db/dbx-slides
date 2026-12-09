@@ -4,6 +4,10 @@ import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { SKILLS_REPOSITORY } from '../packages/mcp/src/skills.ts';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -14,6 +18,11 @@ const root = resolve(values.root);
 const manifest = await Bun.file(join(root, 'release.json')).json();
 assert.equal(manifest.formatVersion, 2);
 assert.match(manifest.revision, /^[a-f0-9]{40}$/);
+assert.deepEqual(manifest.entrypoints.skills, {
+  repository: SKILLS_REPOSITORY,
+  commit: manifest.revision,
+});
+assert.equal(await Bun.file(join(root, 'skills/business-value-slides/SKILL.md')).exists(), false);
 const seed = join(root, manifest.entrypoints.defaultDeck);
 const original = await readFile(join(seed, 'deck.json'));
 const deck = JSON.parse(original.toString());
@@ -103,6 +112,43 @@ try {
     );
     return response;
   };
+  const mcpUrl = new URL('mcp', base);
+  mcpUrl.searchParams.set('user', 'release.smoke+iframe@example.com');
+  mcpUrl.searchParams.set('deck', deck.id);
+  const mcp = new Client({ name: 'release-smoke', version: '0' });
+  await mcp.connect(new StreamableHTTPClientTransport(mcpUrl));
+  try {
+    const listed = await mcp.callTool({ name: 'list_skills', arguments: {} });
+    assert(JSON.stringify(listed).includes('business-value-slides'));
+    assert(JSON.stringify(listed).includes('turboslide-api'));
+    const file = await mcp.callTool({
+      name: 'read_skill_file',
+      arguments: { name: 'business-value-slides', path: 'references/catalog.json' },
+    });
+    assert.notEqual(file.isError, true);
+    assert(
+      (await mcp.readResource({ uri: 'skill://business-value-slides/SKILL.md' })).contents.length >
+        0,
+    );
+  } finally {
+    await mcp.close();
+  }
+  const stdio = new Client({ name: 'release-stdio-smoke', version: '0' });
+  const stdioTransport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(root, 'apps/cli/run.mjs'), 'mcp', '--deck', seed],
+    cwd: scratch,
+    stderr: 'inherit',
+    env,
+  });
+  try {
+    await stdio.connect(stdioTransport);
+    const listed = await stdio.callTool({ name: 'list_skills', arguments: {} });
+    assert(JSON.stringify(listed).includes('business-value-slides'));
+  } finally {
+    await stdio.close();
+    await stdioTransport.close();
+  }
   const document = await (await request('api/document')).json();
   assert.equal(document.deck.id, deck.id);
   const editor = await (await request('editor')).text();

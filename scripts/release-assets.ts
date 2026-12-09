@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { SKILLS_REPOSITORY } from '../packages/mcp/src/skills.ts';
 import { requireBunVersion, RUNTIME_LOCKFILE, RUNTIME_READY_FILE } from './prepare-runtime.ts';
 
 /** JavaScript/resources only. Native dependencies are selected during runtime preparation. */
@@ -132,6 +133,10 @@ export async function verifyArchive(
   )
     throw new Error('Archive manifest does not match the release target');
   const record = manifest as Record<string, unknown>;
+  const entrypoints = record.entrypoints as Record<string, unknown> | undefined;
+  const skillPin = entrypoints?.skills as Record<string, unknown> | undefined;
+  if (skillPin?.repository !== SKILLS_REPOSITORY || skillPin.commit !== revision)
+    throw new Error('Archive skills must be pinned to the release build commit');
   const runtime = record.runtime as Record<string, unknown> | undefined;
   if (
     runtime?.name !== 'bun' ||
@@ -153,6 +158,7 @@ export async function verifyArchive(
         path.split('/').includes('..') ||
         path.split('/').includes('node_modules') ||
         path.endsWith(`/${RUNTIME_READY_FILE}`) ||
+        path.startsWith('dbx-slides/skills/') ||
         /\.(?:node|dylib|so|dll)$/.test(path),
     )
   )

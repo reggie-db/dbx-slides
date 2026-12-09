@@ -7,7 +7,7 @@ packages:
   - tooling/*
 
 # The default catalog pins shared dependencies to exact versions (SPEC 3.2), except the
-# explicitly compatible Fireargs range used alongside dbx-tools.
+# explicitly compatible Fireargs and skills ranges used alongside dbx-tools.
 # Packages reference these with "catalog:". Never pin "latest"; a version bump goes
 # through a PR that runs the full acceptance suite.
 catalog:
@@ -88,6 +88,9 @@ catalog:
   react-dom: 19.3.0
   resend: 6.28.0
   sharp: 0.35.5
+  # Match the skills CLI range used by dbx-tools.
+  skills: ^1
+  yaml: 2.9.1
   tsdown: 0.23.0
   turbo: 2.10.12
   typescript: 6.0.3

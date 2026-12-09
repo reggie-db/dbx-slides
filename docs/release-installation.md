@@ -28,7 +28,7 @@ The manifest includes:
     "server": "bin/dbx-slides-server",
     "serverModule": "apps/server/run.mjs",
     "defaultDeck": "decks/dbx-tools",
-    "skills": "skills"
+    "skills": { "repository": "reggie-db/dbx-slides", "commit": "<full-build-sha>" }
   }
 }
 ```
@@ -78,6 +78,11 @@ credentials. It is installation state and must not be republished in a release a
   is bundled. Fonts, theme CSS, calibration data and generated contracts are also copied.
 - Optional Turboslide native/wasm effects and serverless Chromium are not installed automatically.
   The existing TypeScript effects backend and configured/system Chromium discovery remain in use.
+
+Skill files are not copied into the archive. The release launcher pins GitHub skill loading to
+the build commit; boot reuses a validated commit-keyed cache or downloads the missing snapshot.
+The pin can be overridden independently with `--skills-commit` or `DBX_SLIDES_SKILLS_COMMIT`.
+See [Skills over MCP](mcp-skills.md) for options, offline cache reuse and discovery.
 
 Pinned versions are owned by `scripts/runtime-package/package.json` and its registry-independent
 lockfile. The application builder checks root versions against the workspace catalog and refuses

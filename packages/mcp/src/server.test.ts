@@ -89,7 +89,9 @@ describe('createMcpServer', () => {
       'deck_version_list',
     ]);
     const listed = await client.listTools();
-    expect(listed.tools.map((tool) => tool.name)).toEqual(created.tools.map((entry) => entry.name));
+    expect(
+      listed.tools.filter((tool) => tool.name.startsWith('deck_')).map((tool) => tool.name),
+    ).toEqual(created.tools.map((entry) => entry.name));
     const update = listed.tools.find((tool) => tool.name === 'deck_update_block');
     expect(update?.inputSchema.required).toContain('baseRevision');
     expect(update?.outputSchema?.type).toBe('object');
@@ -178,7 +180,9 @@ describe('createMcpServer', () => {
       'deck_version_list',
     ]);
     const listed = await client.listTools();
-    expect(listed.tools.map((tool) => tool.name)).toEqual(['deck_get_info', 'deck_version_list']);
+    expect(
+      listed.tools.filter((tool) => tool.name.startsWith('deck_')).map((tool) => tool.name),
+    ).toEqual(['deck_get_info', 'deck_version_list']);
     const refused = await client.callTool({
       name: 'deck_update_block',
       arguments: { slideId: 'thesis', blockId: 'big', path: '/text', value: 'x', baseRevision: 3 },
@@ -210,7 +214,9 @@ describe('createMcpServer', () => {
       action === 'version.list' ? new ForbiddenError('no history') : undefined,
     );
     const names = async (client: Client) =>
-      (await client.listTools()).tools.map((tool) => tool.name);
+      (await client.listTools()).tools
+        .filter((tool) => tool.name.startsWith('deck_'))
+        .map((tool) => tool.name);
     for (let round = 0; round < 2; round += 1) {
       expect(await names(readOnly.client)).toEqual(['deck_get_info', 'deck_version_list']);
       expect(await names(writer.client)).toEqual([

@@ -171,7 +171,8 @@ Commands
   fonts build [--check] [--python <bin>] [--out <dir>]
                                     cut the export font set into packages/fonts/export (scripts/build-fonts.py)
   generate                          the contracts generator (pnpm generate:contracts)
-  mcp [--derived <dir>]             the MCP server over stdio: deck_* tools, deck:// resources, the deck_review prompt
+  mcp [--derived <dir>] [--skills-commit <sha>] [--skills-repository <owner/repo>] [--skills-cache-dir <dir>]
+                                    MCP over stdio: native deck actions and read-only skills; skill flags override DBX_SLIDES_SKILLS_*
 
 Collaboration (every command takes --to <studio> to run on a hosted deck)
   comment add <anchor> -m <text> [--mention <who>] [--assign <who>]

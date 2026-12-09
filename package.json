@@ -61,7 +61,8 @@
     "turbo": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@modelcontextprotocol/sdk": "catalog:"
   },
   "workspaces": {
     "packages": [
@@ -135,7 +136,9 @@
       "vite": "8.2.2",
       "vitest": "4.1.11",
       "wrangler": "4.146.0",
-      "zod": "4.6.1"
+      "zod": "4.6.1",
+      "skills": "^1",
+      "yaml": "2.9.1"
     },
     "catalogs": {
       "sanitizer": {

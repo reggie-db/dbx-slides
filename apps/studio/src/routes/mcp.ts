@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { requestDeckId } from '@turboslide/agent/http/auth';
 import { createMcpHttpHandler } from '@turboslide/mcp/http';
 import type { McpHttpHandler } from '@turboslide/mcp/http';
+import { loadSkills, SKILLS_ENV } from '@turboslide/mcp/skills';
 import { createMcpServer } from '@turboslide/mcp/server';
 
 import { DEFAULT_DECK, deckDispatcher, readRenderUrl } from '../server/actions';
@@ -15,6 +16,7 @@ import {
   toolRefusalFor,
 } from '../server/agent-gate';
 import { agentAuthor, MCP_DEFAULT_AUTHOR, requireAgentAuth } from '../server/auth';
+import { buildCommit } from '../server/build-commit';
 import { refuseForeignOrigin } from '../server/headers';
 
 // /mcp (SPEC 7.3 "streamable HTTP at /mcp in the studio (M4) for hosted clients"; MILESTONES M4
@@ -40,6 +42,7 @@ import { refuseForeignOrigin } from '../server/headers';
 // naming the scope it lacks (server/agent-gate.ts toolRefusalFor).
 
 const HANDLER = Symbol.for('turboslide.studio.mcp');
+declare const __TURBOSLIDE_BUILD_COMMIT__: string | null | undefined;
 
 function handler(): McpHttpHandler {
   const holder = globalThis as unknown as Record<symbol, McpHttpHandler | undefined>;
@@ -59,7 +62,22 @@ function handler(): McpHttpHandler {
         if (error instanceof RangeError) throw new RangeError(deckNotFound(deckId));
         throw error;
       }
+      const production = process.env.NODE_ENV === 'production';
+      const commit =
+        process.env[SKILLS_ENV.commit] ??
+        (production
+          ? typeof __TURBOSLIDE_BUILD_COMMIT__ === 'string'
+            ? __TURBOSLIDE_BUILD_COMMIT__
+            : (buildCommit() ?? undefined)
+          : undefined);
+      if (production && commit === undefined)
+        throw new Error(
+          'Studio MCP skills require a full build commit or DBX_SLIDES_SKILLS_COMMIT',
+        );
+      const skills = loadSkills({ skillsCommit: commit });
+      await skills;
       const created = createMcpServer({
+        skills,
         dispatcher: gatedDispatcher(deck.dispatcher, caller, {
           deckId,
           deckNamed: named !== undefined,
@@ -80,7 +98,7 @@ function handler(): McpHttpHandler {
         facts: {
           deckId,
           author: author.kind === 'agent' ? `agent:${author.runId ?? ''}` : author.name,
-          tools: created.tools.map((entry) => entry.name),
+          tools: created.catalogTools.map((entry) => entry.name),
           attached: deck.session?.id ?? null,
         },
       };

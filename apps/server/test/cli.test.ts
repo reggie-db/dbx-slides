@@ -329,3 +329,27 @@ describe('Fireargs server CLI', () => {
     expect(stdout).not.toContain('TURBOSLIDE_');
   });
 });
+
+test('pinned GitHub skills use CLI or env with full immutable commit validation', async () => {
+  const commit = 'a'.repeat(40);
+  expect(
+    await parse(['--skills-commit', commit, '--skills-cache-dir', './cache'], {
+      [SERVER_ENV.skillsCommit]: 'b'.repeat(40),
+    }),
+  ).toEqual({ port: 4321, skillsCommit: commit, skillsCacheDir: './cache' });
+  expect(
+    await parse([], {
+      [SERVER_ENV.skillsCommit]: commit,
+      [SERVER_ENV.skillsRepository]: 'example/slides',
+      [SERVER_ENV.skillsCacheDir]: './cache',
+    }),
+  ).toEqual({
+    port: 4321,
+    skillsCommit: commit,
+    skillsRepository: 'example/slides',
+    skillsCacheDir: './cache',
+  });
+  for (const value of ['main', 'v1', 'abcdef0', '../escape'])
+    await expect(parse(['--skills-commit', value])).rejects.toThrow();
+  await expect(parse(['--skills-repository', 'https://other.invalid/repo'])).rejects.toThrow();
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCommit } from './build-commit';
+import { buildCommit, buildDefine } from './build-commit';
 
 // The build commit stamp (docs/archive/rounds/POLISH.md section 0 item 1): the platform's sha when it names one,
 // else the stamp a CLI deploy passes, never an empty platform value over the stamp (the guard's
@@ -29,4 +29,15 @@ describe('buildCommit', () => {
     expect(buildCommit({ VERCEL_GIT_COMMIT_SHA: '', TURBOSLIDE_BUILD_COMMIT: '' })).toBe(null);
     expect(buildCommit({ TURBOSLIDE_BUILD_COMMIT: 'abc' })).toBe(null);
   });
+});
+
+it('embeds the full skill pin alongside the short footer commit', () => {
+  expect(buildDefine({ TURBOSLIDE_BUILD_COMMIT: SHA })).toEqual({
+    __TURBOSLIDE_BUILD__: JSON.stringify(SHA.slice(0, 7)),
+    __TURBOSLIDE_BUILD_COMMIT__: JSON.stringify(SHA),
+  });
+  expect(buildDefine({ TURBOSLIDE_BUILD_COMMIT: 'abcdef0' }).__TURBOSLIDE_BUILD_COMMIT__).toBe(
+    'null',
+  );
+  expect(buildDefine({}).__TURBOSLIDE_BUILD_COMMIT__).toBe('null');
 });

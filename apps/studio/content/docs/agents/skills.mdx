@@ -1,9 +1,9 @@
 ---
 title: Skills
-description: Four skills that teach an AI agent how to write slides, call the actions, drive an open page and check its work.
+description: Discover authoring, design and business-value skills through the native MCP server.
 ---
 
-A skill is a folder with a `SKILL.md` file that an agent reads before it starts a task. Turboslide has four skills in the `skills/` folder of the repository. Each skill has a `references/` folder with generated tables of the actions that it uses.
+A skill is a folder with a `SKILL.md` file that an agent reads before it starts a task. The `skills/` folder includes the four upstream product skills plus presentation-design and business-value-slides. Their Markdown instructions and supporting files are available through the native MCP server.
 
 | Skill                                                                                                       | Use it to                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,3 +13,17 @@ A skill is a folder with a `SKILL.md` file that an agent reads before it starts 
 | [turboslide-verify](https://github.com/Kevin-Liu-01/Turboslide/blob/main/skills/turboslide-verify/SKILL.md) | Check a presentation by its output: render both appearances, read the contact sheet, run the linter, and compare downloads with the web render.   |
 
 Give an agent the skill that matches its task. For most tasks, give it turboslide-api. Before the agent reports that the work is done, have it use turboslide-verify.
+
+## MCP discovery
+
+Call `list_skills` for names and descriptions, then `get_skill` with `{ name }` for the relevant
+instructions. `read_skill_file` takes `{ name, path }` to load a supporting catalog, input card,
+recipe or native JSON asset. These are read-only tools, separate from deck-edit approvals.
+Resource-aware clients can instead read `skill://index.json`, a selected
+`skill://<name>/SKILL.md`, and its referenced files. The server also advertises Skills extension
+methods for clients that support them. Client hosts remain responsible for skill activation.
+
+Release builds pin skill content to their build commit, download a missing snapshot on boot
+and reuse it from the commit-keyed cache. `--skills-commit` or `DBX_SLIDES_SKILLS_COMMIT` selects
+another full GitHub commit. See [the repository guide](https://github.com/reggie-db/dbx-slides/blob/main/docs/mcp-skills.md)
+for cache options and the current Skills Beta versus SDK protocol compatibility boundary.

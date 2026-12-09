@@ -50,6 +50,8 @@ const window = new JSDOM('').window;
 window.close();
 const { chromium } = await import('playwright-core');
 if (typeof chromium.launch !== 'function') throw new Error('Invalid Playwright installation');
+const skills = await import('skills');
+if (typeof skills.resolveSource !== 'function' || typeof skills.installSkills !== 'function' || typeof skills.getSupportedAgents !== 'function') throw new Error('Invalid skills installation');
 `;
     const result = Bun.spawn([process.execPath, '--eval', script], {
       cwd: root,

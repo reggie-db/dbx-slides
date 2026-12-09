@@ -165,7 +165,9 @@ describe('createMcpHttpHandler', () => {
     expect(handler.sessions()).toHaveLength(1);
     expect(handler.sessions()[0]?.facts).toEqual({ deck: 'fixture', tools: 1 });
     const tools = await client.listTools();
-    expect(tools.tools.map((tool) => tool.name)).toEqual(['deck_get_info']);
+    expect(
+      tools.tools.filter((tool) => tool.name.startsWith('deck_')).map((tool) => tool.name),
+    ).toEqual(['deck_get_info']);
     const result = await client.callTool({ name: 'deck_get_info', arguments: {} });
     expect(result.structuredContent).toMatchObject({ id: 'fixture', revision: 3 });
     await transport.terminateSession();
@@ -176,7 +178,9 @@ describe('createMcpHttpHandler', () => {
     const { handler } = handlerWith({ withView: true });
     const { client } = await connect(handler);
     const tools = await client.listTools();
-    expect(tools.tools.map((tool) => tool.name)).toEqual(['deck_get_info', 'deck_goto_slide']);
+    expect(
+      tools.tools.filter((tool) => tool.name.startsWith('deck_')).map((tool) => tool.name),
+    ).toEqual(['deck_get_info', 'deck_goto_slide']);
     const result = await client.callTool({
       name: 'deck_goto_slide',
       arguments: { slideId: 'thesis' },
@@ -249,7 +253,9 @@ describe('createMcpHttpHandler', () => {
     expect(list.status).toBe(200);
     const body = (await list.json()) as { id: number; result: { tools: { name: string }[] } };
     expect(body.id).toBe(7);
-    expect(body.result.tools.map((tool) => tool.name)).toEqual(['deck_get_info']);
+    expect(
+      body.result.tools.filter((tool) => tool.name.startsWith('deck_')).map((tool) => tool.name),
+    ).toEqual(['deck_get_info']);
     expect(second.created).toEqual([sessionId]);
     expect(second.handler.sessions()).toHaveLength(1);
     expect(second.handler.sessions()[0]).toMatchObject({
@@ -309,7 +315,9 @@ describe('createMcpHttpHandler', () => {
     const { handler } = handlerWith({ denyToken: true });
     await expect(connect(handler)).rejects.toThrow(/401/);
     const { client } = await connect(handler, '/mcp', { authorization: 'Bearer secret' });
-    expect((await client.listTools()).tools).toHaveLength(1);
+    expect(
+      (await client.listTools()).tools.filter((tool) => tool.name.startsWith('deck_')),
+    ).toHaveLength(1);
   });
 
   it('answers a refusal the factory throws (the host gate, hardening H2) with its status', async () => {

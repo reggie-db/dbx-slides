@@ -11,6 +11,9 @@ export type Parsed = {
 /** Flags that take a value (SPEC 7.2 and the M1 acceptance lines). */
 export const VALUED_FLAGS: ReadonlySet<string> = new Set([
   'deck',
+  'skills-commit',
+  'skills-repository',
+  'skills-cache-dir',
   'author',
   'author-id',
   'theme',

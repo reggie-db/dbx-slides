@@ -58,3 +58,17 @@ The content skill is now `skills/business-value-slides/`. Its catalog and indivi
 use objectives, outcomes and business value terminology. The optional brand preset uses
 dbx-tools identity colors. The preview has no brand override by default. These clarifications
 change the initial name and example identity, not the accepted distribution or execution decision.
+
+## MCP distribution clarification, 2026-12-09
+
+The native MCP server now publishes repository skills through one read-only registry with
+extension methods, ordinary resources and three compatibility tools. Content remains in
+`skills/`; there are no component-specific execution tools or maintained MCP content copies.
+
+At the user's request, release archives now record their build commit instead of copying
+`skills/`. Boot uses a complete commit-keyed cache snapshot or installs the missing snapshot
+from GitHub through the `skills` library. An explicit full commit can update content independently
+of the engine. This supersedes the earlier optional archive-copy statement and adds an optional
+startup download, while preserving Git as the source of truth and the native action table as
+the execution owner. See [Skills over MCP](../mcp-skills.md) for the operational contract and
+current protocol compatibility boundary.

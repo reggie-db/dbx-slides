@@ -31,5 +31,10 @@ export function buildCommit(
 export function buildDefine(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Record<string, string> {
-  return { __TURBOSLIDE_BUILD__: JSON.stringify(buildCommit(env)?.slice(0, 7) ?? null) };
+  const commit = buildCommit(env);
+  return {
+    __TURBOSLIDE_BUILD__: JSON.stringify(commit?.slice(0, 7) ?? null),
+    // MCP skills need an immutable pin even when deployment variables are build-only.
+    __TURBOSLIDE_BUILD_COMMIT__: JSON.stringify(commit?.length === 40 ? commit : null),
+  };
 }

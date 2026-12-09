@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { SKILLS_REPOSITORY } from '../packages/mcp/src/skills.ts';
 import { RUNTIME_LOCKFILE } from './prepare-runtime.ts';
 import {
   archiveName,
@@ -92,6 +93,7 @@ test('prebuilt application requires checksum, identity, runtime assets and no na
       name: 'dbx-slides',
       version: tag.slice(1),
       revision,
+      entrypoints: { skills: { repository: SKILLS_REPOSITORY, commit: revision } },
       runtime: {
         name: 'bun',
         minimumVersion: Bun.version,
@@ -137,12 +139,18 @@ test('prebuilt application requires checksum, identity, runtime assets and no na
     for (const changed of [
       { revision: 'b'.repeat(40) },
       { version: '2026.12.8-dbx.11' },
+      { entrypoints: { skills: { repository: SKILLS_REPOSITORY, commit: 'b'.repeat(40) } } },
       { runtime: { ...manifest.runtime, minimumVersion: '999.0.0' } },
     ]) {
       await pack({ ...manifest, ...changed });
       await expect(verifyArchive(directory, tag, revision)).rejects.toThrow();
     }
     await pack(manifest);
+    mkdirSync(join(root, 'skills/copied'), { recursive: true });
+    writeFileSync(join(root, 'skills/copied/SKILL.md'), 'duplicate');
+    await pack(manifest);
+    await expect(verifyArchive(directory, tag, revision)).rejects.toThrow('unsafe paths');
+    rmSync(join(root, 'skills'), { recursive: true });
     mkdirSync(join(root, 'node_modules/sharp'), { recursive: true });
     writeFileSync(join(root, 'node_modules/sharp/sharp.node'), 'native');
     await pack(manifest);

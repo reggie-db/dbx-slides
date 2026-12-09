@@ -25,6 +25,8 @@ import type { SheetMap } from '@turboslide/headless/sheet';
 import { countsBySlide, lintDeck, lintStatic } from '@turboslide/lint/run';
 import type { LintLayers } from '@turboslide/lint/run';
 import type { DeckSource } from '@turboslide/mcp/resources';
+import { loadSkills } from '@turboslide/mcp/skills';
+import type { SkillRegistry } from '@turboslide/mcp/skills';
 import { createMcpServer } from '@turboslide/mcp/server';
 import { redirectConsoleToStderr, serveStdio } from '@turboslide/mcp/stdio';
 import type { DeckDocument, Slide } from '@turboslide/schema/deck';
@@ -688,10 +690,12 @@ export function createDeckServer(
   env: HandlerEnv,
   deckId: string,
   version: string,
+  skills?: Promise<SkillRegistry>,
 ): ReturnType<typeof createMcpServer> {
   const context: ActionContext = { author: env.author, deckDir: env.dir };
   const dispatcher = createDeckDispatcher(env);
   return createMcpServer({
+    skills,
     dispatcher,
     source: fileDeckSource(env, deckId, dispatcher),
     author: context.author,
@@ -716,9 +720,18 @@ export async function mcp(ctx: CommandContext): Promise<number> {
     author: ctx.author,
     log: (line) => ctx.out.warn(line),
   };
-  const { server, tools } = createDeckServer(env, loaded.deck.id, cliVersion());
+  const skills = loadSkills(
+    {
+      skillsCommit: flagString(ctx.args, 'skills-commit'),
+      skillsRepository: flagString(ctx.args, 'skills-repository'),
+      skillsCacheDir: flagString(ctx.args, 'skills-cache-dir'),
+    },
+    ctx.env,
+  );
+  await skills;
+  const { server, catalogTools } = createDeckServer(env, loaded.deck.id, cliVersion(), skills);
   ctx.out.warn(
-    `turboslide mcp: ${loaded.deck.id} at revision ${loaded.deck.revision} from ${dir}; ${tools.length} tools; derived files under ${derived}; stdio`,
+    `turboslide mcp: ${loaded.deck.id} at revision ${loaded.deck.revision} from ${dir}; ${catalogTools.length} tools; derived files under ${derived}; stdio`,
   );
   await serveStdio(server);
   ctx.out.warn('turboslide mcp: connection closed');

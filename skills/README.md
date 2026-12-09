@@ -2,7 +2,7 @@
 
 Each skill is a directory with a `SKILL.md` entrypoint. Install only the skills needed by
 the authoring host. The native product skills document execution; optional content skills
-add resources without adding runtime tools.
+add resources without adding component-specific execution tools.
 
 | Skill                                                   | Purpose                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -19,7 +19,9 @@ The public source is `reggie-db/dbx-slides`, path `skills/business-value-slides`
 Use the host's existing skill installer with that repository/path and an explicitly reviewed
 commit SHA. Install the whole directory so relative resource paths resolve. No Bun install,
 application release or running server change is needed to use these JSON and Markdown files.
-This repository does not add another installer or automatically overwrite installed skills.
+The MCP server can also serve these files directly without a host-side installation.
+See [Skills over MCP](../docs/mcp-skills.md) for discovery, pinned boot loading and cache options.
+It never overwrites the host's installed skills.
 
 Without an installer, make a pinned sparse checkout:
 

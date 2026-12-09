@@ -82,6 +82,9 @@ test('exposes native MCP tools and resources over the mounted loopback listener'
   const { client } = await connect(url, 'alice');
   const { tools } = await client.listTools();
   expect(tools.length).toBeGreaterThan(30);
+  expect(tools.some(({ name }) => name === 'list_skills')).toBe(true);
+  const skills = await client.callTool({ name: 'list_skills', arguments: {} });
+  expect(JSON.stringify(skills)).toContain('business-value-slides');
   expect(tools.find((tool) => tool.name === 'deck_list')?.annotations?.readOnlyHint).toBe(true);
   expect(tools.find((tool) => tool.name === 'deck_rename')?.annotations?.readOnlyHint).toBe(false);
   expect(tools.find((tool) => tool.name === 'deck_rename')?.inputSchema.required).toContain(

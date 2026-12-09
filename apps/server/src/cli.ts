@@ -4,6 +4,8 @@ import { CommanderError } from 'commander';
 import { f } from 'fireargs';
 import { z } from 'zod';
 
+import { SKILLS_ENV, SkillSourceInput } from '@turboslide/mcp/skills';
+
 import { findDeckDir } from '@turboslide/cli/deck-files';
 import {
   DEFAULT_POSTGRES_BLOB_SCHEMA,
@@ -16,6 +18,9 @@ import { basePathSchema, DEFAULT_SERVER_DECK, serverPath, VIEWER_PATHS } from '.
 
 export const SERVER_ENV = {
   deck: 'DBX_SLIDES_DECK',
+  skillsCommit: SKILLS_ENV.commit,
+  skillsRepository: SKILLS_ENV.repository,
+  skillsCacheDir: SKILLS_ENV.cacheDir,
   port: 'DBX_SLIDES_PORT',
   basePath: 'DBX_SLIDES_BASE_PATH',
   fileStorageDir: 'DBX_SLIDES_FILE_STORAGE_DIR',
@@ -33,6 +38,18 @@ export const SERVER_ENV = {
 
 const ServerInput = z
   .object({
+    skillsCommit: f
+      .option({ env: SERVER_ENV.skillsCommit })
+      .schema(SkillSourceInput.shape.skillsCommit)
+      .describe('Load skills from this full GitHub commit SHA (release default: build commit)'),
+    skillsRepository: f
+      .option({ env: SERVER_ENV.skillsRepository })
+      .schema(SkillSourceInput.shape.skillsRepository)
+      .describe('GitHub owner/repository for pinned skills (default: reggie-db/dbx-slides)'),
+    skillsCacheDir: f
+      .option({ env: SERVER_ENV.skillsCacheDir })
+      .schema(SkillSourceInput.shape.skillsCacheDir)
+      .describe('Commit-keyed skill cache directory; never installs global agent skills'),
     deck: f
       .option({ env: SERVER_ENV.deck })
       .string()
@@ -229,6 +246,9 @@ export async function runServerCli(args: string[]): Promise<void> {
 async function serve(options: ServerCliOptions): Promise<void> {
   const {
     port,
+    skillsCommit,
+    skillsRepository,
+    skillsCacheDir,
     basePath,
     fileStorageDir,
     disableFileActions,
@@ -251,6 +271,9 @@ async function serve(options: ServerCliOptions): Promise<void> {
   const server = await startServer({
     directory,
     port,
+    skillsCommit,
+    skillsRepository,
+    skillsCacheDir,
     disableFileActions,
     headerStyle,
     headerStyleFile,
