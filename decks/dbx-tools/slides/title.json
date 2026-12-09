@@ -1,0 +1,548 @@
+{
+  "schemaVersion": 1,
+  "id": "title",
+  "title": "Data and AI for Northstar Retail",
+  "notes": "Promotional copy grounded in the dbx.tools website guides. Sources: https://docs.dbx.tools/guides/get-started-appkit/ . No measured savings, customer outcomes, or benchmark claims are asserted. AppKit remains the application foundation. Existing native slide design retained; unrelated pilot slides are skipped, not deleted.",
+  "background": {
+    "color": "#FFFFFF"
+  },
+  "ext": {
+    "presentation": {
+      "colors": {
+        "/background/color": "canvas"
+      },
+      "brand": "dbx-tools",
+      "version": "1.0.0"
+    }
+  },
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "cover-rail",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "line"
+            },
+            "semanticColors": {
+              "/color": "line"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 121,
+          "y": 72,
+          "w": 1,
+          "h": 740
+        },
+        "type": "rule",
+        "orientation": "vertical",
+        "weight": 1,
+        "color": "#E4E2DD"
+      },
+      {
+        "id": "cover-year",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 50,
+          "y": 72,
+          "w": 60,
+          "h": 32
+        },
+        "type": "text",
+        "text": "dbx",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "wordmark",
+        "ext": {
+          "presentation": {
+            "colors": {},
+            "semanticColors": {},
+            "artwork": {
+              "role": "logo",
+              "variant": "light"
+            },
+            "artworkFrame": {
+              "x": 170,
+              "y": 72,
+              "w": 264,
+              "h": 42
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 170,
+          "y": 72,
+          "w": 186.66666666666669,
+          "h": 42
+        },
+        "alt": "dbx tools logo",
+        "type": "picture",
+        "asset": "brand-dbx-tools-logo-light-f831c04071"
+      },
+      {
+        "id": "cover-date",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 20,
+              "weight": 400,
+              "align": "right",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1190,
+          "y": 78,
+          "w": 330,
+          "h": 32
+        },
+        "type": "text",
+        "text": "Build with dbx.tools",
+        "typography": {
+          "size": 20,
+          "weight": 400,
+          "align": "right",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "cover-kicker-rule",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "accent"
+            },
+            "semanticColors": {
+              "/color": "accent"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 170,
+          "y": 251,
+          "w": 42,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 2,
+        "color": "#00A972"
+      },
+      {
+        "id": "cover-kicker",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 22,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 228,
+          "y": 235,
+          "w": 800,
+          "h": 36
+        },
+        "type": "text",
+        "text": "Developer toolkit",
+        "typography": {
+          "size": 22,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "title",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "display",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 100,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.025,
+              "leading": 1.06,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 164,
+          "y": 308,
+          "w": 1050,
+          "h": 232
+        },
+        "type": "text",
+        "text": "Build the app with\ndbx.tools",
+        "typography": {
+          "size": 100,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.025,
+          "leading": 1.06,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "cover-mark",
+        "ext": {
+          "presentation": {
+            "colors": {},
+            "semanticColors": {},
+            "artwork": {
+              "role": "icon",
+              "variant": "light"
+            },
+            "artworkFrame": {
+              "x": 1242,
+              "y": 322,
+              "w": 278,
+              "h": 300
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1242,
+          "y": 333,
+          "w": 278,
+          "h": 278
+        },
+        "alt": "dbx tools icon",
+        "type": "picture",
+        "asset": "brand-dbx-tools-icon-light-87553b667d"
+      },
+      {
+        "id": "cover-divider",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "line"
+            },
+            "semanticColors": {
+              "/color": "line"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 170,
+          "y": 654,
+          "w": 1350,
+          "h": 1
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "#E4E2DD"
+      },
+      {
+        "id": "cover-subtitle",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 30,
+              "weight": 400,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 170,
+          "y": 696,
+          "w": 760,
+          "h": 90
+        },
+        "type": "text",
+        "text": "Agents, Genie, and workspaces.\nConnected in your Databricks App.",
+        "typography": {
+          "size": 30,
+          "weight": 400,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "cover-scope-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1018,
+          "y": 700,
+          "w": 210,
+          "h": 28
+        },
+        "type": "text",
+        "text": "Built on",
+        "typography": {
+          "size": 18,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "cover-scope",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 28,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1018,
+          "y": 742,
+          "w": 220,
+          "h": 38
+        },
+        "type": "text",
+        "text": "AppKit",
+        "typography": {
+          "size": 28,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "cover-window-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1285,
+          "y": 700,
+          "w": 235,
+          "h": 28
+        },
+        "type": "text",
+        "text": "Start at",
+        "typography": {
+          "size": 18,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "cover-window",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 28,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1285,
+          "y": 742,
+          "w": 235,
+          "h": 38
+        },
+        "type": "text",
+        "text": "docs.dbx.tools",
+        "typography": {
+          "size": 28,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      }
+    ]
+  }
+}

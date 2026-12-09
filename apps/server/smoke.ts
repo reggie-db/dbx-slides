@@ -60,6 +60,19 @@ try {
   await page.locator('#viewer').waitFor();
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect(page.locator('#sb-title')).toContainText('first presentation');
+  await page.setViewportSize({ width: 296, height: 540 });
+  const toolbar = page.locator('.toolbar');
+  await expect(toolbar).toBeVisible();
+  for (const control of ['book', 'theme', 'full', 'help']) {
+    const box = await page
+      .locator(`[data-mode="${control}"], [data-act="${control}"]`)
+      .boundingBox();
+    assert(
+      box && box.x >= 0 && box.x + box.width <= 296,
+      `${control} clipped: ${JSON.stringify(box)}`,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto(new URL('/editor?deck=first&slide=1&user=reggie.pierce', server.url).href);
   await page.locator('.ts-editor').waitFor();

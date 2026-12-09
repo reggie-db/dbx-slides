@@ -170,16 +170,16 @@ With no PostgreSQL connection configured, the server reads and writes local file
 The server CLI uses Fireargs directly and has no dependency on dbx-tools. Every configuration
 option accepts either a flag or an environment variable:
 
-| Flag                                      | Environment variable                               | Default          |
-| ----------------------------------------- | -------------------------------------------------- | ---------------- |
-| `--deck`                                  | `DBX_SLIDES_DECK`                                  | `decks/gt-brand` |
-| `--port`                                  | `DBX_SLIDES_PORT`                                  | `4321`           |
-| `--base-path`                             | `DBX_SLIDES_BASE_PATH`                             | `/`              |
-| `--file-storage-dir`                      | `DBX_SLIDES_FILE_STORAGE_DIR`                      | Unset            |
-| `--postgres-connection-uri`               | `DBX_SLIDES_POSTGRES_CONNECTION_URI`               | Unset            |
-| `--postgres-connection-endpoint`          | `DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT`          | Unset            |
-| `--postgres-connection-bearer-token`      | `DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN`      | Unset            |
-| `--postgres-connection-bearer-token-file` | `DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN_FILE` | Unset            |
+| Flag                                      | Environment variable                               | Default           |
+| ----------------------------------------- | -------------------------------------------------- | ----------------- |
+| `--deck`                                  | `DBX_SLIDES_DECK`                                  | `decks/dbx-tools` |
+| `--port`                                  | `DBX_SLIDES_PORT`                                  | `4321`            |
+| `--base-path`                             | `DBX_SLIDES_BASE_PATH`                             | `/`               |
+| `--file-storage-dir`                      | `DBX_SLIDES_FILE_STORAGE_DIR`                      | Unset             |
+| `--postgres-connection-uri`               | `DBX_SLIDES_POSTGRES_CONNECTION_URI`               | Unset             |
+| `--postgres-connection-endpoint`          | `DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT`          | Unset             |
+| `--postgres-connection-bearer-token`      | `DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN`      | Unset             |
+| `--postgres-connection-bearer-token-file` | `DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN_FILE` | Unset             |
 
 CLI values override environment values, then defaults apply. An explicit CLI connection source
 also overrides its environment alternative, as does an explicit CLI token source.
@@ -196,9 +196,9 @@ Without PostgreSQL, `--file-storage-dir <directory>` enables persistent per-user
 the existing hosted-deck store. The supplied deck remains a read-only seed. Without this option,
 local file behavior is unchanged.
 
-Release archives include `decks/gt-brand`, identified by `entrypoints.defaultDeck` in `release.json`.
+Release archives include `decks/dbx-tools`, identified by `entrypoints.defaultDeck` in `release.json`.
 An installer should resolve that path relative to the extracted archive and pass it through `--deck`.
-The default deck lookup otherwise remains relative to the caller's working directory.
+Without `--deck`, the server opens the bundled seed regardless of the caller's working directory.
 
 To keep presentations in PostgreSQL, pass a connection URI to the server. PostgreSQL becomes
 the source of truth;

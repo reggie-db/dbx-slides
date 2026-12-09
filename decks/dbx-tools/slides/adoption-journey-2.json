@@ -1,0 +1,740 @@
+{
+  "schemaVersion": 1,
+  "id": "adoption-journey-2",
+  "title": "Answer a policy question with its source",
+  "notes": "Promotional copy grounded in the dbx.tools website guides. Sources: https://docs.dbx.tools/guides/agents-and-genie/ . No measured savings, customer outcomes, or benchmark claims are asserted. AppKit remains the application foundation. Existing native slide design retained; unrelated pilot slides are skipped, not deleted.",
+  "background": {
+    "color": "#FFFFFF"
+  },
+  "ext": {
+    "presentation": {
+      "colors": {
+        "/background/color": "canvas"
+      },
+      "brand": "dbx-tools",
+      "version": "1.0.0"
+    }
+  },
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "section-rule",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "accent"
+            },
+            "semanticColors": {
+              "/color": "accent"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 74,
+          "w": 38,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 2,
+        "color": "#00A972"
+      },
+      {
+        "id": "section-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 132,
+          "y": 60,
+          "w": 1280,
+          "h": 30
+        },
+        "type": "text",
+        "text": "Application UI",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#1B3139",
+        "valign": "middle",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "title",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "display",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 48,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.025,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 112,
+          "w": 1440,
+          "h": 66
+        },
+        "type": "text",
+        "text": "Put the assistant beside the work",
+        "typography": {
+          "size": 48,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.025,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "policy-product",
+        "ext": {
+          "presentation": {
+            "colors": {},
+            "semanticColors": {},
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 267,
+          "w": 70,
+          "h": 70
+        },
+        "type": "picture",
+        "asset": "official-genie"
+      },
+      {
+        "id": "policy-review-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 23,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 174,
+          "y": 281,
+          "w": 550,
+          "h": 35
+        },
+        "type": "text",
+        "text": "Your application",
+        "typography": {
+          "size": 23,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "policy-question",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "display",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 52,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.025,
+              "leading": 1.15,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 383,
+          "w": 645,
+          "h": 198
+        },
+        "type": "text",
+        "text": "Need an assistant\nacross your\napplication?",
+        "typography": {
+          "size": 52,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.025,
+          "leading": 1.15,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "policy-intent",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 27,
+              "weight": 400,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.4,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 84,
+          "y": 653,
+          "w": 625,
+          "h": 86
+        },
+        "type": "text",
+        "text": "Use the matching React UI.\nKeep the workflow in view.",
+        "typography": {
+          "size": 27,
+          "weight": 400,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.4,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "answer-window",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "white",
+              "/stroke": "line",
+              "/shadow/color": "ink"
+            },
+            "semanticColors": {
+              "/fill": "white",
+              "/stroke": "line",
+              "/shadow/color": "ink"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 788,
+          "y": 267,
+          "w": 732,
+          "h": 514
+        },
+        "type": "box",
+        "fill": "#FFFFFF",
+        "stroke": "#E4E2DD",
+        "strokeWidth": 1,
+        "radius": 6,
+        "padding": 0,
+        "shadow": {
+          "color": "#1B3139",
+          "opacity": 0.07,
+          "angle": 90,
+          "distance": 8,
+          "blur": 20
+        }
+      },
+      {
+        "id": "answer-chrome",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "surface"
+            },
+            "semanticColors": {
+              "/fill": "surface"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 789,
+          "y": 268,
+          "w": 730,
+          "h": 52
+        },
+        "type": "box",
+        "fill": "#F9F7F4",
+        "strokeWidth": 0,
+        "radius": 4,
+        "padding": 0
+      },
+      {
+        "id": "answer-chrome-dot",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "secondary",
+              "/stroke": "secondary"
+            },
+            "semanticColors": {
+              "/fill": "secondary",
+              "/stroke": "secondary"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 808,
+          "y": 290,
+          "w": 7,
+          "h": 7
+        },
+        "type": "shape",
+        "shape": "ellipse",
+        "fill": "#0E538B",
+        "stroke": "#0E538B",
+        "width": 1
+      },
+      {
+        "id": "answer-window-title",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 828,
+          "y": 281,
+          "w": 672,
+          "h": 30
+        },
+        "type": "text",
+        "text": "dbx.tools / MastraAssistant",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "policy-answer",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 29,
+              "weight": 400,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.4,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 822,
+          "y": 361,
+          "w": 664,
+          "h": 172
+        },
+        "type": "text",
+        "text": "Keep chat available across routes.\nA resizable desktop dock sits\nbeside your application, with\nthreads, tools, and feedback.",
+        "typography": {
+          "size": 29,
+          "weight": 400,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.4,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "citation-ground",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "surface",
+              "/stroke": "line"
+            },
+            "semanticColors": {
+              "/fill": "surface",
+              "/stroke": "line"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 820,
+          "y": 585,
+          "w": 668,
+          "h": 160
+        },
+        "type": "box",
+        "fill": "#F9F7F4",
+        "stroke": "#E4E2DD",
+        "strokeWidth": 1,
+        "radius": 4,
+        "padding": 0
+      },
+      {
+        "id": "citation-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 845,
+          "y": 604,
+          "w": 600,
+          "h": 28
+        },
+        "type": "text",
+        "text": "Explore the guide",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "citation-title",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "ink"
+            },
+            "baseTypography": {
+              "size": 28,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 845,
+          "y": 646,
+          "w": 600,
+          "h": 42
+        },
+        "type": "text",
+        "text": "Agents and Genie experiences",
+        "typography": {
+          "size": 28,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "citation-effective",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 20,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 845,
+          "y": 703,
+          "w": 600,
+          "h": 28
+        },
+        "type": "text",
+        "text": "docs.dbx.tools/guides/agents-and-genie/",
+        "typography": {
+          "size": 20,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#1B3139",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "footer-symbol",
+        "ext": {
+          "presentation": {
+            "colors": {},
+            "semanticColors": {},
+            "artwork": {
+              "role": "icon",
+              "variant": "light"
+            },
+            "artworkFrame": {
+              "x": 80,
+              "y": 849,
+              "w": 24,
+              "h": 26
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 850,
+          "w": 24,
+          "h": 24
+        },
+        "alt": "dbx tools icon",
+        "type": "picture",
+        "asset": "brand-dbx-tools-icon-light-87553b667d"
+      },
+      {
+        "id": "footer-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 16,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 120,
+          "y": 849,
+          "w": 1190,
+          "h": 26
+        },
+        "type": "text",
+        "text": "docs.dbx.tools / Application UI",
+        "typography": {
+          "size": 16,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#1B3139",
+        "valign": "middle",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "slide-number",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "ink"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "muted"
+            },
+            "baseTypography": {
+              "size": 16,
+              "weight": 400,
+              "align": "right",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1390,
+          "y": 849,
+          "w": 130,
+          "h": 26
+        },
+        "type": "text",
+        "text": "05 / 08",
+        "typography": {
+          "size": 16,
+          "weight": 400,
+          "align": "right",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#1B3139",
+        "valign": "middle",
+        "padding": 0,
+        "autofit": "none"
+      }
+    ]
+  }
+}

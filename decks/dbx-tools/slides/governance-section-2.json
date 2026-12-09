@@ -1,0 +1,825 @@
+{
+  "schemaVersion": 1,
+  "id": "governance-section-2",
+  "title": "Trace a number to its source",
+  "notes": "Promotional copy grounded in the dbx.tools website guides. Sources: https://docs.dbx.tools/guides/agents-and-genie/ . No measured savings, customer outcomes, or benchmark claims are asserted. AppKit remains the application foundation. Existing native slide design retained; unrelated pilot slides are skipped, not deleted.",
+  "background": {
+    "color": "#1B3139"
+  },
+  "ext": {
+    "presentation": {
+      "colors": {
+        "/background/color": "ink"
+      },
+      "brand": "dbx-tools",
+      "version": "1.0.0"
+    }
+  },
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "section-rule",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "accent"
+            },
+            "semanticColors": {
+              "/color": "accent"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 74,
+          "w": 38,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 2,
+        "color": "#00A972"
+      },
+      {
+        "id": "section-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 132,
+          "y": 60,
+          "w": 1000,
+          "h": 30
+        },
+        "type": "text",
+        "text": "Direct Genie",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#F9F7F4",
+        "valign": "middle",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "title",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "canvas"
+            },
+            "fontRole": "display",
+            "semanticColors": {
+              "/color": "canvas"
+            },
+            "baseTypography": {
+              "size": 78,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.025,
+              "leading": 1.08,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 205,
+          "w": 710,
+          "h": 206
+        },
+        "type": "text",
+        "text": "Your data.\nIn the conversation.",
+        "typography": {
+          "size": 78,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.025,
+          "leading": 1.08,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "governance-copy",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 30,
+              "weight": 400,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.4,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 84,
+          "y": 484,
+          "w": 650,
+          "h": 136
+        },
+        "type": "text",
+        "text": "Bring Genie into your application.\nKeep threads and messages\nowned by Genie.",
+        "typography": {
+          "size": 30,
+          "weight": 400,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.4,
+          "family": "dm-sans"
+        },
+        "color": "#F9F7F4",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-panel-0",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "ink",
+              "/stroke": "muted"
+            },
+            "semanticColors": {
+              "/fill": "ink",
+              "/stroke": "muted"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 872,
+          "y": 212,
+          "w": 648,
+          "h": 138
+        },
+        "type": "box",
+        "fill": "#1B3139",
+        "stroke": "#618794",
+        "strokeWidth": 1,
+        "radius": 4,
+        "padding": 0
+      },
+      {
+        "id": "lineage-kind-0",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "white"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "accent"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 226,
+          "w": 586,
+          "h": 27
+        },
+        "type": "text",
+        "text": "User experience",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-label-0",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "canvas"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "canvas"
+            },
+            "baseTypography": {
+              "size": 30,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 263,
+          "w": 586,
+          "h": 40
+        },
+        "type": "text",
+        "text": "Chat inside your app",
+        "typography": {
+          "size": 30,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-owner-0",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 20,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 312,
+          "w": 586,
+          "h": 30
+        },
+        "type": "text",
+        "text": "Streaming, charts, and exports",
+        "typography": {
+          "size": 20,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#F9F7F4",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-path-0",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/stroke": "accent"
+            },
+            "semanticColors": {
+              "/stroke": "accent"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1195,
+          "y": 360,
+          "w": 2,
+          "h": 26
+        },
+        "type": "shape",
+        "shape": "arrow",
+        "stroke": "#00A972",
+        "width": 1.5,
+        "orientation": "vertical"
+      },
+      {
+        "id": "lineage-panel-1",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "ink",
+              "/stroke": "muted"
+            },
+            "semanticColors": {
+              "/fill": "ink",
+              "/stroke": "muted"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 872,
+          "y": 395,
+          "w": 648,
+          "h": 138
+        },
+        "type": "box",
+        "fill": "#1B3139",
+        "stroke": "#618794",
+        "strokeWidth": 1,
+        "radius": 4,
+        "padding": 0
+      },
+      {
+        "id": "lineage-kind-1",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "white"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "accent"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 409,
+          "w": 586,
+          "h": 27
+        },
+        "type": "text",
+        "text": "Application boundary",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-label-1",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "canvas"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "canvas"
+            },
+            "baseTypography": {
+              "size": 30,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 446,
+          "w": 586,
+          "h": 40
+        },
+        "type": "text",
+        "text": "AppKit route",
+        "typography": {
+          "size": 30,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-owner-1",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 20,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 495,
+          "w": 586,
+          "h": 30
+        },
+        "type": "text",
+        "text": "Signed-in user identity",
+        "typography": {
+          "size": 20,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#F9F7F4",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-path-1",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/stroke": "accent"
+            },
+            "semanticColors": {
+              "/stroke": "accent"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1195,
+          "y": 543,
+          "w": 2,
+          "h": 26
+        },
+        "type": "shape",
+        "shape": "arrow",
+        "stroke": "#00A972",
+        "width": 1.5,
+        "orientation": "vertical"
+      },
+      {
+        "id": "lineage-panel-2",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/fill": "ink",
+              "/stroke": "muted"
+            },
+            "semanticColors": {
+              "/fill": "ink",
+              "/stroke": "muted"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 872,
+          "y": 578,
+          "w": 648,
+          "h": 138
+        },
+        "type": "box",
+        "fill": "#1B3139",
+        "stroke": "#618794",
+        "strokeWidth": 1,
+        "radius": 4,
+        "padding": 0
+      },
+      {
+        "id": "lineage-kind-2",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "white"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "accent"
+            },
+            "baseTypography": {
+              "size": 18,
+              "weight": 500,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 592,
+          "w": 586,
+          "h": 27
+        },
+        "type": "text",
+        "text": "Conversation owner",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-label-2",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "canvas"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "canvas"
+            },
+            "baseTypography": {
+              "size": 30,
+              "weight": 500,
+              "align": "left",
+              "tracking": -0.01,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 629,
+          "w": 586,
+          "h": 40
+        },
+        "type": "text",
+        "text": "Your Genie space",
+        "typography": {
+          "size": 30,
+          "weight": 500,
+          "align": "left",
+          "tracking": -0.01,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#FFFFFF",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "lineage-owner-2",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "text",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 20,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "dm-sans"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 900,
+          "y": 678,
+          "w": 586,
+          "h": 30
+        },
+        "type": "text",
+        "text": "Genie keeps the conversation history",
+        "typography": {
+          "size": 20,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "dm-sans"
+        },
+        "color": "#F9F7F4",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "footer-symbol",
+        "ext": {
+          "presentation": {
+            "colors": {},
+            "semanticColors": {},
+            "artwork": {
+              "role": "icon",
+              "variant": "dark"
+            },
+            "artworkFrame": {
+              "x": 80,
+              "y": 849,
+              "w": 24,
+              "h": 26
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 80,
+          "y": 850,
+          "w": 24,
+          "h": 24
+        },
+        "alt": "dbx tools icon",
+        "type": "picture",
+        "asset": "brand-dbx-tools-icon-dark-29ff950aae"
+      },
+      {
+        "id": "footer-label",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 16,
+              "weight": 400,
+              "align": "left",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 120,
+          "y": 849,
+          "w": 1190,
+          "h": 26
+        },
+        "type": "text",
+        "text": "docs.dbx.tools / Direct Genie",
+        "typography": {
+          "size": 16,
+          "weight": 400,
+          "align": "left",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#F9F7F4",
+        "valign": "middle",
+        "padding": 0,
+        "autofit": "none"
+      },
+      {
+        "id": "slide-number",
+        "ext": {
+          "presentation": {
+            "colors": {
+              "/color": "surface"
+            },
+            "fontRole": "code",
+            "semanticColors": {
+              "/color": "surface"
+            },
+            "baseTypography": {
+              "size": 16,
+              "weight": 400,
+              "align": "right",
+              "tracking": 0,
+              "leading": 1.2,
+              "family": "roboto-mono"
+            },
+            "brand": "dbx-tools",
+            "version": "1.0.0"
+          }
+        },
+        "pos": {
+          "x": 1390,
+          "y": 849,
+          "w": 130,
+          "h": 26
+        },
+        "type": "text",
+        "text": "04 / 08",
+        "typography": {
+          "size": 16,
+          "weight": 400,
+          "align": "right",
+          "tracking": 0,
+          "leading": 1.2,
+          "family": "roboto-mono"
+        },
+        "color": "#F9F7F4",
+        "valign": "middle",
+        "padding": 0,
+        "autofit": "none"
+      }
+    ]
+  }
+}

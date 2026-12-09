@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { CommanderError } from 'commander';
 import { f } from 'fireargs';
 import { z } from 'zod';
@@ -5,7 +7,7 @@ import { z } from 'zod';
 import { findDeckDir } from '@turboslide/cli/deck-files';
 
 import { startServer } from './server.ts';
-import { basePathSchema, serverPath, VIEWER_PATHS } from './shared.ts';
+import { basePathSchema, DEFAULT_SERVER_DECK, serverPath, VIEWER_PATHS } from './shared.ts';
 
 export const SERVER_ENV = {
   deck: 'DBX_SLIDES_DECK',
@@ -25,7 +27,7 @@ const ServerInput = z
       .string()
       .min(1)
       .optional()
-      .describe('Presentation directory (defaults to decks/gt-brand)'),
+      .describe(`Presentation directory (defaults to bundled ${DEFAULT_SERVER_DECK})`),
     port: f
       .option({ env: SERVER_ENV.port })
       .number()
@@ -187,7 +189,11 @@ async function serve(options: ServerCliOptions): Promise<void> {
     postgresConnectionBearerTokenFile,
   } = options;
   // The headless CLI retains TURBOSLIDE_DECK; server configuration uses only DBX_SLIDES_DECK.
-  const directory = findDeckDir(process.cwd(), options.deck, {});
+  const directory = findDeckDir(
+    process.cwd(),
+    options.deck ?? fileURLToPath(new URL(`../../../${DEFAULT_SERVER_DECK}`, import.meta.url)),
+    {},
+  );
   const server = await startServer({
     directory,
     port,

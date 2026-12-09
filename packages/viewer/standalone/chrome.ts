@@ -187,6 +187,13 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
   .page .pn { display: flex; gap: 10px; align-items: baseline; }
   .page .pn b { font-size: 16px; margin: 0; }
 }
+@media (max-width: 480px) {
+  .viewer { --bar-h: 84px; }
+  .toolbar { flex-direction: column; justify-content: center; align-items: stretch; gap: 2px; }
+  .bar-l, .bar-r { justify-content: center; min-height: 36px; }
+  .bar-l > *, .bar-r > * { flex-shrink: 0; }
+  .help-card { min-width: 0; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px; }
+}
 `;
 
 /**

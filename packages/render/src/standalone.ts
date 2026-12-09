@@ -10,6 +10,7 @@ import { escapeText } from './html.ts';
 import { STANDALONE_RUNTIME_PLACEHOLDER } from './runtime.ts';
 import { bandAssetResolver, counterText, frameBandOf, renderStage } from './stage.ts';
 import { slideOrder } from './slide.ts';
+import type { FontSrc } from './fonts.ts';
 import type { AssetId, SlideId } from '@turboslide/schema/ids';
 import type { Deck, Slide } from '@turboslide/schema/deck';
 import { deckAppearance, deckCounterFormat, unskippedSlideOrder } from '@turboslide/schema/deck';
@@ -35,6 +36,8 @@ export type StandaloneBuild = {
   bundle: ThemeBundle;
   /** Data URIs per asset twin path (`assets/x-light.png`), produced by the CLI per the inline rule. */
   assetUris: Record<string, string>;
+  /** Resolve font URLs when serving the standalone viewer below a mount path. */
+  fontSrc?: FontSrc;
   /** The standalone runtime script body; the placeholder until @turboslide/viewer lands its port. */
   runtime?: string;
   /** Extra markup the viewer builder wants inside the body before the runtime (chrome). */
@@ -130,6 +133,7 @@ export function renderStandalone(
       chrome: true,
       assetBase: '',
       assetSrc,
+      fontSrc: build.fontSrc,
       blockAttrs: false,
       gtWord: true,
     },

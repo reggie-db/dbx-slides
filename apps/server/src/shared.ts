@@ -27,6 +27,9 @@ export function serverPath(path: string, basePath = ''): string {
   return `${normalizeBasePath(basePath)}${path}`;
 }
 
+/** Bundled seed deck for the standalone server and managed consumers. */
+export const DEFAULT_SERVER_DECK = 'decks/dbx-tools';
+
 export const DEFAULT_VIEWER_USER = 'local-editor';
 export const VIEWER_USER_HEADER = 'x-turboslide-user';
 export const viewerUserSchema = z

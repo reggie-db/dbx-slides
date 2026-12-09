@@ -6,6 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { DEFAULT_SERVER_DECK } from '../apps/server/src/shared.ts';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const semver =
   /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
@@ -129,7 +131,7 @@ try {
     join(bundle, 'resources/fonts/src/inter.css'),
   );
   cpSync(join(source, 'skills'), join(bundle, 'skills'), { recursive: true });
-  cpSync(join(source, 'decks/gt-brand'), join(bundle, 'decks/gt-brand'), { recursive: true });
+  cpSync(join(source, DEFAULT_SERVER_DECK), join(bundle, DEFAULT_SERVER_DECK), { recursive: true });
 
   for (const file of [
     'describe.json',
@@ -179,7 +181,7 @@ exec bun "$root/apps/server/src/main.ts" "$@"
     entrypoints: {
       cli: 'bin/dbx-slides',
       server: 'bin/dbx-slides-server',
-      defaultDeck: 'decks/gt-brand',
+      defaultDeck: DEFAULT_SERVER_DECK,
       skills: 'skills',
     },
     contracts: {

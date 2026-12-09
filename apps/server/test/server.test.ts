@@ -150,6 +150,35 @@ describe('Bun presentation server', () => {
       expect(mountedDocument.status).toBe(200);
       const theme = await fetch(new URL('/api/slides/host/viewer-theme.css', mounted.url));
       expect(await theme.text()).not.toContain('../assets/');
+      const viewer = await fetch(new URL('/api/slides/host/?deck=first', mounted.url));
+      expect(viewer.status).toBe(200);
+      const viewerHtml = await viewer.text();
+      expect(viewerHtml).not.toContain('url("/fonts/');
+      expect(viewerHtml).not.toContain("url('/fonts/");
+      expect(viewerHtml).toContain('role="toolbar"');
+    } finally {
+      await mounted.stop(true);
+      await mounted.closeStorage();
+    }
+  });
+
+  test('resolves bundled deck font URLs beneath the browser mount', async () => {
+    const bundled = join(import.meta.dir, '../../../decks/dbx-tools');
+    const html = await renderViewer(bundled, '/api/slides/host/');
+    const fontPath = html.match(/\/api\/slides\/host\/fonts\/[^'")\s]+\.woff2/);
+    expect(fontPath).not.toBeNull();
+    expect(html).not.toContain('url("/fonts/');
+    const mounted = await startServer({
+      directory: bundled,
+      port: 0,
+      stateDir: join(root, 'bundled-font-state'),
+      basePath: '/api/slides/host/',
+    });
+    try {
+      const font = await fetch(new URL(fontPath![0], mounted.url));
+      expect(font.status).toBe(200);
+      expect(font.headers.get('Content-Type')).toContain('font/');
+      expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(100);
     } finally {
       await mounted.stop(true);
       await mounted.closeStorage();

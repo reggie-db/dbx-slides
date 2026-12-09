@@ -82,7 +82,7 @@ const fonts = new Map(
 );
 fonts.set(`/assets/${INTER_ITALIC.file}`, INTER_ITALIC_WOFF2);
 
-export async function renderViewer(directory: string): Promise<string> {
+export async function renderViewer(directory: string, basePath = '/'): Promise<string> {
   const loaded = loadDeck(directory);
   if (loaded.missing.length > 0) {
     throw new Error(`Missing slides: ${loaded.missing.join(', ')}`);
@@ -98,6 +98,7 @@ export async function renderViewer(directory: string): Promise<string> {
     assetUris: assets.uris,
     runtime,
     chromeHtml: standaloneChromeHtml(loaded.deck.title),
+    fontSrc: (id, file) => serverPath(fontFilePath(id, file.file), basePath),
   });
   if (rendered.missing.length > 0) {
     throw new Error(`Cannot display deck: ${rendered.missing.join(', ')}`);
@@ -312,9 +313,13 @@ export async function startServer(options: ServerOptions) {
           });
           dispatcher.register('deck.list', async (input) => {
             const includeTrashed = (input as DeckListInput).includeTrashed === true;
-            return hosted === null
+            const heads = await (hosted === null
               ? listDeckHeads(decksDir, includeTrashed ? { includeTrashed: true } : {})
-              : hosted.list(includeTrashed ? { includeTrashed: true } : {});
+              : hosted.list(includeTrashed ? { includeTrashed: true } : {}));
+            // Keep the configured seed first for consumers without a selection.
+            return heads.sort(
+              (left, right) => Number(right.id === seedDeckId) - Number(left.id === seedDeckId),
+            );
           });
           dispatcher.register('deck.copy', async (input) => {
             const { baseRevision, ...copy } = input as DeckCopyInput;
@@ -670,7 +675,7 @@ export async function startServer(options: ServerOptions) {
       try {
         if (path === VIEWER_PATHS.viewer) {
           await context.ensureDeck(id);
-          const html = await renderViewer(deck.directory);
+          const html = await renderViewer(deck.directory, basePath);
           return new Response(request.method === 'HEAD' ? null : html, {
             headers: {
               ...headers,
