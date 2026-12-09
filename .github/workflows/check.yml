@@ -90,7 +90,7 @@ jobs:
 
       - name: Presentation server tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: bun run --filter @turboslide/server test
+        run: bun run --filter @dbx-tools/slides-server test
 
       - name: CLI build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

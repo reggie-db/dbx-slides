@@ -1,5 +1,5 @@
 {
-  "name": "@turboslide/server",
+  "name": "@dbx-tools/slides-server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -33,7 +33,8 @@
     "fireargs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@dbx-tools/slides": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

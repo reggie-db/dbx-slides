@@ -1,0 +1,49 @@
+{
+  "name": "@dbx-tools/slides",
+  "version": "0.0.0-dev",
+  "description": "Lightweight options and lazy lifecycle for the embedded dbx-slides server.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reggie-db/dbx-slides.git",
+    "directory": "packages/slides"
+  },
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=24.11.0"
+  },
+  "bin": {
+    "dbx-slides-server": "./dist/bin.js"
+  },
+  "exports": {
+    ".": "./src/slides.ts",
+    "./options": "./src/options.ts",
+    "./cli": "./src/cli.ts",
+    "./protocol": "./src/protocol.ts",
+    "./package.json": "./package.json",
+    "./command": "./src/command.ts"
+  },
+  "files": [
+    "dist",
+    "runtime.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@antfu/install-pkg": "^2.1.0",
+    "commander": "catalog:",
+    "fireargs": "catalog:",
+    "loqkit": "1.0.0",
+    "tar": "7.5.22",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "bun-types": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "scripts": {
+    "test": "bun test test --timeout 0"
+  }
+}

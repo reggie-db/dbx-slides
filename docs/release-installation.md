@@ -1,5 +1,47 @@
 # Release installation contract
 
+## Lightweight launcher and embedded runtime
+
+New embedding consumers use `@dbx-tools/slides` from npm. It owns options, schemas,
+the `dbx-slides-server` CLI, `init()` and `start()`. The server workspace imports the
+package through `workspace:*`; both artifacts are built from the same tagged commit.
+See [the package API](../packages/slides/README.md).
+
+Each release also contains two npm-format tarballs and their SHA-256 sidecars:
+
+- `dbx-tools-slides-<version>.tgz`: the lightweight package published unchanged to npm.
+- `dbx-tools-slides-server-<version>.tgz`: the prebuilt embedded runtime, release format 3.
+  It contains the IPC child, editor assets, seed deck and frozen runtime dependencies
+  manifest. It excludes the standalone CLI, full Studio, Playwright and browser downloads.
+
+The lightweight package's generated `runtime.json` pins the heavy artifact by repository,
+version, full source commit and SHA-256. `init()` verifies, stages and prepares it under
+a loqkit check-lock-check location lock. `@antfu/install-pkg` executes Bun in the isolated
+staging directory, never the embedding application's dependency directory.
+Completed caches are scoped to release identity, platform, architecture and Bun version.
+They live under `~/.dbx-tools/slides/<identity-hash>` by default; `init({ cacheDir })`
+or `DBX_SLIDES_CACHE_DIR` overrides the root without changing the host's dependencies.
+Skills remain in a separate commit-keyed cache and are fetched at boot when absent.
+
+`bun run release` builds both packages locally from the annotated tag, smoke-tests them
+in a disposable consumer and uploads the exact artifacts to the draft release.
+`release.yml` verifies the assets, publishes GitHub first, then uses npm trusted publishing
+with `id-token: write` and provenance. Retries compare the existing npm tarball's integrity;
+they never overwrite an npm version or move a release tag.
+
+Configure npm's GitHub trusted publisher with owner `reggie-db`, repository `dbx-slides`,
+workflow filename `release.yml`, no environment, and permission for direct `npm publish`.
+No long-lived npm token is used by
+the workflow. Initial package creation/publication and passkey-protected npm account
+configuration require an authenticated maintainer. Do not store a bootstrap token in
+the repository or workflow; use the project's secret manager if one is needed temporarily.
+The explicit `bootstrap_npm=true` workflow input permits a first publish using the temporary
+`NPM_BOOTSTRAP_TOKEN` repository secret. It is off by default and is never an automatic fallback
+for failed OIDC authentication. Delete that secret and revoke the token after bootstrap;
+subsequent releases use the trusted publisher without a token.
+
+## Legacy application archive
+
 Release format 2 contains prebuilt JavaScript and resources. It has no installed dependencies
 and is not compatible with a format 1 installer that expects `apps/server/src/main.ts` or a
 platform-specific archive. Consumers must select `dbx-slides-<version>-bun.tar.gz`, verify its

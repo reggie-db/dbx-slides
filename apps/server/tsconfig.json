@@ -6,15 +6,38 @@
   },
   "include": ["src", "test", "smoke.ts"],
   "references": [
-    { "path": "../../packages/agent" },
-    { "path": "../../packages/chrome" },
-    { "path": "../cli" },
-    { "path": "../../packages/fonts" },
-    { "path": "../../packages/headless" },
-    { "path": "../../packages/mcp" },
-    { "path": "../../packages/render" },
-    { "path": "../../packages/schema" },
-    { "path": "../../packages/store" },
-    { "path": "../../packages/viewer" }
+    {
+      "path": "../../packages/agent"
+    },
+    {
+      "path": "../../packages/chrome"
+    },
+    {
+      "path": "../cli"
+    },
+    {
+      "path": "../../packages/fonts"
+    },
+    {
+      "path": "../../packages/headless"
+    },
+    {
+      "path": "../../packages/mcp"
+    },
+    {
+      "path": "../../packages/render"
+    },
+    {
+      "path": "../../packages/schema"
+    },
+    {
+      "path": "../../packages/store"
+    },
+    {
+      "path": "../../packages/viewer"
+    },
+    {
+      "path": "../../packages/slides"
+    }
   ]
 }

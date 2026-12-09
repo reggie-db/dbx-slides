@@ -18,39 +18,25 @@ import { fileURLToPath } from 'node:url';
 import type { ReadResourceResult, Resource } from '@modelcontextprotocol/sdk/types.js';
 import { getSupportedAgents, installSkills, resolveSource } from 'skills';
 import { parseDocument } from 'yaml';
-import { z } from 'zod';
 
-export const SKILLS_ENV = {
-  commit: 'DBX_SLIDES_SKILLS_COMMIT',
-  repository: 'DBX_SLIDES_SKILLS_REPOSITORY',
-  cacheDir: 'DBX_SLIDES_SKILLS_CACHE_DIR',
-} as const;
-export const SKILLS_REPOSITORY = 'reggie-db/dbx-slides';
-export const SkillCommit = z
-  .string()
-  .regex(/^[a-f0-9]{40}$/i, 'Expected a full Git commit SHA')
-  .transform((value) => value.toLowerCase());
-export const SkillRepository = z
-  .string()
-  .regex(/^[a-zA-Z0-9][a-zA-Z0-9-]*\/[a-zA-Z0-9_.-]+$/, 'Expected GitHub owner/repository')
-  .refine((value) => !['.', '..'].includes(value.split('/')[1]!), 'Invalid GitHub repository')
-  .transform((value) => value.toLowerCase());
-export const SkillEntry = z.object({
-  uri: z.string(),
-  frontmatter: z
-    .object({ name: z.string().min(1), description: z.string().min(1) })
-    .catchall(z.unknown()),
-  resources: z.array(
-    z.object({ uri: z.string(), digest: z.string(), size: z.number().int().nonnegative() }),
-  ),
-});
-export type SkillEntry = z.infer<typeof SkillEntry>;
-export const SkillSourceInput = z.object({
-  skillsCommit: SkillCommit.optional(),
-  skillsRepository: SkillRepository.optional(),
-  skillsCacheDir: z.string().min(1).optional(),
-});
-export type SkillSourceOptions = z.input<typeof SkillSourceInput>;
+import {
+  SKILLS_ENV,
+  SKILLS_REPOSITORY,
+  RELEASE_SKILLS_ENV,
+  SkillCommit,
+  SkillRepository,
+  SkillSourceInput,
+} from '@dbx-tools/slides/options';
+import type { SkillSourceOptions } from '@dbx-tools/slides/options';
+export { SKILLS_ENV, SKILLS_REPOSITORY, SkillCommit, SkillRepository, SkillSourceInput };
+export type { SkillSourceOptions };
+
+import { SkillEntrySchema as SkillEntry } from '@dbx-tools/slides/protocol';
+import type { SkillEntry as SkillEntryType } from '@dbx-tools/slides/protocol';
+export { SkillEntry };
+export type { SkillEntryType };
+type SkillEntry = SkillEntryType;
+
 export const SKILL_INDEX_URI = 'skill://index.json';
 const SOURCE_SKILLS = fileURLToPath(new URL('../../../skills/', import.meta.url));
 const CACHE_MARKER = '.skills-ready.json';
@@ -242,7 +228,7 @@ export function loadSkills(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<SkillRegistry> {
   const input = SkillSourceInput.parse({
-    skillsCommit: options.skillsCommit ?? env[SKILLS_ENV.commit],
+    skillsCommit: options.skillsCommit ?? env[SKILLS_ENV.commit] ?? env[RELEASE_SKILLS_ENV],
     skillsRepository: options.skillsRepository ?? env[SKILLS_ENV.repository],
     skillsCacheDir: options.skillsCacheDir ?? env[SKILLS_ENV.cacheDir],
   });

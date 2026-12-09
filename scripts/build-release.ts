@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -11,6 +11,8 @@ import {
   reuseLocalArchive,
   verifyArchive,
 } from './release-assets.ts';
+import { slidesArtifactNames, verifySlidesArtifacts } from './slides-artifacts.ts';
+import { clientArchiveName, serverArchiveName } from '../packages/slides/src/protocol.ts';
 
 const root = resolve(import.meta.dir, '..');
 const { values } = parseArgs({
@@ -42,8 +44,15 @@ if (output(['git', 'cat-file', '-t', `refs/tags/${tag}`]) !== 'tag')
 const revision = output(['git', 'rev-parse', `refs/tags/${tag}^{commit}`]);
 mkdirSync(out, { recursive: true });
 const archive = join(out, name);
-if (await reuseLocalArchive(out, tag, revision)) {
-  console.log(`Reusing verified ${archive}`);
+let splitReady = false;
+try {
+  await verifySlidesArtifacts(out, tag.slice(1), revision);
+  splitReady = true;
+} catch {
+  // Missing or incomplete artifacts are rebuilt from the annotated tag in isolation.
+}
+if ((await reuseLocalArchive(out, tag, revision)) && splitReady) {
+  console.log(`Reusing verified application and npm artifacts for ${tag}`);
 } else {
   const scratch = mkdtempSync(join(tmpdir(), 'dbx-slides-release-'));
   const source = join(scratch, 'source');
@@ -64,11 +73,38 @@ if (await reuseLocalArchive(out, tag, revision)) {
         'scripts/release-assets.test.ts',
         'scripts/release.test.ts',
         'scripts/prepare-runtime.test.ts',
+        'packages/slides/test',
         '--timeout',
         '0',
       ],
       source,
     );
+    const split = join(scratch, 'split');
+    await run(
+      [
+        'bun',
+        'scripts/build-slides-package.ts',
+        '--out',
+        split,
+        '--version',
+        tag.slice(1),
+        '--revision',
+        revision,
+      ],
+      source,
+    );
+    await run(
+      [
+        'bun',
+        'scripts/smoke-slides-package.ts',
+        '--client',
+        join(split, clientArchiveName(tag.slice(1))),
+        '--server',
+        join(split, serverArchiveName(tag.slice(1))),
+      ],
+      source,
+    );
+    await verifySlidesArtifacts(split, tag.slice(1), revision);
     await run(
       [
         'bun',
@@ -103,6 +139,8 @@ if (await reuseLocalArchive(out, tag, revision)) {
     await Bun.write(archive, Bun.file(pending));
     writeFileSync(`${archive}.sha256`, `${digest}  ${name}\n`);
     await verifyArchive(out, tag, revision);
+    for (const artifact of slidesArtifactNames(tag.slice(1)))
+      copyFileSync(join(split, artifact), join(out, artifact));
     console.log(JSON.stringify({ archive, revision, digest }));
   } finally {
     if (added) await run(['git', 'worktree', 'remove', '--force', source]);

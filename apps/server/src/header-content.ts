@@ -1,17 +1,11 @@
 import { readFile } from 'node:fs/promises';
 
-import { z } from 'zod';
-
 import { el } from '@turboslide/render/html';
 
-export const HeaderContentInput = z.object({
-  headerStyle: z.array(z.string()).optional(),
-  headerStyleFile: z.array(z.string().min(1)).optional(),
-  headerScript: z.array(z.string()).optional(),
-  headerScriptFile: z.array(z.string().min(1)).optional(),
-});
-
-export type HeaderContentOptions = z.infer<typeof HeaderContentInput>;
+import { HeaderContentInput } from '@dbx-tools/slides/options';
+import type { HeaderContentOptions } from '@dbx-tools/slides/options';
+export { HeaderContentInput };
+export type { HeaderContentOptions };
 
 /** Trusted startup configuration, not deck content. Each source gets its own raw-text element. */
 export async function renderHeaderContent(options: HeaderContentOptions): Promise<string> {

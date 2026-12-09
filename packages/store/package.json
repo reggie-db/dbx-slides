@@ -44,7 +44,8 @@
   "dependencies": {
     "@turboslide/schema": "workspace:*",
     "@vercel/blob": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@dbx-tools/slides": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

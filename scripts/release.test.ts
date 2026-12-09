@@ -28,6 +28,7 @@ test('the fork check uses scoped Bun commands without the upstream build or acce
   expect(tasks).toEqual([
     'typecheck:server',
     'test:server',
+    'test:slides',
     'test:release',
     'test:chrome',
     'lint:server',
@@ -39,7 +40,7 @@ test('the fork check uses scoped Bun commands without the upstream build or acce
     expect(pkg.scripts[task]).not.toMatch(/\b(?:pnpm|turbo|bunx)\b|scripts\/check\.mjs/);
   }
   expect(pkg.scripts['typecheck:server']).toBe('tsc -b apps/server');
-  expect(pkg.scripts['test:server']).toBe('bun run --filter @turboslide/server test');
+  expect(pkg.scripts['test:server']).toBe('bun run --filter @dbx-tools/slides-server test');
   expect(pkg.scripts.build).toBe('turbo run build');
   expect(pkg.scripts.check).toBe('node scripts/check.mjs');
 });

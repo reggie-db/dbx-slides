@@ -9,11 +9,19 @@ import {
   buildEditorAssets,
   VIEWER_RUNTIME_FILE,
 } from '../apps/server/src/browser-assets.ts';
-import { SKILLS_ENV, SKILLS_REPOSITORY, SkillCommit } from '../packages/mcp/src/skills.ts';
+import {
+  EMBEDDED_RUNTIME_ENV,
+  RELEASE_SKILLS_ENV,
+  SKILLS_ENV,
+  SKILLS_REPOSITORY,
+  SkillCommit,
+} from '../packages/slides/src/options.ts';
+import { CHILD_MODULE, SERVER_PACKAGE } from '../packages/slides/src/protocol.ts';
 import { DEFAULT_SERVER_DECK } from '../apps/server/src/shared.ts';
 import { requireBunVersion, RUNTIME_LOCKFILE, RUNTIME_READY_FILE } from './prepare-runtime.ts';
 
 export const RELEASE_RUNTIME_PACKAGE = 'scripts/runtime-package';
+export const EMBED_RUNTIME_PACKAGE = 'scripts/embed-runtime-package';
 export const SERVER_MODULE = 'apps/server/run.mjs';
 
 /** Build only JavaScript and resources. Native dependencies are installed by the consumer. */
@@ -21,12 +29,14 @@ export async function buildApplication(
   bundle: string,
   version: string,
   revision: string,
+  serverOnly = false,
 ): Promise<void> {
   SkillCommit.parse(revision);
   const root = resolve(import.meta.dir, '..');
   if (resolve(bundle) === root)
     throw new Error('Cannot build an application over its source checkout');
-  const manifest = await Bun.file(join(root, RELEASE_RUNTIME_PACKAGE, 'package.json')).json();
+  const runtimePackage = serverOnly ? EMBED_RUNTIME_PACKAGE : RELEASE_RUNTIME_PACKAGE;
+  const manifest = await Bun.file(join(root, runtimePackage, 'package.json')).json();
   const catalog = (await Bun.file(join(root, 'package.json')).json()).workspaces;
   const minimumVersion = catalog.catalog['bun-types'] as string;
   requireBunVersion(Bun.version, minimumVersion);
@@ -49,11 +59,16 @@ export async function buildApplication(
   );
   cpSync(join(root, 'packages/chrome/src/brand.css'), join(browser, BRAND_CSS_FILE));
 
-  for (const [entry, output] of [
+  const entries = [
     ['apps/server/src/main.ts', 'apps/server/dist/main.mjs'],
+    ['apps/server/src/child.ts', 'apps/server/dist/child.mjs'],
     ['apps/cli/src/main.ts', 'apps/cli/dist/main.mjs'],
     ['scripts/prepare-runtime.ts', 'prepare.mjs'],
-  ] as const) {
+  ] as const;
+  for (const [entry, output] of entries.filter(
+    ([entry]) =>
+      !serverOnly || !['apps/server/src/main.ts', 'apps/cli/src/main.ts'].includes(entry),
+  )) {
     const result = await Bun.build({
       entrypoints: [join(root, entry)],
       target: 'bun',
@@ -86,10 +101,14 @@ export async function buildApplication(
     cpSync(join(root, source), target, { recursive: true });
   }
   // Capture reads the shader distribution as files. Ship those resources instead of another install.
-  const paper = dirname(
-    createRequire(join(root, 'packages/materials/src/capture.ts')).resolve('@paper-design/shaders'),
-  );
-  cpSync(paper, join(bundle, 'resources/paper'), { recursive: true });
+  if (!serverOnly) {
+    const paper = dirname(
+      createRequire(join(root, 'packages/materials/src/capture.ts')).resolve(
+        '@paper-design/shaders',
+      ),
+    );
+    cpSync(paper, join(bundle, 'resources/paper'), { recursive: true });
+  }
   mkdirSync(join(bundle, 'contracts'), { recursive: true });
   for (const name of [
     'describe.json',
@@ -102,24 +121,57 @@ export async function buildApplication(
     cpSync(join(root, 'packages/agent/generated', name), join(bundle, 'contracts', name));
   }
   for (const name of ['package.json', RUNTIME_LOCKFILE]) {
-    cpSync(join(root, RELEASE_RUNTIME_PACKAGE, name), join(bundle, name));
+    cpSync(join(root, runtimePackage, name), join(bundle, name));
+  }
+  if (serverOnly) {
+    rmSync(join(bundle, 'pnpm-lock.yaml'), { force: true });
+    cpSync(join(root, runtimePackage, 'pnpm-lock.yaml'), join(bundle, 'pnpm-lock.yaml'));
+    writeFileSync(
+      join(bundle, 'package.json'),
+      JSON.stringify(
+        {
+          ...manifest,
+          version,
+          private: false,
+          files: [
+            'apps',
+            'resources',
+            'decks',
+            'contracts',
+            'prepare.mjs',
+            'release.json',
+            'pnpm-lock.yaml',
+            'LICENSE',
+            'THIRD_PARTY_NOTICES.md',
+          ],
+        },
+        null,
+        2,
+      ),
+    );
   }
   // Preserve the CLI's package-version lookup without copying workspace dependencies.
-  writeFileSync(join(bundle, 'apps/cli/package.json'), JSON.stringify({ version }));
-  for (const name of ['server', 'cli']) {
-    const module = `apps/${name}/run.mjs`;
+  if (!serverOnly)
+    writeFileSync(join(bundle, 'apps/cli/package.json'), JSON.stringify({ version }));
+  for (const [name, module, entry] of [
+    ['server', 'apps/server/run.mjs', './dist/main.mjs'],
+    ['cli', 'apps/cli/run.mjs', './dist/main.mjs'],
+    ['child', CHILD_MODULE, './dist/child.mjs'],
+  ]) {
+    if (serverOnly && name !== 'child') continue;
     writeFileSync(
       join(bundle, module),
       `import { fileURLToPath } from 'node:url';
 const root = new URL('../../', import.meta.url);
-process.env.TURBOSLIDE_PACKAGES_DIR = fileURLToPath(new URL('resources/', root));
+process.env.${EMBEDDED_RUNTIME_ENV.packages} = fileURLToPath(new URL('resources/', root));
 process.env.${BROWSER_ASSETS_VARIABLE} = fileURLToPath(new URL('resources/viewer/', root));
-process.env.${SKILLS_ENV.commit} ??= ${JSON.stringify(revision)};
+process.env.${RELEASE_SKILLS_ENV} = ${JSON.stringify(revision)};
 process.env.${SKILLS_ENV.repository} ??= ${JSON.stringify(SKILLS_REPOSITORY)};
-process.env.TURBOSLIDE_PAPER_DIST = fileURLToPath(new URL('resources/paper/', root));
-await import('./dist/main.mjs');
+${serverOnly ? '' : "process.env.TURBOSLIDE_PAPER_DIST = fileURLToPath(new URL('resources/paper/', root));"}
+await import('${entry}');
 `,
     );
+    if (name === 'child') continue;
     const bin = join(bundle, 'bin', name === 'server' ? 'dbx-slides-server' : 'dbx-slides');
     mkdirSync(dirname(bin), { recursive: true });
     writeFileSync(
@@ -132,8 +184,8 @@ await import('./dist/main.mjs');
     join(bundle, 'release.json'),
     JSON.stringify(
       {
-        formatVersion: 2,
-        name: 'dbx-slides',
+        formatVersion: serverOnly ? 3 : 2,
+        name: serverOnly ? SERVER_PACKAGE : 'dbx-slides',
         version,
         revision,
         runtime: {
@@ -145,9 +197,14 @@ await import('./dist/main.mjs');
           ready: RUNTIME_READY_FILE,
         },
         entrypoints: {
-          cli: 'bin/dbx-slides',
-          server: 'bin/dbx-slides-server',
-          serverModule: SERVER_MODULE,
+          ...(!serverOnly
+            ? {
+                cli: 'bin/dbx-slides',
+                server: 'bin/dbx-slides-server',
+                serverModule: SERVER_MODULE,
+              }
+            : {}),
+          childModule: CHILD_MODULE,
           defaultDeck: DEFAULT_SERVER_DECK,
           skills: { repository: SKILLS_REPOSITORY, commit: revision },
         },
@@ -173,7 +230,12 @@ await import('./dist/main.mjs');
 if (import.meta.main) {
   const { values } = parseArgs({
     args: Bun.argv.slice(2),
-    options: { out: { type: 'string' }, version: { type: 'string' }, revision: { type: 'string' } },
+    options: {
+      out: { type: 'string' },
+      version: { type: 'string' },
+      revision: { type: 'string' },
+      'server-only': { type: 'boolean' },
+    },
     strict: true,
   });
   if (!values.out) throw new Error('Expected --out <directory>');
@@ -186,5 +248,5 @@ if (import.meta.main) {
   }
   const pkg: { version: string } = await Bun.file(join(root, 'package.json')).json();
   const version = values.version ?? `${pkg.version}-dev`;
-  await buildApplication(resolve(values.out), version, revision);
+  await buildApplication(resolve(values.out), version, revision, values['server-only'] === true);
 }

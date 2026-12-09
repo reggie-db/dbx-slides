@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { archiveName, hasApplicationAsset, reuseLocalArchive } from './release-assets.ts';
+import { slidesArtifactNames, verifySlidesArtifacts } from './slides-artifacts.ts';
 
 type Bump = 'dbx' | 'patch' | 'minor' | 'major';
 
@@ -176,6 +177,9 @@ application assets, push, stage a draft, dispatch release once, and wait for pub
     run(['git', 'tag', '-a', tag, '-m', `Release ${tag}`]);
   }
   const revision = run(['git', 'rev-parse', `refs/tags/${tag}^{commit}`], { capture: true });
+  // Packaged boot fetches skills at this exact commit, including during artifact smokes.
+  // Publish the source before building; the release tag is pushed only after validation.
+  if (!values['no-push']) run(['git', 'push', 'origin', 'main']);
   const out = resolve(root, values.out);
   mkdirSync(out, { recursive: true });
   // Check uploaded and local assets before building, on new releases as well as resume.
@@ -213,11 +217,40 @@ application assets, push, stage a draft, dispatch release once, and wait for pub
   } else {
     run(['bun', 'run', 'release:bundle', '--', '--tag', tag, '--out', out]);
   }
+  const splitNames = slidesArtifactNames(tag.slice(1));
+  let splitReady = false;
+  try {
+    await verifySlidesArtifacts(out, tag.slice(1), revision);
+    splitReady = true;
+  } catch {
+    // Check release assets before scheduling any local build.
+  }
+  if (!splitReady && splitNames.every((name) => names.includes(name))) {
+    run([
+      'gh',
+      'release',
+      'download',
+      tag,
+      '--repo',
+      values.repo,
+      '--dir',
+      out,
+      '--clobber',
+      ...splitNames.flatMap((name) => ['--pattern', name]),
+    ]);
+    await verifySlidesArtifacts(out, tag.slice(1), revision);
+    splitReady = true;
+  }
+  if (!splitReady) {
+    if (values['no-local-build'])
+      throw new Error('Missing verified launcher/server artifacts; run release:bundle first');
+    run(['bun', 'run', 'release:bundle', '--', '--tag', tag, '--out', out]);
+    await verifySlidesArtifacts(out, tag.slice(1), revision);
+  }
   if (values['no-push']) {
     console.log(`Created local tag ${tag}; push it and dispatch release.yml when ready`);
     return;
   }
-  run(['git', 'push', 'origin', 'main']);
   run(['git', 'push', 'origin', tag]);
   if (!existing) {
     run([
@@ -245,6 +278,17 @@ application assets, push, stage a draft, dispatch release once, and wait for pub
       '--upload',
     ]);
   }
+  const missingSplit = splitNames.filter((name) => !names.includes(name));
+  if (missingSplit.length)
+    run([
+      'gh',
+      'release',
+      'upload',
+      tag,
+      '--repo',
+      values.repo,
+      ...missingSplit.map((name) => resolve(out, name)),
+    ]);
   console.log(`Staged ${name}; GitHub only verifies and publishes`);
   if (values['no-dispatch']) {
     console.log(`Draft ${tag} is ready; dispatch release.yml to finish`);

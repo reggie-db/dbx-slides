@@ -1,0 +1,14 @@
+{
+  "name": "@dbx-tools/slides-server",
+  "version": "0.0.0-dev",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "sharp": "0.35.5",
+    "jsdom": "26.1.0",
+    "skills": "^1"
+  },
+  "trustedDependencies": [
+    "sharp"
+  ]
+}

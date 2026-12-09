@@ -3,8 +3,6 @@
 import { createHash } from 'node:crypto';
 
 import type * as BunRuntime from 'bun';
-import { z } from 'zod';
-
 import type { BlobCallOptions, BlobClient, BlobEntry, BlobPutOptions } from './blob-store.ts';
 import { BlobExistsError, BlobPreconditionError, BlobStaleReadError } from './blob-store.ts';
 import type { PostgresConnectionEndpoint } from './postgres-connection.ts';
@@ -15,15 +13,8 @@ const TABLE = 'turboslide_blobs';
 const MIGRATIONS_TABLE = 'turboslide_blob_migrations';
 const BUN_SQL_MODULE = 'bun';
 
-/** Dedicated application schema, independent of the connecting database identity. */
-export const DEFAULT_POSTGRES_BLOB_SCHEMA = 'dbx_slides';
-
-/** PostgreSQL schema selected by the host application, never a user namespace. */
-export const PostgresBlobSchemaName = z
-  .string()
-  .trim()
-  .regex(/^[A-Za-z_][A-Za-z0-9_$]{0,62}$/)
-  .describe('Dedicated PostgreSQL schema shared across application storage identities');
+import { DEFAULT_POSTGRES_BLOB_SCHEMA, PostgresBlobSchemaName } from '@dbx-tools/slides/options';
+export { DEFAULT_POSTGRES_BLOB_SCHEMA, PostgresBlobSchemaName };
 
 type EntryRow = {
   pathname: string;

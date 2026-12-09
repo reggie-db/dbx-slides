@@ -24,7 +24,8 @@
     "@turboslide/schema": "workspace:*",
     "zod": "catalog:",
     "skills": "catalog:",
-    "yaml": "catalog:"
+    "yaml": "catalog:",
+    "@dbx-tools/slides": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

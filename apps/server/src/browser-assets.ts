@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Release launchers supply prebuilt browser assets. Source development builds them on demand. */
-export const BROWSER_ASSETS_VARIABLE = 'DBX_SLIDES_BROWSER_ASSETS';
+import { EMBEDDED_RUNTIME_ENV } from '@dbx-tools/slides/options';
+export const BROWSER_ASSETS_VARIABLE = EMBEDDED_RUNTIME_ENV.browserAssets;
 export const EDITOR_ASSETS = ['editor.js', 'editor.css'] as const;
 export const VIEWER_RUNTIME_FILE = 'runtime.js';
 export const BRAND_CSS_FILE = 'brand.css';

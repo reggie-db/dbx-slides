@@ -234,9 +234,24 @@ Open `http://127.0.0.1:4321`. To view another presentation or choose a port:
 bun run server --deck ./decks/my-deck --port 4321
 ```
 
-`apps/server` owns the Bun server, CLI, browser client and tests as the `@turboslide/server`
-workspace package. Its executable is `dbx-slides-server`; the release builder includes this entry point.
+`apps/server` owns the embedded Bun server, browser client and tests as the
+`@dbx-tools/slides-server` workspace package. It depends on `@dbx-tools/slides` in
+`packages/slides`, which owns the shared options, CLI and lazy lifecycle.
 The existing `turboslide` CLI remains a separate headless command tool.
+
+Embedding applications can use the [lightweight package](packages/slides/README.md):
+
+```ts
+import { start } from '@dbx-tools/slides';
+
+const server = await start({ options: { port: 0, fileStorageDir: './.slides' } });
+// Mount server.editorUrl and server.mcpUrl through the host's authenticated proxy.
+await server.close();
+```
+
+The npm package downloads and prepares its pinned GitHub Release runtime on first use,
+using an isolated cache. The embedded runtime includes Sharp, editor resources and
+commit-pinned skills discovery. It does not require Chromium or include full Studio.
 
 With no PostgreSQL connection configured, the server reads and writes local files.
 The server CLI uses Fireargs directly and has no dependency on dbx-tools. Every configuration
@@ -331,7 +346,7 @@ bun run server
 The parent app should pass its generated token through the child process environment or
 `--postgres-connection-bearer-token <token>`. In-process callers can pass
 `postgresConnectionEndpoint: { url, bearerToken }` to `startServer()` from
-`@turboslide/server/server`.
+`@dbx-tools/slides-server/server`.
 `--postgres-connection-bearer-token-file <path>` remains available as an alternative and rereads
 the file for every endpoint request. Explicit CLI token options override the environment.
 Passing both CLI token options is an error. Environment token sources are ignored without an endpoint.

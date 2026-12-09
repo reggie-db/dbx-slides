@@ -1,25 +1,8 @@
 import { z } from 'zod';
 import { deckSchema, slideSchema } from '@turboslide/schema/deck';
 
-export const VIEWER_PATHS = {
-  viewer: '/',
-  editor: '/editor',
-  document: '/api/document',
-  actions: '/api/actions/',
-  mcp: '/mcp',
-  health: '/health',
-  bundleUpload: '/api/decks/bundle',
-  assets: '/deck-assets/',
-  editorScript: '/editor.js',
-  editorCss: '/editor.css',
-  themeCss: '/viewer-theme.css',
-} as const;
-
-/** URL mount accepted by the standalone server, without selectors or traversal. */
-export const basePathSchema = z
-  .string()
-  .regex(/^(?:\/[A-Za-z0-9_-]+)*\/?$/)
-  .describe('Same-origin HTTP mount path, such as /api/slides/host (defaults to /)');
+import { VIEWER_PATHS, basePathSchema, DEFAULT_SERVER_DECK } from '@dbx-tools/slides/options';
+export { VIEWER_PATHS, basePathSchema, DEFAULT_SERVER_DECK };
 
 export function normalizeBasePath(basePath = ''): string {
   return basePathSchema.parse(basePath).replace(/\/$/, '');
@@ -28,9 +11,6 @@ export function normalizeBasePath(basePath = ''): string {
 export function serverPath(path: string, basePath = ''): string {
   return `${normalizeBasePath(basePath)}${path}`;
 }
-
-/** Bundled seed deck for the standalone server and managed consumers. */
-export const DEFAULT_SERVER_DECK = 'decks/dbx-tools';
 
 export const DEFAULT_VIEWER_USER = 'local-editor';
 export const VIEWER_USER_HEADER = 'x-turboslide-user';

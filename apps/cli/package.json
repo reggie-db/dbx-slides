@@ -21,7 +21,8 @@
     "./record-actions": "./src/record-actions.ts",
     "./records/*": "./src/records/*.ts",
     "./commands/deck": "./src/commands/deck.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./deck-actions": "./src/deck-actions.ts"
   },
   "dependencies": {
     "@turboslide/agent": "workspace:*",

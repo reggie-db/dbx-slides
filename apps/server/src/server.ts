@@ -11,15 +11,15 @@ import { handleActionRequest, isLocalRequest } from '@turboslide/agent/http/disp
 import { errorResponse, refuse } from '@turboslide/agent/http/errors';
 import { outlineOf, registerReadActions } from '@turboslide/agent/http/readers';
 import { inlineAssets } from '@turboslide/cli/assets';
-import { registerDeckActions } from '@turboslide/cli/commands/deck';
-import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/commands/deck';
+import { registerDeckActions } from '@turboslide/cli/deck-actions';
+import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/deck-actions';
 import { derivedDir, loadDeck } from '@turboslide/cli/deck-files';
 import { lintLists } from '@turboslide/cli/deps/theme';
 import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
 import { createMcpHttpHandler, SESSION_HEADER } from '@turboslide/mcp/http';
 import type { McpHttpHandler } from '@turboslide/mcp/http';
 import { loadSkills } from '@turboslide/mcp/skills';
-import type { SkillSourceOptions } from '@turboslide/mcp/skills';
+import type { ServerCliOptions } from '@dbx-tools/slides/options';
 import { createMcpServer } from '@turboslide/mcp/server';
 import type { DeckSource } from '@turboslide/mcp/resources';
 import { BUNDLE_MAX_BYTES, BUNDLE_MEDIA_TYPE } from '@turboslide/store/bundle';
@@ -77,7 +77,6 @@ import {
   viewerRuntime,
 } from './browser-assets.ts';
 import { renderHeaderContent } from './header-content.ts';
-import type { HeaderContentOptions } from './header-content.ts';
 
 const runtime = viewerRuntime();
 const bundle = loadThemeBundle();
@@ -146,24 +145,19 @@ function assetRouteOf(pathname: string): AssetRoute | null {
   }
 }
 
-export type ServerOptions = HeaderContentOptions &
-  SkillSourceOptions & {
-    directory: string;
-    port: number;
-    stateDir?: string;
-    /** Persistent per-user file storage; the supplied deck is a read-only seed. */
-    fileStorageDir?: string;
-    postgresConnectionUri?: string;
-    /** Dedicated application storage schema, independent of the connecting database role. */
-    postgresSchema?: string;
-    postgresConnectionEndpoint?: PostgresConnectionEndpoint;
-    /** Mount all browser routes under this prefix; leave empty for a standalone origin. */
-    basePath?: string;
-    /** Hide file management and inbound file controls in the browser, not the HTTP API. */
-    disableFileActions?: boolean;
-    /** A separate mirror per test or process. The default is under the server state directory. */
-    overlayRoot?: string;
-  };
+export type ServerOptions = Omit<
+  ServerCliOptions,
+  | 'deck'
+  | 'postgresConnectionEndpoint'
+  | 'postgresConnectionBearerToken'
+  | 'postgresConnectionBearerTokenFile'
+> & {
+  directory: string;
+  stateDir?: string;
+  postgresConnectionEndpoint?: PostgresConnectionEndpoint;
+  /** A separate mirror per test or process. The default is under the server state directory. */
+  overlayRoot?: string;
+};
 
 type ViewerDeck = { directory: string; title: string };
 type ViewerBackend = {
