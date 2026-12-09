@@ -9,7 +9,7 @@ import { downloadFromPage, fileNameOf } from '@turboslide/chrome/download';
 import '@turboslide/chrome/tokens.css';
 import { Editor } from '@turboslide/viewer/Editor';
 import type { EditorHandle, EditorProps } from '@turboslide/viewer/Editor';
-import { flushHeldBursts, heldBursts } from '@turboslide/viewer/InlineText';
+import { flushHeldBursts, heldBursts, subscribeHeldBursts } from '@turboslide/viewer/InlineText';
 import { measureForCanvas } from '@turboslide/viewer/canvas-measure';
 import { cellPointer } from '@turboslide/viewer/Selection';
 import type { Selection } from '@turboslide/viewer/Selection';
@@ -38,6 +38,7 @@ import {
 } from './shared.ts';
 import '@turboslide/viewer/Stage.css';
 import './editor.css';
+import { createHostBridge } from './host-bridge.ts';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('The editor root is missing');
@@ -46,6 +47,7 @@ const basePath = new URL(document.baseURI).pathname;
 const routePath = (route: string): string => serverPath(route, basePath);
 const deckId = params.get('deck')!;
 const user = root.dataset.user;
+const disableFileActions = root.dataset.disableFileActions === 'true';
 if (user === undefined) throw new Error('The editor identity is missing');
 const initialSlide = Math.max(1, Number.parseInt(params.get('slide') ?? '1', 10) || 1);
 const query = new URLSearchParams({ deck: deckId });
@@ -202,10 +204,14 @@ function App() {
   const tail = useRef<Promise<unknown>>(Promise.resolve());
   const history = useRef(createEditHistory());
   const [historyTick, updateHistory] = useState(0);
+  const editorHandleRef = useRef(editorHandle);
+  editorHandleRef.current = editorHandle;
+  const bridge = useRef<ReturnType<typeof createHostBridge> | null>(null);
 
   const reportFailure = useCallback((error: unknown) => {
     failed.current = error instanceof Error ? error.message : String(error);
     setFailure(failed.current);
+    bridge.current?.publish();
   }, []);
 
   const refresh = useCallback(async () => {
@@ -215,6 +221,7 @@ function App() {
     const loaded = documentSchema.parse(await responseJson(response));
     current.current = loaded;
     setDocument(loaded);
+    bridge.current?.publish();
     return loaded;
   }, []);
 
@@ -224,6 +231,11 @@ function App() {
 
   const executeAction = useCallback(
     async (id: ActionId, input: unknown, recordHistory: boolean) => {
+      if (
+        disableFileActions &&
+        ['asset.add', 'deck.create', 'deck.fork', 'deck.rename', 'deck.trash'].includes(id)
+      )
+        throw new Error('File actions are managed by the parent');
       if (!input || typeof input !== 'object' || Array.isArray(input))
         throw new TypeError('An action input must be an object');
       const before = current.current;
@@ -301,6 +313,7 @@ function App() {
         }
         failed.current = '';
         setFailure('');
+        bridge.current?.publish();
         return result;
       } catch (error) {
         reportFailure(error);
@@ -317,11 +330,80 @@ function App() {
 
   const enqueue = useCallback((run: () => Promise<unknown>) => {
     pending.current += 1;
+    bridge.current?.publish();
     const operation = tail.current.then(run).finally(() => {
       pending.current -= 1;
+      bridge.current?.publish();
     });
     tail.current = operation.catch(() => undefined);
     return operation;
+  }, []);
+
+  useEffect(() => {
+    if (!disableFileActions) return;
+    const blockFile = (event: Event) => {
+      if (event instanceof DragEvent && event.dataTransfer?.types.includes('Files')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      } else if (event instanceof ClipboardEvent && event.clipboardData?.files.length) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      } else if (
+        event.type === 'click' &&
+        event.target instanceof HTMLInputElement &&
+        event.target.type === 'file'
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    for (const type of ['dragover', 'drop', 'paste', 'click']) {
+      window.document.addEventListener(type, blockFile, true);
+    }
+    return () => {
+      for (const type of ['dragover', 'drop', 'paste', 'click']) {
+        window.document.removeEventListener(type, blockFile, true);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (window.parent === window) return;
+    const host = createHostBridge({
+      scope: { instanceId: crypto.randomUUID(), basePath, deckId, user: user! },
+      read: () => ({
+        ready: current.current !== null,
+        dirty: pending.current > 0 || heldBursts() > 0 || Boolean(failed.current),
+        saving: pending.current > 0,
+        error: failed.current || null,
+        revision: current.current?.deck.revision ?? null,
+      }),
+      flush: async () => {
+        editorHandleRef.current?.commitText();
+        flushHeldBursts();
+        // Text commits can append to the queue while a preceding save settles.
+        let observed: Promise<unknown>;
+        do {
+          observed = tail.current;
+          await observed;
+        } while (observed !== tail.current);
+      },
+      send: (message) => window.parent.postMessage(message, location.origin),
+    });
+    bridge.current = host;
+    const receive = (event: MessageEvent<unknown>) => {
+      if (event.source !== window.parent || event.origin !== location.origin) return;
+      host.receive(event.data);
+    };
+    window.addEventListener('message', receive);
+    const unsubscribe = subscribeHeldBursts(() => host.publish());
+    host.publish('ready');
+    return () => {
+      bridge.current = null;
+      unsubscribe();
+      window.removeEventListener('message', receive);
+      host.dispose();
+    };
   }, []);
 
   // Serialize writes and read the revision at execution time, not from a stale React render.
@@ -437,6 +519,7 @@ function App() {
   if (!document || !activeId) return <div className="editor-loading">Opening presentation…</div>;
 
   const editor: EditorShellInput = {
+    disableFileActions,
     deckId,
     document,
     slideId: activeId,
@@ -478,16 +561,18 @@ function App() {
         })),
       };
     },
-    uploadBundle: async (file) =>
-      bundleUploadResponseSchema.parse(
-        await responseJson(
-          await fetch(routePath(VIEWER_PATHS.bundleUpload), {
-            method: 'POST',
-            headers: { 'Content-Type': file.type || 'application/zip', ...identityHeaders },
-            body: file,
-          }),
-        ),
-      ),
+    uploadBundle: disableFileActions
+      ? undefined
+      : async (file) =>
+          bundleUploadResponseSchema.parse(
+            await responseJson(
+              await fetch(routePath(VIEWER_PATHS.bundleUpload), {
+                method: 'POST',
+                headers: { 'Content-Type': file.type || 'application/zip', ...identityHeaders },
+                body: file,
+              }),
+            ),
+          ),
     navigate: (path, newTab = false) => {
       const match = /^\/edit\/([^/]+)$/.exec(path);
       const target =
@@ -559,6 +644,7 @@ function App() {
           handle={setEditorHandle}
           overlay={(view) => <Overlay view={view} />}
           onError={reportFailure}
+          disableFileIntake={disableFileActions}
         />
       </ViewerShell>
     </>

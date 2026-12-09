@@ -1043,7 +1043,7 @@ export function LogoDialog({ target }: { target?: PictureTarget }) {
                 <div className="ts-logo-empty" data-control="dialog.logo.empty" role="status">
                   <p className="ts-logo-status">{failure ?? words.empty(query.trim())}</p>
                   {kitNamed ? <p className="ts-logo-status">{words.kitHint}</p> : null}
-                  {parked('dialog.logo.upload') ? null : (
+                  {input.disableFileActions || parked('dialog.logo.upload') ? null : (
                     <button
                       type="button"
                       className="pt-ib is-text ts-dialog-btn"

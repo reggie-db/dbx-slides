@@ -162,6 +162,101 @@ try {
   await expect(slideshow.locator('#stage > .slide.is-on')).toHaveAttribute('data-slide', 'thesis');
   await slideshow.close();
 
+  const embedded = await startServer({
+    directory: join(root, 'first'),
+    port: 0,
+    stateDir: join(root, 'parent-files-state'),
+    disableFileActions: true,
+  });
+  try {
+    const parent = await launched.browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await parent.goto(new URL('/?deck=first&user=embedded@example.com', embedded.url).href);
+    const frameUrl = new URL('/editor?deck=first&user=embedded@example.com', embedded.url).href;
+    await parent.evaluate((src) => {
+      (window as typeof window & { bridgeScope?: Promise<Record<string, string>> }).bridgeScope =
+        new Promise((resolve) => {
+          const listener = (event: MessageEvent) => {
+            if (event.data?.channel !== 'dbx-slides' || event.data?.type !== 'ready') return;
+            window.removeEventListener('message', listener);
+            resolve(event.data.scope);
+          };
+          window.addEventListener('message', listener);
+        });
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = 'Embedded editor';
+      iframe.style.cssText = 'position:fixed;inset:0;width:1200px;height:800px';
+      document.body.append(iframe);
+    }, frameUrl);
+    const frame = parent.frameLocator('iframe[title="Embedded editor"]');
+    await frame.locator('.ts-editor').waitFor();
+    await expect(frame.locator('[data-control="deck.name"]')).toHaveCount(0);
+    await frame.locator('[data-control="menubar.file"]').click();
+    await expect(frame.locator('[data-control="menu.file.open"]')).toHaveCount(0);
+    await expect(frame.locator('[data-control="menu.file.rename"]')).toHaveCount(0);
+    await expect(frame.getByRole('menuitem', { name: 'Download', exact: true })).toBeVisible();
+    assert(
+      await frame.locator('body').evaluate((body) => {
+        const event = new KeyboardEvent('keydown', {
+          key: 'o',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        body.dispatchEvent(event);
+        return event.defaultPrevented;
+      }),
+      'the hidden Open shortcut must not invoke the browser file picker',
+    );
+    await frame.locator('[data-control="menu.file.importSlides"]').click();
+    await expect(frame.locator('[data-control="dialog.importSlides.tab"]')).toHaveCount(0);
+    await expect(frame.locator('[data-control="dialog.importSlides.deck.second"]')).toBeVisible();
+    await frame.getByRole('button', { name: 'Close' }).first().click();
+    await frame.locator('[data-control="menubar.insert"]').click();
+    await expect(frame.locator('[data-menu-item="insert.image.upload"]')).toHaveCount(0);
+    await expect(frame.locator('[data-menu-item="insert.textBox"]')).toBeVisible();
+    await frame.locator('[data-control="menubar.insert"]').click();
+    await frame.locator('.pt-slide [data-run="heading/text"]').click();
+    await frame.locator('[data-control="toolbar.italic"]').click();
+    await expect(frame.locator('[data-control="toolbar.undo"]')).toBeEnabled();
+    const bridgeReply = await parent.evaluate(async () => {
+      const iframe = document.querySelector('iframe')!;
+      const scope = await (
+        window as typeof window & { bridgeScope: Promise<Record<string, string>> }
+      ).bridgeScope;
+      return await new Promise((resolve) => {
+        const listener = (event: MessageEvent) => {
+          if (event.data?.id !== 'ready-to-leave') return;
+          window.removeEventListener('message', listener);
+          resolve(event.data);
+        };
+        window.addEventListener('message', listener);
+        iframe.contentWindow!.postMessage(
+          {
+            channel: 'dbx-slides',
+            version: 1,
+            type: 'request',
+            id: 'ready-to-leave',
+            method: 'prepare-navigation',
+            scope,
+          },
+          location.origin,
+        );
+      });
+    });
+    assert.deepEqual(
+      {
+        type: (bridgeReply as { type: string }).type,
+        status: (bridgeReply as { status: string }).status,
+      },
+      { type: 'response', status: 'ok' },
+    );
+    await parent.close();
+  } finally {
+    await embedded.stop(true);
+    await embedded.closeStorage();
+  }
+
   assert.deepEqual(errors, []);
 } finally {
   await launched?.browser.close().catch(() => undefined);

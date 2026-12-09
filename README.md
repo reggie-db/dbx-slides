@@ -175,6 +175,7 @@ option accepts either a flag or an environment variable:
 | `--deck`                                  | `DBX_SLIDES_DECK`                                  | `decks/dbx-tools` |
 | `--port`                                  | `DBX_SLIDES_PORT`                                  | `4321`            |
 | `--base-path`                             | `DBX_SLIDES_BASE_PATH`                             | `/`               |
+| `--disable-file-actions`                  | `DBX_SLIDES_DISABLE_FILE_ACTIONS`                  | `false`           |
 | `--file-storage-dir`                      | `DBX_SLIDES_FILE_STORAGE_DIR`                      | Unset             |
 | `--postgres-connection-uri`               | `DBX_SLIDES_POSTGRES_CONNECTION_URI`               | Unset             |
 | `--postgres-connection-endpoint`          | `DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT`          | Unset             |
@@ -199,6 +200,14 @@ local file behavior is unchanged.
 Release archives include `decks/dbx-tools`, identified by `entrypoints.defaultDeck` in `release.json`.
 An installer should resolve that path relative to the extracted archive and pass it through `--deck`.
 Without `--deck`, the server opens the bundled seed regardless of the caller's working directory.
+
+For an iframe whose parent owns presentation selection and naming, enable
+`--disable-file-actions`. Editing and autosave continue through the native HTTP actions.
+The UI omits new/open/copy/rename/trash controls, inbound image/file upload controls and file
+shortcuts. Downloads and importing slides from an existing presentation remain available.
+This is a UI policy, not an API authorization rule: the parent can still manage presentations
+through HTTP. See [the editor host bridge](docs/editor-host-bridge.md) for save-state events and
+parent-controlled navigation.
 
 To keep presentations in PostgreSQL, pass a connection URI to the server. PostgreSQL becomes
 the source of truth;

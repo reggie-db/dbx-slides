@@ -123,6 +123,7 @@ describe('Bun presentation server', () => {
       port: 0,
       stateDir: join(root, 'mounted-state'),
       basePath: '/api/slides/host/',
+      disableFileActions: true,
     });
     try {
       expect(mounted.baseUrl.pathname).toBe('/api/slides/host/');
@@ -140,6 +141,7 @@ describe('Bun presentation server', () => {
       const editor = await fetch(editorUrl);
       const html = await editor.text();
       expect(html).toContain('<base href="/api/slides/host/">');
+      expect(html).toContain('data-disable-file-actions="true"');
       expect(html).toContain('src="/api/slides/host/editor.js"');
       expect(html).toContain('href="/api/slides/host/editor.css"');
       expect(html).toContain('href="/api/slides/host/viewer-theme.css"');

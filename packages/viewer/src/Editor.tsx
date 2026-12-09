@@ -799,6 +799,8 @@ type StageTableCommand = Extract<
 export type DragFrame = { blockId: string; box: Box };
 
 export type EditorProps = {
+  /** Disallow browser file paste/drop intake while a parent owns inbound files. */
+  disableFileIntake?: boolean;
   document: DeckDocument;
   slideId: string;
   theme: Theme;
@@ -1157,6 +1159,7 @@ function coversSheet(slide: Slide, blockId: string): boolean {
 }
 
 export function Editor({
+  disableFileIntake = false,
   document: doc,
   slideId,
   theme,
@@ -4987,6 +4990,7 @@ export function Editor({
 
   /** The handle's picture insert: insertPictureFile with the sentence shown when nothing lands. */
   const insertPicture = async (file: File, where: PictureWhere = {}): Promise<void> => {
+    if (disableFileIntake) return;
     const outcome = await insertPictureFile(file, where);
     if (!outcome.ok) notice(outcome.sentence);
   };
@@ -5006,6 +5010,7 @@ export function Editor({
     url: string,
     where: { blockId?: string; replace?: boolean } = {},
   ): Promise<void> => {
+    if (disableFileIntake) return;
     const address = url.trim();
     let sameOrigin = false;
     try {
@@ -6070,6 +6075,7 @@ export function Editor({
       const files = imageFilesOf(e.clipboardData);
       if (files.length > 0) {
         e.preventDefault();
+        if (disableFileIntake) return;
         focusPasted(e, 'objects');
         const [first] = files;
         if (first) void insertPicture(first, { way: 'paste' });
@@ -6095,7 +6101,7 @@ export function Editor({
       }
       /* svg markup (Figma's Copy as SVG, a text editor): a file for the picture path */
       const markup = svgMarkupOf(e.clipboardData);
-      if (markup !== null) {
+      if (markup !== null && !disableFileIntake) {
         e.preventDefault();
         focusPasted(e, 'objects');
         void insertPicture(svgFileOf(markup), { way: 'paste' });
@@ -7736,6 +7742,10 @@ export function Editor({
   };
   const onDrop = (e: ReactDragEvent<HTMLDivElement>) => {
     const files = imageFilesOf(e.dataTransfer);
+    if (disableFileIntake && files.length > 0) {
+      e.preventDefault();
+      return;
+    }
     const el = body.current;
     const slideNow = slideRef.current;
     if (files.length === 0 || !el || !slideNow) return;

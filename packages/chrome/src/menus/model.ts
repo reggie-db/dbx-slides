@@ -3561,6 +3561,7 @@ export type BlockFamily = 'text' | 'shape' | 'image' | 'line' | 'table' | 'chart
 
 export type MenuContext = {
   platform: Platform;
+  disableFileActions?: boolean;
   /** item ids omitted by the current editor composition */
   hiddenItems?: readonly string[];
   /** which region has focus */

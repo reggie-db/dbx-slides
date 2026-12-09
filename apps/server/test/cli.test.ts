@@ -29,6 +29,21 @@ describe('Fireargs server CLI', () => {
     expect(await parse()).toEqual({ port: 4321 });
   });
 
+  test('file actions can be disabled from CLI or environment without PostgreSQL', async () => {
+    expect(await parse(['--disable-file-actions'])).toEqual({
+      port: 4321,
+      disableFileActions: true,
+    });
+    expect(await parse([], { [SERVER_ENV.disableFileActions]: 'true' })).toEqual({
+      port: 4321,
+      disableFileActions: true,
+    });
+    expect(await parse([], { [SERVER_ENV.disableFileActions]: 'false' })).toEqual({
+      port: 4321,
+      disableFileActions: false,
+    });
+  });
+
   test('accepts a normalized same-origin browser mount from CLI or environment', async () => {
     expect(await parse(['--base-path', '/api/slides/host/'])).toEqual({
       port: 4321,

@@ -332,7 +332,11 @@ export function useEditorKeys(state: EditorKeyState, handlers: EditorKeyHandlers
         if (item !== undefined) {
           /* a parked row's chord matches nothing, prevents nothing and runs nothing while Tools >
              Advanced tools is off (docs/FOCUS.md 3.1; the matrix row surface.parked-shortcut-unbound) */
-          if (!isPresent(item, s.menuContext)) continue;
+          if (!isPresent(item, s.menuContext)) {
+            if (s.menuContext.disableFileActions && binding.status === 'now')
+              event.preventDefault();
+            continue;
+          }
           if (!isEnabled(item, s.menuContext)) {
             /* a disabled item swallows its chord so the browser's own meaning does not fire (Cmd+P, Cmd+O) */
             if (binding.status === 'now') event.preventDefault();

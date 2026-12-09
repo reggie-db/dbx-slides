@@ -195,6 +195,7 @@ function TitleField() {
     );
   }
   const shown = title === '' ? TITLE_ROW.untitled : title;
+  if (input.disableFileActions) return null;
   /* a role without `rename` (SPEC-3 13.4: a commenter, a viewer) reads the name as text, the way
      Google shows it: no button, no Rename row, nothing registered as the title field
      (VERIFICATION-3 finding 10) */

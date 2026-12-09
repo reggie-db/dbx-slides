@@ -413,6 +413,7 @@ function ThemeLibrary({
 
 export function ThemesPanel({ document, render, commit, onNotice, onClose }: ThemesPanelProps) {
   const shell = useEditorShell();
+  const fileActionsDisabled = shell.input.disableFileActions === true;
   const { input } = shell;
   const { deck } = document;
   const kit = deck.brand;
@@ -947,47 +948,49 @@ export function ThemesPanel({ document, render, commit, onNotice, onClose }: The
               </svg>
             )}
           </span>
-          <div className="ts-brand-logo-buttons">
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
-              hidden
-              onChange={(event) => void replaceLogo(event)}
-            />
-            <button
-              type="button"
-              className="pt-ib ts-fo-button"
-              data-control="panel.brand.logo.replace"
-              disabled={commit === undefined || uploading}
-              onClick={() => fileInput.current?.click()}
-              {...tipProps({ name: words.replace, doc: words.replaceDoc })}
-            >
-              <span className="pt-lb">{uploading ? 'Uploading' : words.replace}</span>
-            </button>
-            <button
-              type="button"
-              className="pt-ib ts-fo-button"
-              data-control="panel.brand.logo.remove"
-              disabled={commit === undefined}
-              onClick={() => void removeLogo()}
-              {...tipProps({ name: words.remove, doc: words.removeDoc })}
-            >
-              <span className="pt-lb">{words.remove}</span>
-            </button>
-            {themeHasLogo ? (
+          {!fileActionsDisabled && (
+            <div className="ts-brand-logo-buttons">
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                hidden
+                onChange={(event) => void replaceLogo(event)}
+              />
               <button
                 type="button"
                 className="pt-ib ts-fo-button"
-                data-control="panel.brand.logo.default"
-                disabled={commit === undefined}
-                onClick={() => void defaultLogo()}
-                {...tipProps({ name: words.useDefault, doc: words.useDefaultDoc(themeTitle) })}
+                data-control="panel.brand.logo.replace"
+                disabled={commit === undefined || uploading}
+                onClick={() => fileInput.current?.click()}
+                {...tipProps({ name: words.replace, doc: words.replaceDoc })}
               >
-                <span className="pt-lb">{words.useDefault}</span>
+                <span className="pt-lb">{uploading ? 'Uploading' : words.replace}</span>
               </button>
-            ) : null}
-          </div>
+              <button
+                type="button"
+                className="pt-ib ts-fo-button"
+                data-control="panel.brand.logo.remove"
+                disabled={commit === undefined}
+                onClick={() => void removeLogo()}
+                {...tipProps({ name: words.remove, doc: words.removeDoc })}
+              >
+                <span className="pt-lb">{words.remove}</span>
+              </button>
+              {themeHasLogo ? (
+                <button
+                  type="button"
+                  className="pt-ib ts-fo-button"
+                  data-control="panel.brand.logo.default"
+                  disabled={commit === undefined}
+                  onClick={() => void defaultLogo()}
+                  {...tipProps({ name: words.useDefault, doc: words.useDefaultDoc(themeTitle) })}
+                >
+                  <span className="pt-lb">{words.useDefault}</span>
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
         <div className="ts-brand-two">
           {positionSelect('/positions/mark', 'panel.brand.logo.position', words.titlePosition)}
@@ -1072,7 +1075,11 @@ export function ThemesPanel({ document, render, commit, onNotice, onClose }: The
             options={(themeHasLogo
               ? (['default', 'none', 'picture'] as const)
               : (['none', 'picture'] as const)
-            ).map((kind) => ({ value: kind, label: words.logoKinds[kind] }))}
+            )
+              .filter(
+                (kind) => kind !== 'picture' || !fileActionsDisabled || footerAsset !== undefined,
+              )
+              .map((kind) => ({ value: kind, label: words.logoKinds[kind] }))}
             label={`${words.footer} ${words.footerLogo.toLowerCase()}`}
             control="panel.brand.footer.logo"
             disabled={commit === undefined}
@@ -1216,24 +1223,28 @@ export function ThemesPanel({ document, render, commit, onNotice, onClose }: The
       />
 
       <div className="ts-brand-foot">
-        <input
-          ref={kitInput}
-          type="file"
-          accept=".zip,.json,application/zip,application/json"
-          hidden
-          data-control="panel.brand.import.file"
-          onChange={(event) => void importKit(event)}
-        />
-        <button
-          type="button"
-          className="pt-ib ts-fo-button"
-          data-control="panel.brand.import"
-          disabled={commit === undefined}
-          onClick={() => kitInput.current?.click()}
-          {...tipProps({ name: words.importKit, doc: words.importDoc })}
-        >
-          <span className="pt-lb">{words.importKit}</span>
-        </button>
+        {!fileActionsDisabled && (
+          <>
+            <input
+              ref={kitInput}
+              type="file"
+              accept=".zip,.json,application/zip,application/json"
+              hidden
+              data-control="panel.brand.import.file"
+              onChange={(event) => void importKit(event)}
+            />
+            <button
+              type="button"
+              className="pt-ib ts-fo-button"
+              data-control="panel.brand.import"
+              disabled={commit === undefined}
+              onClick={() => kitInput.current?.click()}
+              {...tipProps({ name: words.importKit, doc: words.importDoc })}
+            >
+              <span className="pt-lb">{words.importKit}</span>
+            </button>
+          </>
+        )}
         <button
           type="button"
           className="pt-ib ts-fo-button ts-brand-reset"

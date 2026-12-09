@@ -96,7 +96,7 @@ import { MenuBar } from './MenuBar';
 import { MenusKey } from './MenusKey';
 import { detectPlatform } from './menus/keys';
 import type { KeyBinding } from './menus/keys';
-import { evaluate, findItem, isEnabled, itemById, resolveEffect } from './menus/model';
+import { evaluate, findItem, isEnabled, isPresent, itemById, resolveEffect } from './menus/model';
 import type { MenuId, MenuItem, MenuSetting, Platform } from './menus/model';
 import { CANVAS_NOTICES, PANELS, REFUSALS, SNACKBARS, TAB_ONLY } from './menus/strings';
 import type { TailControl } from './menus/toolbar-tails';
@@ -1546,6 +1546,7 @@ export function EditorShell({
 
   const runItem = useCallback(
     (item: MenuItem, anchor?: HTMLElement | null) => {
+      if (!isPresent(item, menuContext)) return;
       const effect = resolveEffect(item, menuContext);
       if (item.status !== 'now' || effect === undefined) return;
       if (!isEnabled(item, menuContext)) {

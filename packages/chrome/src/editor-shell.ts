@@ -763,6 +763,8 @@ export type SourceDeckSlides = {
 export type EditorChrome = 'full' | 'embedded' | 'formatting';
 
 export type EditorShellInput = {
+  /** The parent owns file selection, naming and inbound file intake. HTTP APIs are unaffected. */
+  disableFileActions?: boolean;
   deckId: string;
   document: DeckDocument;
   /** the current slide; the shell's active item follows it */
@@ -1436,6 +1438,7 @@ export function buildMenuContext(
   input: Pick<
     EditorShellInput,
     | 'document'
+    | 'disableFileActions'
     | 'slideId'
     | 'selectedSlideIds'
     | 'selection'
@@ -1557,6 +1560,7 @@ export function buildMenuContext(
      bodies (the bridge of ViewerShell.tsx) still knows there is a slide to act on */
   return {
     platform,
+    disableFileActions: input.disableFileActions,
     focus,
     slide:
       index < 0 && slide === undefined

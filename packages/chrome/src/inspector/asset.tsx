@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent, DragEvent } from 'react';
 
 import type { Asset, AssetRole } from '@turboslide/schema/assets';
+import { EditorShellContext } from '../editor-shell-context';
 import { ASSET_ROLES, isShareAlike } from '@turboslide/schema/assets';
 
 import { AssetPicker } from '../AssetPicker';
@@ -271,6 +272,7 @@ export function AssetIntake({
   busy = false,
   control = 'asset.intake',
 }: AssetIntakeProps) {
+  const fileActionsDisabled = useContext(EditorShellContext)?.input.disableFileActions === true;
   const [file, setFile] = useState<IntakeFile | null>(incoming?.file ?? null);
   const [url, setUrl] = useState(incoming?.url ?? '');
   const [id, setId] = useState('');
@@ -386,6 +388,7 @@ export function AssetIntake({
     </div>
   );
 
+  if (fileActionsDisabled) return null;
   return (
     <div className="ts-intake" data-control={control} onPaste={onPaste}>
       <div

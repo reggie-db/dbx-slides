@@ -791,6 +791,19 @@ function sessionCaret(key: string): number | undefined {
    stops the room on `pagehide` and when the tab is hidden (EditorRoot), so a leave inside the
    100 ms after the last keystroke drops nothing */
 const heldBurstFlushes = new Set<() => void>();
+const heldBurstListeners = new Set<() => void>();
+
+/** Observe pending text bursts without polling or waiting for the debounce timer. */
+export function subscribeHeldBursts(listener: () => void): () => void {
+  heldBurstListeners.add(listener);
+  return () => {
+    heldBurstListeners.delete(listener);
+  };
+}
+
+function notifyHeldBursts(): void {
+  for (const listener of heldBurstListeners) listener();
+}
 
 /** How many sessions hold typed keys their burst has not written yet. */
 export function heldBursts(): number {
@@ -2083,7 +2096,8 @@ export function InlineText({
   const releaseBurst = () => {
     window.clearTimeout(burstTimer.current);
     burstTimer.current = 0;
-    if (heldFlush.current !== null) heldBurstFlushes.delete(heldFlush.current);
+    if (heldFlush.current !== null && heldBurstFlushes.delete(heldFlush.current))
+      notifyHeldBursts();
     heldFlush.current = null;
   };
 
@@ -2193,6 +2207,7 @@ export function InlineText({
     releaseBurst();
     heldFlush.current = flushBurst;
     heldBurstFlushes.add(flushBurst);
+    notifyHeldBursts();
     burstTimer.current = window.setTimeout(flushBurst, TEXT_BURST_MS);
   };
 

@@ -160,6 +160,8 @@ export type ServerOptions = {
   postgresConnectionEndpoint?: PostgresConnectionEndpoint;
   /** Mount all browser routes under this prefix; leave empty for a standalone origin. */
   basePath?: string;
+  /** Hide file management and inbound file controls in the browser, not the HTTP API. */
+  disableFileActions?: boolean;
   /** A separate mirror per test or process. The default is under the server state directory. */
   overlayRoot?: string;
 };
@@ -688,7 +690,7 @@ export async function startServer(options: ServerOptions) {
           const current = loadDeck(deck.directory).deck;
           const html = page(
             current.title,
-            `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}"></div>`,
+            `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}" data-disable-file-actions="${options.disableFileActions === true}"></div>`,
             serverPath(VIEWER_PATHS.editorScript, basePath),
             serverPath(VIEWER_PATHS.editorCss, basePath),
             `<base href="${serverPath('/', basePath)}"><script>${themeBootScript(deckAppearance(current))}</script><link rel="stylesheet" href="${serverPath(VIEWER_PATHS.themeCss, basePath)}">`,

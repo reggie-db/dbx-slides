@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { EditorShellContext } from '../editor-shell-context';
 
 import type { AssetId } from '@turboslide/schema/ids';
 import type { Block, ShotFrame } from '@turboslide/schema/blocks';
@@ -138,6 +139,7 @@ function hasPictureTools(block: Block): block is Block & {
 }
 
 export function PictureSection({ block, write, uploadPicture, say }: PictureSectionProps) {
+  const fileActionsDisabled = useContext(EditorShellContext)?.input.disableFileActions === true;
   const words = FORMAT.picture;
   const [maskOpen, setMaskOpen] = useState(false);
   if (!hasPictureTools(block)) return null;
@@ -231,23 +233,25 @@ export function PictureSection({ block, write, uploadPicture, say }: PictureSect
         <CaptionField value={block.caption} disabled={write.busy} onCommit={setCaption} />
       ) : null}
       <div className="ts-fo-buttons">
-        <PanelButton
-          label={words.replace}
-          icon="arrow-path"
-          control="formatOptions.picture.replace"
-          onClick={() => {
-            if (uploadPicture)
-              uploadPicture({
-                kind: 'block',
-                slideId: write.slideId,
-                blockId: block.id,
-                path: '/asset',
-              });
-            else say('Open a slide in Editing mode to add a picture');
-          }}
-          disabled={write.busy}
-          doc="Another picture in the same box"
-        />
+        {!fileActionsDisabled && (
+          <PanelButton
+            label={words.replace}
+            icon="arrow-path"
+            control="formatOptions.picture.replace"
+            onClick={() => {
+              if (uploadPicture)
+                uploadPicture({
+                  kind: 'block',
+                  slideId: write.slideId,
+                  blockId: block.id,
+                  path: '/asset',
+                });
+              else say('Open a slide in Editing mode to add a picture');
+            }}
+            disabled={write.busy}
+            doc="Another picture in the same box"
+          />
+        )}
         {/* the picture as the kit's logo on every slide (docs/archive/rounds/PRODUCT.md 4.4; build/b5.md 0.4) */}
         <UseOnEverySlideButton block={block} />
         <PanelButton

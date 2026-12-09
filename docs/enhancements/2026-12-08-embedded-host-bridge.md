@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 created: 2026-12-08
 ---
 
@@ -11,6 +11,11 @@ Let a same-origin iframe host integrate dbx-slides navigation and appearance
 without reading or modifying the editor DOM.
 
 ## Scope
+
+Implemented: the same-origin versioned state/request bridge described in
+[Editor host bridge](../editor-host-bridge.md), including save-state events and correlated,
+deduplicated, cancellable navigation preparation. Parent-managed file UI is also implemented.
+The remaining host commands below are not implemented.
 
 - Publish a small, versioned `postMessage` contract for ready, deck selection,
   slide selection, dirty state, and saved state.

@@ -653,38 +653,40 @@ export function BackgroundDialog() {
             </button>
           </div>
         ) : null}
-        <div className="ts-dialog-modes">
-          <button
-            type="button"
-            className="ts-dialog-btn"
-            data-control="dialog.background.choose.upload"
-            onClick={() => {
-              if (slide === undefined) return;
-              if (input.uploadPicture) {
-                input.uploadPicture({ kind: 'background', slideId: slide.id });
-                shell.closeDialog();
-              } else setError('Open a slide in Editing mode to add a picture');
-            }}
-            {...tipProps({ name: 'Upload from computer', doc: 'Pictures up to 25 MB' })}
-          >
-            {words.choose}
-          </button>
-          <button
-            type="button"
-            className="ts-dialog-btn"
-            data-control="dialog.background.choose.byUrl"
-            onClick={() => {
-              if (slide === undefined) return;
-              shell.openDialog({
-                id: 'imageByUrl',
-                target: { kind: 'background', slideId: slide.id },
-              });
-            }}
-            {...tipProps({ name: 'By URL', doc: 'A picture from a web address' })}
-          >
-            By URL
-          </button>
-        </div>
+        {!input.disableFileActions && (
+          <div className="ts-dialog-modes">
+            <button
+              type="button"
+              className="ts-dialog-btn"
+              data-control="dialog.background.choose.upload"
+              onClick={() => {
+                if (slide === undefined) return;
+                if (input.uploadPicture) {
+                  input.uploadPicture({ kind: 'background', slideId: slide.id });
+                  shell.closeDialog();
+                } else setError('Open a slide in Editing mode to add a picture');
+              }}
+              {...tipProps({ name: 'Upload from computer', doc: 'Pictures up to 25 MB' })}
+            >
+              {words.choose}
+            </button>
+            <button
+              type="button"
+              className="ts-dialog-btn"
+              data-control="dialog.background.choose.byUrl"
+              onClick={() => {
+                if (slide === undefined) return;
+                shell.openDialog({
+                  id: 'imageByUrl',
+                  target: { kind: 'background', slideId: slide.id },
+                });
+              }}
+              {...tipProps({ name: 'By URL', doc: 'A picture from a web address' })}
+            >
+              By URL
+            </button>
+          </div>
+        )}
         <div className="ts-dialog-dither" data-control="dialog.background.ditherRow">
           <DialogCheck
             label={DITHER.dither}

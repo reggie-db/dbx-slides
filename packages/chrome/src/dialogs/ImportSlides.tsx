@@ -217,15 +217,17 @@ export function ImportSlidesDialog() {
     >
       {!step2 ? (
         <>
-          <DialogTabs
-            tabs={[
-              { value: 'presentations', label: DIALOGS.importSlides.presentations },
-              { value: 'upload', label: DIALOGS.importSlides.upload },
-            ]}
-            value={tab}
-            onChange={setTab}
-            control="dialog.importSlides.tab"
-          />
+          {!input.disableFileActions && (
+            <DialogTabs
+              tabs={[
+                { value: 'presentations', label: DIALOGS.importSlides.presentations },
+                { value: 'upload', label: DIALOGS.importSlides.upload },
+              ]}
+              value={tab}
+              onChange={setTab}
+              control="dialog.importSlides.tab"
+            />
+          )}
           {tab === 'presentations' ? (
             <>
               {decks === null && error === null ? (

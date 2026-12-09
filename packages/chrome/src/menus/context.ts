@@ -244,6 +244,37 @@ export type Presentable = {
  */
 export function isPresent(item: Presentable, ctx: MenuContext): boolean {
   const compositionId = item.id ?? item.item;
+  if (
+    ctx.disableFileActions &&
+    compositionId !== undefined &&
+    [
+      'title.appIcon',
+      'title.name',
+      'title.saveState',
+      'title.lastEdit',
+      'file.new',
+      'file.open',
+      'file.makeCopy',
+      'file.saveAsTemplate',
+      'file.rename',
+      'file.moveToTrash',
+      'file.move',
+      'file.addShortcut',
+      'file.share',
+      'insert.image.upload',
+      'insert.image.byUrl',
+      'insert.image.logo',
+      'insert.image.stockWeb',
+      'insert.image.drivePhotos',
+      'insert.image.camera',
+      'format.image.replaceImage.upload',
+      'format.image.replaceImage.byUrl',
+      'format.image.replaceImage.logo',
+      'tools.tailor',
+      'tools.advanced.runAction',
+    ].some((id) => compositionId === id || compositionId.startsWith(`${id}.`))
+  )
+    return false;
   if (compositionId !== undefined && ctx.hiddenItems?.includes(compositionId) === true)
     return false;
   if (!advancedToolsOn(ctx) && (item.advanced === true || item.status === 'later')) return false;

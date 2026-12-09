@@ -14,6 +14,7 @@ export const SERVER_ENV = {
   port: 'DBX_SLIDES_PORT',
   basePath: 'DBX_SLIDES_BASE_PATH',
   fileStorageDir: 'DBX_SLIDES_FILE_STORAGE_DIR',
+  disableFileActions: 'DBX_SLIDES_DISABLE_FILE_ACTIONS',
   postgresConnectionUri: 'DBX_SLIDES_POSTGRES_CONNECTION_URI',
   postgresConnectionEndpoint: 'DBX_SLIDES_POSTGRES_CONNECTION_ENDPOINT',
   postgresConnectionBearerToken: 'DBX_SLIDES_POSTGRES_CONNECTION_BEARER_TOKEN',
@@ -48,6 +49,11 @@ const ServerInput = z
       .min(1)
       .optional()
       .describe('Persistent per-user file storage directory; the deck is a read-only seed'),
+    disableFileActions: f
+      .option({ env: SERVER_ENV.disableFileActions })
+      .boolean()
+      .optional()
+      .describe('Let the parent own file selection, naming and uploads; keep editing and exports'),
     postgresConnectionUri: f
       .option({ env: SERVER_ENV.postgresConnectionUri })
       .string()
@@ -183,6 +189,7 @@ async function serve(options: ServerCliOptions): Promise<void> {
     port,
     basePath,
     fileStorageDir,
+    disableFileActions,
     postgresConnectionUri,
     postgresConnectionEndpoint,
     postgresConnectionBearerToken,
@@ -197,6 +204,7 @@ async function serve(options: ServerCliOptions): Promise<void> {
   const server = await startServer({
     directory,
     port,
+    disableFileActions,
     ...(fileStorageDir === undefined ? {} : { fileStorageDir }),
     ...(basePath === undefined ? {} : { basePath }),
     ...(postgresConnectionUri === undefined ? {} : { postgresConnectionUri }),
