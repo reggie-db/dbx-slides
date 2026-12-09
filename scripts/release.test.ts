@@ -15,3 +15,31 @@ test('semantic bumps reset the fork release revision', () => {
 test('unsupported tags fail instead of guessing', () => {
   expect(() => nextReleaseTag('v1.2.3-rc.1')).toThrow('unsupported');
 });
+
+test('the fork check uses scoped Bun commands without the upstream build or acceptance suite', async () => {
+  const pkg: { scripts: Record<string, string> } = await Bun.file(
+    new URL('../package.json', import.meta.url),
+  ).json();
+  const prefix = 'bun run --sequential ';
+  const command = pkg.scripts['check:server'];
+  if (!command) throw new Error('Missing fork check command');
+  expect(command.startsWith(prefix)).toBe(true);
+  const tasks = command.slice(prefix.length).split(' ');
+  expect(tasks).toEqual([
+    'typecheck:server',
+    'test:server',
+    'test:release',
+    'test:chrome',
+    'lint:server',
+    'format:check',
+    'build:server',
+  ]);
+  for (const task of [...tasks, 'server', 'smoke:server', 'release', 'release:bundle']) {
+    expect(pkg.scripts[task]).toBeDefined();
+    expect(pkg.scripts[task]).not.toMatch(/\b(?:pnpm|turbo|bunx)\b|scripts\/check\.mjs/);
+  }
+  expect(pkg.scripts['typecheck:server']).toBe('tsc -b apps/server');
+  expect(pkg.scripts['test:server']).toBe('bun run --filter @turboslide/server test');
+  expect(pkg.scripts.build).toBe('turbo run build');
+  expect(pkg.scripts.check).toBe('node scripts/check.mjs');
+});

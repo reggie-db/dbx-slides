@@ -169,7 +169,15 @@ if (import.meta.main) {
     options: { out: { type: 'string' }, version: { type: 'string' }, revision: { type: 'string' } },
     strict: true,
   });
-  if (!values.out || !values.version || !values.revision)
-    throw new Error('Expected --out, --version, --revision');
-  await buildApplication(resolve(values.out), values.version, values.revision);
+  if (!values.out) throw new Error('Expected --out <directory>');
+  const root = resolve(import.meta.dir, '..');
+  let revision = values.revision;
+  if (!revision) {
+    const result = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stderr: 'inherit' });
+    if (result.exitCode !== 0) throw new Error('Cannot resolve the checkout revision');
+    revision = result.stdout.toString().trim();
+  }
+  const pkg: { version: string } = await Bun.file(join(root, 'package.json')).json();
+  const version = values.version ?? `${pkg.version}-dev`;
+  await buildApplication(resolve(values.out), version, revision);
 }

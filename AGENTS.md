@@ -5,6 +5,13 @@ where this file is silent; see "Where the specification lives" at the end.
 
 ## What this repository is
 
+For this fork's direct Bun server, embedded editor and application archive, use
+`bun install --frozen-lockfile`, `bun run check:server`, `bun run build:server` and
+`bun run smoke:server`. `check:server` checks referenced shared types but does not build
+upstream packages. The original workspace-wide `build`, `check` and `test` scripts, pnpm
+catalog and upstream deployment workflows remain unchanged for upstream compatibility.
+Do not run a pnpm install into a Bun-managed `node_modules` tree during fork work.
+
 Turboslide is a block document with a validator and a grammar linter, and everything else is a
 client of that one library (SPEC 1). The slides are the GT brand deck, unchanged; the theme is
 `gt-ink-paper` (SPEC 2.1). Since 2026-09-11 the document also carries the freeform layout, the

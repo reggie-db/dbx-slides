@@ -115,11 +115,7 @@ PRs and tag pushes do not run Actions. Weekly upstream detection remains separat
 Release orchestration, application bundling, validation and runtime preparation require Bun,
 not pnpm or its package cache. The runtime archive retains its registry-independent
 `pnpm-lock.yaml`, which Bun reads directly. Development, Worker and contract-generation scripts
-also use Bun. The repository is not fully migrated: `bun run build` still uses Turbo with the
-pnpm workspace configuration, and the full check runner, reusable check workflow, upstream-sync
-workflow and Vercel deployment still invoke pnpm. Keep `pnpm-lock.yaml` and the workspace
-configuration until those paths have been migrated and validated. Removing a local pnpm cache
-would not prevent future pnpm commands from downloading dependencies again.
+also use Bun. Use the fork-specific commands below for local server work.
 
 To upload a manually prepared asset to an existing draft:
 
@@ -161,6 +157,54 @@ Install with Bun, then view the included deck:
 bun install
 bun run server
 ```
+
+### Develop and check the Bun application
+
+The fork's server, embedded editor and release workflows do not require pnpm:
+
+| Command                         | Scope                                                                   |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `bun install --frozen-lockfile` | Install from the committed `bun.lock` through the configured registry   |
+| `bun run server`                | Run the direct Bun viewer and editor                                    |
+| `bun run typecheck:server`      | Check the server and its referenced shared packages                     |
+| `bun run test:server`           | Run all Bun server tests                                                |
+| `bun run test:release`          | Check release orchestration, archive validation and runtime preparation |
+| `bun run test:chrome`           | Run the snackbar and embedded editor shell tests through Vitest         |
+| `bun run lint:server`           | Lint the server package against the existing lint policy                |
+| `bun run build:server`          | Bundle the working tree into `.turboslide/application`                  |
+| `bun run check:server`          | Run the scoped typecheck, tests, lint, formatting and application build |
+| `bun run smoke:server`          | Run the browser smoke against disposable presentations                  |
+| `bun run release`               | Build and publish the exact annotated release                           |
+
+`check:server` runs its tasks sequentially and stops on failure. Its build uses the same
+application builder as releases, without building the upstream Studio, Vercel functions,
+Worker or native packages. TypeScript follows shared-package references for typechecking;
+this is not a request to build or publish those packages. Vitest and TypeScript retain their
+Node runtime, launched through Bun's scripts and local dependencies.
+
+The local application build uses the root package version with a `-dev` suffix and records
+`HEAD` as its revision. It includes uncommitted source changes, so use `release:bundle` for a
+reproducible tagged archive. Prepare and run the local build with:
+
+```sh
+bun run build:server
+bun .turboslide/application/prepare.mjs
+.turboslide/application/bin/dbx-slides-server --port 0
+```
+
+The browser smoke needs an installed Chromium. Set `TURBOSLIDE_CHROME` to its executable
+when it is not in the renderer's default locations. PostgreSQL integration tests skip when
+their documented connection settings are absent; skipped tests are not live database validation.
+
+The original `build`, `check` and `test` scripts still serve upstream's full workspace.
+Its check runner, reusable check workflow, upstream-sync workflow and Vercel configuration
+retain pnpm. Their package scripts, catalog and lockfiles are unchanged. They are outside
+the fork-specific commands above and can recreate a local pnpm cache if explicitly run.
+This fork's Bun commands do not need that cache. The configured registry must support the
+npm audit endpoint for `bun audit --prod --audit-level=high` to report a result; an endpoint
+failure is not a clean audit.
+
+### Server options
 
 Open `http://127.0.0.1:4321`. To view another presentation or choose a port:
 
