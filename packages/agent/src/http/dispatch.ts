@@ -280,6 +280,7 @@ function schemaOf(schema: z.ZodType, io: 'input' | 'output'): Record<string, unk
     target: 'draft-2020-12',
     io,
     unrepresentable: 'any',
+    reused: 'ref',
   });
   return rest;
 }

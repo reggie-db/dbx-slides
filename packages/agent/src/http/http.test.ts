@@ -408,6 +408,25 @@ describe('handleActionRequest', () => {
     expect(body.input.required).toContain('baseRevision');
   });
 
+  it('action contracts reference shared schemas instead of expanding the full slide grammar', async () => {
+    const response = await handleActionRequest(
+      new Request(`${LOCAL}/api/actions/slide.update`),
+      'slide.update',
+      { dispatcher: dispatcher(), env: {} },
+    );
+    const serialized = await response.text();
+    const body = JSON.parse(serialized) as {
+      input: { required: string[]; $defs: Record<string, unknown> };
+      output: { $defs: Record<string, unknown> };
+    };
+    expect(response.status).toBe(200);
+    expect(body.input.required).toContain('baseRevision');
+    expect(Object.keys(body.input.$defs).length).toBeGreaterThan(0);
+    expect(Object.keys(body.output.$defs).length).toBeGreaterThan(0);
+    expect(serialized.length).toBeLessThan(350_000);
+    expect(serialized).toContain('"$ref":"#/$defs/');
+  });
+
   it('runtimeManifest lists what the instance implements and the execution rules', () => {
     const manifest = runtimeManifest({ dispatcher: dispatcher(), env: {}, now: () => 'now' });
     expect(manifest.implemented).toEqual(['deck.info', 'slide.update']);
