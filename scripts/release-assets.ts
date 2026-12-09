@@ -23,6 +23,50 @@ function output(command: string[]): string {
   return result.stdout.toString().trim();
 }
 
+type ReleaseAsset = { id: number; name: string };
+
+function draftRelease(repo: string, tag: string): { id: number; assets: ReleaseAsset[] } {
+  const releases: unknown = JSON.parse(
+    output(['gh', 'api', `repos/${repo}/releases?per_page=100`]),
+  );
+  if (!Array.isArray(releases)) throw new Error('Invalid GitHub release list');
+  const release = releases.find(
+    (entry): entry is Record<string, unknown> =>
+      typeof entry === 'object' && entry !== null && entry.tag_name === tag && entry.draft === true,
+  );
+  if (!release || typeof release.id !== 'number' || !Array.isArray(release.assets)) {
+    throw new Error('Expected an existing draft; published releases are immutable');
+  }
+  const assets = release.assets.map((asset: unknown) => {
+    if (
+      typeof asset !== 'object' ||
+      asset === null ||
+      !('id' in asset) ||
+      typeof asset.id !== 'number' ||
+      !('name' in asset) ||
+      typeof asset.name !== 'string'
+    ) {
+      throw new Error('Invalid release asset');
+    }
+    return { id: asset.id, name: asset.name };
+  });
+  return { id: release.id, assets };
+}
+
+function downloadAsset(repo: string, asset: ReleaseAsset, directory: string): void {
+  const result = Bun.spawnSync(
+    [
+      'gh',
+      'api',
+      '-H',
+      'Accept: application/octet-stream',
+      `repos/${repo}/releases/assets/${asset.id}`,
+    ],
+    { stderr: 'inherit', stdout: Bun.file(join(directory, asset.name)) },
+  );
+  if (result.exitCode !== 0) throw new Error(`Could not download ${asset.name}`);
+}
+
 export async function verifyArchive(
   directory: string,
   tag: string,
@@ -90,19 +134,7 @@ async function main(): Promise<void> {
   const revision = values.revision ?? output(['git', 'rev-parse', `refs/tags/${tag}^{commit}`]);
   const directory = resolve(values.dir);
   mkdirSync(directory, { recursive: true });
-  const release: unknown = JSON.parse(
-    output(['gh', 'release', 'view', tag, '--repo', values.repo, '--json', 'isDraft,assets']),
-  );
-  if (
-    typeof release !== 'object' ||
-    release === null ||
-    !('isDraft' in release) ||
-    release.isDraft !== true
-  ) {
-    throw new Error('Expected an existing draft; published releases are immutable');
-  }
-  if (!('assets' in release) || !Array.isArray(release.assets))
-    throw new Error('Invalid release asset list');
+  const release = draftRelease(values.repo, tag);
   if (values.upload) {
     const platform = values.platform ?? process.platform;
     const architecture = values.architecture ?? process.arch;
@@ -121,35 +153,15 @@ async function main(): Promise<void> {
     console.log(`Uploaded verified ${name}`);
     return;
   }
-  const names = release.assets.map((asset: unknown) => {
-    if (
-      typeof asset !== 'object' ||
-      asset === null ||
-      !('name' in asset) ||
-      typeof asset.name !== 'string'
-    ) {
-      throw new Error('Invalid release asset name');
-    }
-    return asset.name;
-  });
+  const names = release.assets.map((asset) => asset.name);
   const missing = missingTargets(names, tag);
   for (const target of RELEASE_TARGETS.filter((t) => !missing.includes(t))) {
     const name = archiveName(tag, target.platform, target.architecture);
-    output([
-      'gh',
-      'release',
-      'download',
-      tag,
-      '--repo',
-      values.repo,
-      '--dir',
-      directory,
-      '--pattern',
-      name,
-      '--pattern',
-      `${name}.sha256`,
-      '--clobber',
-    ]);
+    for (const assetName of [name, `${name}.sha256`]) {
+      const asset = release.assets.find((candidate) => candidate.name === assetName);
+      if (!asset) throw new Error(`Missing release asset ${assetName}`);
+      downloadAsset(values.repo, asset, directory);
+    }
     await verifyArchive(directory, tag, revision, target.platform, target.architecture);
     console.log(`Verified prebuilt ${name}`);
   }

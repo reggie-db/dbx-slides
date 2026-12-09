@@ -1,9 +1,7 @@
 name: release
+run-name: Release ${{ inputs.tag }}
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
@@ -129,6 +127,9 @@ jobs:
     if: ${{ !cancelled() && needs.draft.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # GitHub hides draft releases from tokens without repository push permission.
+    permissions:
+      contents: write
     outputs:
       matrix: ${{ steps.assets.outputs.matrix }}
       has_builds: ${{ steps.assets.outputs.has_builds }}
@@ -141,7 +142,7 @@ jobs:
         with:
           bun-version: '1.4.4'
       - name: Test release asset verification
-        run: bun test scripts/release-assets.test.ts
+        run: bun test scripts/release-assets.test.ts scripts/release.test.ts
       - name: Inspect prebuilt release assets
         id: assets
         env:

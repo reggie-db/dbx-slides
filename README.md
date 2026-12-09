@@ -71,8 +71,38 @@ Build the archive for the current computer from an annotated tag:
 bun run release:bundle -- --tag v2026.12.8-dbx.1 --out release-out
 ```
 
-Pushing an annotated `v*` semantic-version tag starts the release workflow. The tag must point to
-a commit already on `main`. The workflow validates that source once, then builds Linux and macOS
+Run the complete release from the checkout:
+
+```sh
+bun run release
+```
+
+The command commits all non-ignored changes, fast-forwards the current branch onto `main`, advances
+the `-dbx.N` release revision, creates an annotated tag, builds the matching local platform, pushes
+`main` and the tag, creates a draft, uploads the verified local archive, dispatches the workflow and
+waits for publication. Existing annotated tags and published assets are never rewritten.
+Branch integration must be a fast-forward; a stale or diverged branch stops without resolving
+conflicts. Another worktree holding `main` also prevents automatic branch switching.
+
+`--bump patch`, `--bump minor` and `--bump major` advance that semantic-version component and reset
+the fork revision to `dbx.1`. The default `--bump dbx` preserves the upstream-derived version.
+`--tag <tag>` chooses an exact new tag. `--resume <tag>` resumes an existing draft after a failure.
+Use `--dry-run` to inspect the next tag without changing source or release state.
+
+| Option                | Effect                                                       |
+| --------------------- | ------------------------------------------------------------ |
+| `--no-local-build`    | Build all missing platforms in CI                            |
+| `--no-commit`         | Require an already clean working tree                        |
+| `--no-branch`         | Require the caller to already be on `main`                   |
+| `--no-push`           | Stop after creating the local tag and optional local archive |
+| `--no-dispatch`       | Stop with the pushed draft and local platform assets staged  |
+| `--no-wait`           | Return once the release workflow is dispatched               |
+| `--repo <owner/repo>` | Select the GitHub repository                                 |
+| `--out <directory>`   | Select the local archive directory                           |
+
+Only explicit dispatch starts the release workflow; pushing a tag alone does not. This lets the
+command stage local assets before CI chooses runners. The tag must point to a commit already
+on `main`. The workflow validates that source once, then builds Linux and macOS
 archives for platforms without verified prebuilt assets. Ordinary pushes and pull requests do not run Actions. The upstream sync workflow checks
 weekly and runs compatibility tests only when it detects upstream changes. Release validation runs
 once per source commit, with cached dependencies and TypeScript build state. A resumed release reuses
@@ -103,8 +133,8 @@ removes macOS from the build matrix; a valid Linux pair removes Linux. Missing p
 in CI. Incomplete, corrupt or mismatched pairs fail the release rather than silently rebuilding.
 Both pairs are verified again before publication.
 
-To avoid allocating a macOS runner, build the annotated tag locally before pushing the tag, then
-upload to its draft before the workflow's asset inspection. To resume a draft after uploading:
+`bun run release` handles local build and staging before dispatch automatically. To resume a draft
+after a manual upload:
 
 ```sh
 gh workflow run release.yml --repo reggie-db/dbx-slides --ref main -f tag=v2026.12.8-dbx.7

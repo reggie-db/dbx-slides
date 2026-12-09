@@ -61,6 +61,8 @@ export const turboslideConfig = [
                   'scripts/build-release.ts',
                   'scripts/release-assets.ts',
                   'scripts/release-assets.test.ts',
+                  'scripts/release.ts',
+                  'scripts/release.test.ts',
                 ],
               },
             },
