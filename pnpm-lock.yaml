@@ -432,6 +432,9 @@ importers:
       '@turboslide/fonts':
         specifier: workspace:*
         version: link:../../packages/fonts
+      '@turboslide/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
       '@turboslide/render':
         specifier: workspace:*
         version: link:../../packages/render
@@ -460,6 +463,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.1
     devDependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 'catalog:'
+        version: 1.31.0(supports-color@10.2.2)(zod@4.6.1)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.62.1

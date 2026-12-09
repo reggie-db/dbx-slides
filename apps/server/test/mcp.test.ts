@@ -1,0 +1,200 @@
+import { afterEach, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { SESSION_HEADER } from '@turboslide/mcp/http';
+import { workedDocument } from '@turboslide/schema/fixtures';
+import { startServer } from '../src/server.ts';
+import { VIEWER_PATHS, VIEWER_USER_HEADER } from '../src/shared.ts';
+
+const cleanup: (() => Promise<unknown>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close();
+});
+
+async function fixture() {
+  const root = await mkdtemp(join(tmpdir(), 'dbx-slides-mcp-'));
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+  const directory = join(root, 'decks', 'first');
+  const original = workedDocument();
+  const deck = {
+    ...original.deck,
+    id: 'first',
+    title: 'MCP test',
+    assets: {},
+    sections: [{ id: 'brand', name: 'Brand', slideIds: ['title', 'thesis'] }],
+  };
+  await mkdir(join(directory, 'slides'), { recursive: true });
+  await writeFile(join(directory, 'deck.json'), JSON.stringify(deck));
+  for (const id of deck.sections[0]!.slideIds) {
+    await writeFile(join(directory, 'slides', `${id}.json`), JSON.stringify(original.slides[id]));
+  }
+  const server = await startServer({
+    directory,
+    port: 0,
+    fileStorageDir: join(root, 'storage'),
+    basePath: '/mounted',
+  });
+  cleanup.push(async () => {
+    await server.stop(true);
+    await server.closeStorage();
+  });
+  const url = new URL(`.${VIEWER_PATHS.mcp}?deck=first`, server.baseUrl);
+  return { server, url, directory, deck };
+}
+
+async function connect(url: URL, user: string) {
+  const transport = new StreamableHTTPClientTransport(url, {
+    requestInit: { headers: { [VIEWER_USER_HEADER]: user } },
+  });
+  const client = new Client({ name: 'standalone-mcp-test', version: '0.0.0' });
+  await client.connect(transport);
+  cleanup.push(async () => {
+    await transport.terminateSession().catch(() => undefined);
+    await client.close();
+  });
+  return { client, transport };
+}
+
+function listRequest(url: URL, user: string, sessionId: string, method = 'POST') {
+  return fetch(url, {
+    method,
+    headers: {
+      [VIEWER_USER_HEADER]: user,
+      [SESSION_HEADER]: sessionId,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+    },
+    ...(method === 'POST'
+      ? { body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) }
+      : {}),
+  });
+}
+
+test('exposes native MCP tools and resources over the mounted loopback listener', async () => {
+  const { url, server, deck } = await fixture();
+  expect(server.hostname).toBe('127.0.0.1');
+  expect(server.port).toBeGreaterThan(0);
+  expect((await fetch(new URL(VIEWER_PATHS.mcp, server.url))).status).toBe(404);
+  const { client } = await connect(url, 'alice');
+  const { tools } = await client.listTools();
+  expect(tools.length).toBeGreaterThan(30);
+  expect(tools.find((tool) => tool.name === 'deck_list')?.annotations?.readOnlyHint).toBe(true);
+  expect(tools.find((tool) => tool.name === 'deck_rename')?.annotations?.readOnlyHint).toBe(false);
+  expect(tools.find((tool) => tool.name === 'deck_rename')?.inputSchema.required).toContain(
+    'baseRevision',
+  );
+  expect(tools.some((tool) => tool.name === 'deck_goto_slide')).toBe(false);
+  for (const name of ['deck_get_info', 'deck_list_slides', 'deck_get_slide']) {
+    expect(tools.find((tool) => tool.name === name)?.annotations?.readOnlyHint).toBe(true);
+  }
+  const info = await client.callTool({ name: 'deck_get_info', arguments: {} });
+  expect(info.isError).toBeFalsy();
+  expect(info.structuredContent).toMatchObject({
+    id: 'first',
+    revision: deck.revision,
+    counts: { slides: 2 },
+  });
+  const rows = await client.callTool({ name: 'deck_list_slides', arguments: {} });
+  expect(rows.isError).toBeFalsy();
+  expect(rows.structuredContent).toMatchObject({
+    count: 2,
+    items: [
+      { id: 'title', n: 1 },
+      { id: 'thesis', n: 2 },
+    ],
+  });
+  const detail = await client.callTool({
+    name: 'deck_get_slide',
+    arguments: { slideId: 'thesis' },
+  });
+  expect(detail.isError).toBeFalsy();
+  expect(detail.structuredContent).toMatchObject({ slide: { id: 'thesis' }, n: 2 });
+  const manifest = await client.readResource({ uri: 'deck://manifest' });
+  expect(manifest.contents[0]).toMatchObject({
+    mimeType: 'application/json',
+    text: expect.stringContaining('"id": "first"'),
+  });
+  const slide = await client.readResource({ uri: 'deck://slides/thesis' });
+  expect(slide.contents[0]).toMatchObject({ text: expect.stringContaining('"id": "thesis"') });
+});
+
+test('native MCP writes and the editor use the same user-scoped store', async () => {
+  const { url, server, directory, deck } = await fixture();
+  const [alice, bob] = await Promise.all([connect(url, 'alice'), connect(url, 'bob')]);
+  const renamed = await alice.client.callTool({
+    name: 'deck_rename',
+    arguments: { name: 'Alice deck', baseRevision: deck.revision },
+  });
+  expect(renamed.isError).toBeFalsy();
+  expect(renamed.structuredContent).toMatchObject({
+    title: 'Alice deck',
+    revision: deck.revision + 1,
+  });
+  const info = await alice.client.callTool({ name: 'deck_get_info', arguments: {} });
+  expect(info.isError).toBeFalsy();
+  expect(info.structuredContent).toMatchObject({
+    title: 'Alice deck',
+    revision: deck.revision + 1,
+  });
+  const documentUrl = new URL(`.${VIEWER_PATHS.document}?deck=first`, server.baseUrl);
+  const aliceDocument = await fetch(documentUrl, { headers: { [VIEWER_USER_HEADER]: 'alice' } });
+  expect(await aliceDocument.json()).toMatchObject({ deck: { title: 'Alice deck' } });
+  const bobManifest = await bob.client.readResource({ uri: 'deck://manifest' });
+  expect(bobManifest.contents[0]).toMatchObject({
+    text: expect.stringContaining(`"title": "${deck.title}"`),
+  });
+  expect(JSON.parse(await readFile(join(directory, 'deck.json'), 'utf8'))).toMatchObject({
+    title: deck.title,
+  });
+  const stale = await alice.client.callTool({
+    name: 'deck_rename',
+    arguments: { name: 'Wrong revision', baseRevision: deck.revision },
+  });
+  expect(stale.isError).toBe(true);
+  const versions = await alice.client.callTool({ name: 'deck_version_list', arguments: {} });
+  expect(JSON.stringify(versions.structuredContent)).toContain('"principalId":"local:alice"');
+  expect(JSON.stringify(versions.structuredContent)).toContain('"kind":"agent"');
+});
+
+test('refuses another user or deck on every session method without evicting its owner', async () => {
+  const { url } = await fixture();
+  const { client, transport } = await connect(url, 'alice');
+  const sessionId = transport.sessionId!;
+  for (const method of ['GET', 'POST', 'DELETE']) {
+    const response = await listRequest(url, 'bob', sessionId, method);
+    expect(response.status).toBe(403);
+    await response.body?.cancel();
+  }
+  const otherDeck = new URL(url);
+  otherDeck.searchParams.set('deck', 'another-deck');
+  const crossDeck = await listRequest(otherDeck, 'alice', sessionId);
+  expect(crossDeck.status).toBe(403);
+  await crossDeck.body?.cancel();
+  const unknown = await listRequest(url, 'alice', 'unknown-session');
+  expect(unknown.status).toBe(404);
+  await unknown.body?.cancel();
+  expect((await client.listTools()).tools.length).toBeGreaterThan(30);
+});
+
+test('rejects foreign origins and releases native MCP sessions on storage shutdown', async () => {
+  const { url, server } = await fixture();
+  const { transport } = await connect(url, 'alice');
+  const forbidden = await fetch(url, {
+    method: 'POST',
+    headers: {
+      origin: 'https://foreign.example',
+      [VIEWER_USER_HEADER]: 'alice',
+      [SESSION_HEADER]: transport.sessionId!,
+    },
+  });
+  expect(forbidden.status).toBe(403);
+  await forbidden.body?.cancel();
+  await server.closeStorage();
+  const closed = await listRequest(url, 'alice', transport.sessionId!);
+  expect(closed.status).toBe(404);
+  await closed.body?.cancel();
+});

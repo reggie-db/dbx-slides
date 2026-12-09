@@ -107,6 +107,7 @@
         "@turboslide/chrome": "workspace:*",
         "@turboslide/cli": "workspace:*",
         "@turboslide/fonts": "workspace:*",
+        "@turboslide/mcp": "workspace:*",
         "@turboslide/render": "workspace:*",
         "@turboslide/schema": "workspace:*",
         "@turboslide/store": "workspace:*",
@@ -118,6 +119,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@modelcontextprotocol/sdk": "catalog:",
         "@playwright/test": "catalog:",
         "@turboslide/headless": "workspace:*",
         "@types/node": "catalog:",

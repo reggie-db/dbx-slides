@@ -7,12 +7,17 @@ import { createDispatcher } from '@turboslide/agent/dispatch';
 import { bindRequestAuthor } from '@turboslide/agent/http/auth';
 import { handleActionRequest, isLocalRequest } from '@turboslide/agent/http/dispatch';
 import { errorResponse, refuse } from '@turboslide/agent/http/errors';
+import { outlineOf, registerReadActions } from '@turboslide/agent/http/readers';
 import { inlineAssets } from '@turboslide/cli/assets';
 import { registerDeckActions } from '@turboslide/cli/commands/deck';
 import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/commands/deck';
 import { derivedDir, loadDeck } from '@turboslide/cli/deck-files';
 import { lintLists } from '@turboslide/cli/deps/theme';
 import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
+import { createMcpHttpHandler, SESSION_HEADER } from '@turboslide/mcp/http';
+import type { McpHttpHandler } from '@turboslide/mcp/http';
+import { createMcpServer } from '@turboslide/mcp/server';
+import type { DeckSource } from '@turboslide/mcp/resources';
 import { BUNDLE_MAX_BYTES, BUNDLE_MEDIA_TYPE } from '@turboslide/store/bundle';
 import { noteFreshDeck, pushDeckDir } from '@turboslide/store/blob-store';
 import type { BlobClient } from '@turboslide/store/blob-store';
@@ -281,6 +286,10 @@ export async function startServer(options: ServerOptions) {
           const { store } = await ensureDeck(id);
           const dispatcher = createDispatcher();
           const deps = { store, lint: lintLists() };
+          registerReadActions(dispatcher, {
+            load: async () => (await store.read()).document,
+            lint: deps.lint,
+          });
           registerStoreActions(dispatcher, deps);
           registerDeckActions(dispatcher, { ...deps, decksDir });
           dispatcher.register('deck.create', async (input) => {
@@ -386,6 +395,86 @@ export async function startServer(options: ServerOptions) {
     return context;
   };
 
+  // The native MCP transport owns sessions and tool discovery. The loopback
+  // host binds each session to the same user namespace and deck as the editor.
+  const mcp: McpHttpHandler = createMcpHttpHandler({
+    authorize: async (request) => {
+      const url = new URL(request.url);
+      const origin = request.headers.get('origin');
+      if (origin !== null && origin !== url.origin) {
+        return new Response('Same-origin requests only', { status: 403 });
+      }
+      const sessionId = request.headers.get(SESSION_HEADER);
+      if (sessionId === null) return undefined;
+      const session = mcp.sessions().find((entry) => entry.id === sessionId);
+      // This is a single loopback instance, not a load-balanced studio. Never
+      // reconstruct an unknown session from caller-controlled identity fields.
+      if (session === undefined) {
+        return new Response('Unknown MCP session; initialize again', { status: 404 });
+      }
+      const identity = viewerIdentity(
+        request.headers.get(VIEWER_USER_HEADER) ?? url.searchParams.get('user'),
+      );
+      if (session.facts.user !== identity.user) {
+        return new Response('MCP session belongs to another user or deck', { status: 403 });
+      }
+      const context = await contextFor(identity);
+      const deckId = url.searchParams.get('deck') ?? selectedDeckId(context.decks, seedDeckId);
+      if (session.facts.deckId !== deckId) {
+        return new Response('MCP session belongs to another user or deck', { status: 403 });
+      }
+      return undefined;
+    },
+    createServer: async (request, sessionId) => {
+      const url = new URL(request.url);
+      const identity = viewerIdentity(
+        request.headers.get(VIEWER_USER_HEADER) ?? url.searchParams.get('user'),
+      );
+      const context = await contextFor(identity);
+      await context.refreshDecks();
+      const deckId = url.searchParams.get('deck') ?? selectedDeckId(context.decks, seedDeckId);
+      if (!deckId || !context.decks.has(deckId)) throw new RangeError('Unknown presentation');
+      const { store, dispatcher } = await context.backend(deckId);
+      const deck = context.decks.get(deckId)!;
+      const document = async () => (await store.read()).document;
+      const source: DeckSource = {
+        deckId,
+        manifest: async () => (await document()).deck,
+        slides: async () =>
+          outlineOf(await document()).flatMap((section) =>
+            section.slides.map(({ id, n, title }) => ({ id, n, title })),
+          ),
+        slide: async (id) => (await document()).slides[id],
+        latestRender: async () => undefined,
+        latestSheet: async () => undefined,
+        subscribe: (onChange) =>
+          store.watch((event) => {
+            const uris = [`deck://${deckId}/manifest`];
+            for (const file of event.files) {
+              const match = /^slides\/([a-z0-9-]+)\.json$/.exec(file);
+              if (match) uris.push(`deck://${deckId}/slides/${match[1]}`);
+            }
+            onChange(uris);
+          }),
+      };
+      const created = createMcpServer({
+        dispatcher,
+        source,
+        author: {
+          kind: 'agent',
+          name: identity.user,
+          runId: sessionId,
+          principalId: identity.principalId,
+        },
+        deckDir: deck.directory,
+      });
+      return {
+        server: created.server,
+        facts: { deckId, user: identity.user, tools: created.tools.map((entry) => entry.name) },
+      };
+    },
+  });
+
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: options.port,
@@ -422,6 +511,16 @@ export async function startServer(options: ServerOptions) {
           status: 400,
           headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
         });
+      }
+
+      if (path === VIEWER_PATHS.mcp) {
+        if (!['GET', 'POST', 'DELETE'].includes(request.method)) {
+          return new Response('Method not allowed', {
+            status: 405,
+            headers: { ...headers, Allow: 'GET, POST, DELETE' },
+          });
+        }
+        return mcp.handle(request);
       }
 
       if (path === VIEWER_PATHS.bundleUpload) {
@@ -727,10 +826,16 @@ export async function startServer(options: ServerOptions) {
     },
   });
 
+  const stop = server.stop.bind(server);
   return Object.assign(server, {
     baseUrl: new URL(serverPath('/', basePath), server.url),
     storage: postgres === null ? ('file' as const) : ('postgres' as const),
+    async stop(closeActiveConnections?: boolean) {
+      await mcp.close();
+      await stop(closeActiveConnections);
+    },
     async closeStorage() {
+      await mcp.close();
       await postgres?.close();
     },
   });

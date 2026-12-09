@@ -489,7 +489,7 @@ describe('Bun presentation server', () => {
     const head = await request('/?deck=first', { method: 'HEAD' });
     expect(head.status).toBe(200);
     expect(await head.text()).toBe('');
-    for (const path of ['/deck.json', '/api/agent', '/mcp', '/openapi.json', '/frame/viewer']) {
+    for (const path of ['/deck.json', '/api/agent', '/openapi.json', '/frame/viewer']) {
       expect((await request(path)).status).toBe(404);
     }
   });
