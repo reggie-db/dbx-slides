@@ -20,6 +20,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { ErrorCode, isJSONRPCRequest } from '@modelcontextprotocol/sdk/types.js';
+import type { JSONRPCRequest } from '@modelcontextprotocol/sdk/types.js';
 import { retryAfterOf } from '@turboslide/schema/errors';
 
 export const SESSION_HEADER = 'mcp-session-id';
@@ -97,8 +99,13 @@ type Entry = {
   server: Server;
 };
 
-function rpcError(status: number, code: number, message: string): Response {
-  return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code, message }, id: null }), {
+function rpcError(
+  status: number,
+  code: number,
+  message: string,
+  id: JSONRPCRequest['id'] | null = null,
+): Response {
+  return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code, message }, id }), {
     status,
     headers: { 'content-type': 'application/json' },
   });
@@ -351,6 +358,11 @@ export function createMcpHttpHandler(options: McpHttpOptions): McpHttpHandler {
         body = await request.json();
       } catch {
         return rpcError(400, -32700, 'the body is not JSON');
+      }
+      // Older servers must correlate the unsupported discovery probe so native
+      // clients can negotiate the initialize protocol without a timeout.
+      if (isJSONRPCRequest(body) && body.method === 'server/discover') {
+        return rpcError(400, ErrorCode.MethodNotFound, 'Method not found', body.id);
       }
       if (!isInitializeBody(body)) {
         return rpcError(

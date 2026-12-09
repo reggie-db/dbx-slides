@@ -114,6 +114,50 @@ async function connect(
 }
 
 describe('createMcpHttpHandler', () => {
+  it.each(['probe-1', 17, 0])(
+    'correlates an unsupported sessionless discovery probe with request id %s',
+    async (id) => {
+      const { handler, created } = handlerWith();
+      const response = await handler.handle(
+        new Request('http://localhost:4321/mcp', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'mcp-protocol-version': '2026-07-28',
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id,
+            method: 'server/discover',
+            params: { _meta: { protocolVersion: '2026-07-28' } },
+          }),
+        }),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32601, message: 'Method not found' },
+      });
+      expect(created).toEqual([]);
+      expect(handler.sessions()).toEqual([]);
+    },
+  );
+
+  it('authorizes discovery probes before reporting protocol support', async () => {
+    const { handler, created } = handlerWith({ denyToken: true });
+    const response = await handler.handle(
+      new Request('http://localhost:4321/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'server/discover' }),
+      }),
+    );
+    expect(response.status).toBe(401);
+    expect(created).toEqual([]);
+  });
+
   it('opens a session on initialize, serves tools and calls, and closes on DELETE', async () => {
     const { handler, created } = handlerWith();
     const { client, transport } = await connect(handler);

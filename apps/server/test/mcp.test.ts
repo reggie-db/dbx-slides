@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -120,6 +120,54 @@ test('exposes native MCP tools and resources over the mounted loopback listener'
   });
   const slide = await client.readResource({ uri: 'deck://slides/thesis' });
   expect(slide.contents[0]).toMatchObject({ text: expect.stringContaining('"id": "thesis"') });
+});
+
+test('reports readiness after native MCP discovery and does not probe again after success', async () => {
+  const { server } = await fixture();
+  const health = new URL(`.${VIEWER_PATHS.health}`, server.baseUrl);
+  const originalFetch = globalThis.fetch;
+  const spy = spyOn(globalThis, 'fetch').mockImplementation(originalFetch);
+  try {
+    const responses = await Promise.all([
+      originalFetch(health),
+      originalFetch(health),
+      originalFetch(health),
+    ]);
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: 'ok', mcp: true });
+    }
+    const posted = spy.mock.calls
+      .filter(([, init]) => init?.method === 'POST' && typeof init.body === 'string')
+      .map(([, init]) => JSON.parse(init!.body as string) as { method: string });
+    expect(posted.filter((body) => body.method === 'initialize')).toHaveLength(1);
+    expect(posted.filter((body) => body.method === 'tools/list')).toHaveLength(1);
+    expect(spy.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
+    const calls = spy.mock.calls.length;
+    expect((await originalFetch(health)).status).toBe(200);
+    expect((await originalFetch(health, { method: 'HEAD' })).status).toBe(200);
+    expect(spy.mock.calls).toHaveLength(calls);
+    expect((await originalFetch(health, { method: 'POST' })).status).toBe(405);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('keeps readiness unavailable on MCP failure and retries the next health request', async () => {
+  const { server } = await fixture();
+  const health = new URL(`.${VIEWER_PATHS.health}`, server.baseUrl);
+  const originalFetch = globalThis.fetch;
+  const unavailable = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('MCP unavailable'));
+  try {
+    const response = await originalFetch(health);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: 'unavailable', mcp: false });
+  } finally {
+    unavailable.mockRestore();
+  }
+  const response = await originalFetch(health);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ status: 'ok', mcp: true });
 });
 
 test('native MCP writes and the editor use the same user-scoped store', async () => {

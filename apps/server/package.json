@@ -19,6 +19,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
     "@turboslide/agent": "workspace:*",
     "@turboslide/chrome": "workspace:*",
     "@turboslide/cli": "workspace:*",
@@ -35,7 +36,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "catalog:",
     "@playwright/test": "catalog:",
     "@turboslide/headless": "workspace:*",
     "@types/node": "catalog:",

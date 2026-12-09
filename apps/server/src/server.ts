@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createDispatcher } from '@turboslide/agent/dispatch';
 import { bindRequestAuthor } from '@turboslide/agent/http/auth';
 import { handleActionRequest, isLocalRequest } from '@turboslide/agent/http/dispatch';
@@ -475,6 +477,7 @@ export async function startServer(options: ServerOptions) {
     },
   });
 
+  let mcpReady: Promise<void> | undefined;
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: options.port,
@@ -511,6 +514,40 @@ export async function startServer(options: ServerOptions) {
           status: 400,
           headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
         });
+      }
+
+      if (path === VIEWER_PATHS.health) {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          return new Response('Method not allowed', {
+            status: 405,
+            headers: { ...headers, Allow: 'GET, HEAD' },
+          });
+        }
+        try {
+          // Check the listening MCP route once, including initialization and
+          // tool discovery. Concurrent startup probes share the same work.
+          mcpReady ??= (async () => {
+            const transport = new StreamableHTTPClientTransport(
+              new URL(serverPath(VIEWER_PATHS.mcp, basePath), server.url),
+            );
+            const client = new Client({ name: 'dbx-slides-readiness', version: '1' });
+            try {
+              await client.connect(transport);
+              const { tools } = await client.listTools();
+              if (tools.length === 0) throw new Error('MCP tool discovery returned no tools');
+            } finally {
+              await transport.terminateSession().catch(() => undefined);
+              await client.close();
+            }
+          })().catch((error: unknown) => {
+            mcpReady = undefined;
+            throw error;
+          });
+          await mcpReady;
+          return Response.json({ status: 'ok', mcp: true }, { headers });
+        } catch {
+          return Response.json({ status: 'unavailable', mcp: false }, { status: 503, headers });
+        }
       }
 
       if (path === VIEWER_PATHS.mcp) {

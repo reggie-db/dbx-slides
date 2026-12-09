@@ -7,6 +7,7 @@ export const VIEWER_PATHS = {
   document: '/api/document',
   actions: '/api/actions/',
   mcp: '/mcp',
+  health: '/health',
   bundleUpload: '/api/decks/bundle',
   assets: '/deck-assets/',
   editorScript: '/editor.js',
