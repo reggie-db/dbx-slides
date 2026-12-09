@@ -1,0 +1,34 @@
+{
+  "id": "outcome-and-next-decision",
+  "audience": "Decision owners reviewing operational outcomes",
+  "purpose": "Compare actual outcomes with agreed thresholds and assign the next decision.",
+  "requiredInputs": [
+    "Original objective, baselines and thresholds",
+    "Observed outcomes with units, denominator, period and evidence",
+    "Delivery status and unresolved issues",
+    "Options and decision criteria",
+    "Accountable owner and decision date"
+  ],
+  "steps": [
+    {
+      "component": "outcome-triptych",
+      "question": "What changed against the original objective?",
+      "inputs": "Use three verified outcomes; replace every indexed value."
+    },
+    {
+      "component": "proof-scorecard",
+      "question": "Which thresholds were met?",
+      "inputs": "Compare baseline, target and observed result with conditions."
+    },
+    {
+      "component": "readiness-gate",
+      "question": "Should the work expand, be revised or stop?",
+      "inputs": "Use the agreed decision rule and include unknown states."
+    },
+    {
+      "component": "decision-close",
+      "question": "Who will act on the decision and when?",
+      "inputs": "Name one owner, dated action and acceptance condition."
+    }
+  ]
+}

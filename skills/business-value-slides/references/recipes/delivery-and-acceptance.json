@@ -1,0 +1,34 @@
+{
+  "id": "delivery-and-acceptance",
+  "audience": "Implementation and decision owners",
+  "purpose": "Agree scope, capacity, dates and evidence required for acceptance.",
+  "requiredInputs": [
+    "Business objective and scope",
+    "Workstreams with start/end dates",
+    "Available capacity on one unit and period",
+    "Owners and dependencies",
+    "Exit thresholds, method and review date"
+  ],
+  "steps": [
+    {
+      "component": "success-contract",
+      "question": "How will success be established?",
+      "inputs": "Set baselines, thresholds, method, owner and decision rule."
+    },
+    {
+      "component": "phased-plan",
+      "question": "When does each workstream begin and finish?",
+      "inputs": "Recompute bar positions and widths on one date scale; align exit gates."
+    },
+    {
+      "component": "capacity-allocation",
+      "question": "Does available effort cover the proposed scope?",
+      "inputs": "Reconcile all allocations to one total and period."
+    },
+    {
+      "component": "readiness-gate",
+      "question": "What evidence permits the next phase?",
+      "inputs": "Make pass, fail and untested outcomes explicit."
+    }
+  ]
+}

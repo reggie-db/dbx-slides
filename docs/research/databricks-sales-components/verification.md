@@ -1,5 +1,39 @@
 # Verification and theme behavior
 
+## Current installable resources, 2026-12-09
+
+The installable library now lives at `skills/business-value-slides/`, with 30 component
+resources, exact input cards, five narrative recipes and theme/brand authoring guidance.
+It contains no corporate product preset. The optional identity preset uses dbx-tools colors,
+and the preview deck has no brand override by default. The research-only scoring and
+provenance records are not included in the installed skill.
+
+The current focused suite passes 13 Bun tests and 15 public-skill/docs-index Vitest tests.
+The tests cover copying the whole skill into an isolated folder, local links, component
+selection, slot pointers, prohibited wording, optional-brand synchronization, recipe
+references, actual insertion of an installed narrative through the native dispatcher and
+file store, and all-theme schema validation. Strict no-emit TypeScript checking, skill
+frontmatter validation, formatting, generated-contract checks and `git diff --check` pass.
+
+Fresh native Chrome rendering produced 120 records: all 30 current individual resource
+files on `simple`, with no kit and with the optional dbx-tools kit, in light and dark.
+Both configurations have zero page errors, console errors and reported overflow; fonts
+report loaded (Inter without the kit, DM Sans with it). Local records, PNGs, contact sheets
+and summary are under ignored `.turboslide/business-value-validation/`. All dbx-tools
+contact sheets and representative no-kit sheets were visually inspected in both appearances.
+This is fixture review, not a fully populated presentation or export verification.
+
+Current static lint has only the 30 expected severity-1 `layout/freeform` notices.
+No new rendered pixel-lint pass or full repository build was run. The project-docs lint
+still reports historical archive/path findings outside this work, with none in the changed
+research topic or decision. No running host, gallery, default template or sibling package
+was changed. Distribution is pinned Git content independent of the application release.
+
+## Earlier research snapshot
+
+The results below describe the earlier branded fixtures before the content and identity
+correction above. They are historical evidence, not fresh renders of the current resources.
+
 Snapshot: 2026-12-09. These results concern the 30 unfilled native fixtures in
 `examples/databricks-sales-components/`, not an authored customer deck, PPTX export, or a
 deployed gallery.

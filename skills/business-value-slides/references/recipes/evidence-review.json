@@ -1,0 +1,34 @@
+{
+  "id": "evidence-review",
+  "audience": "Stakeholders reviewing measured results",
+  "purpose": "Separate observed results from targets and make the measurement method inspectable.",
+  "requiredInputs": [
+    "Agreed measures, baselines and targets",
+    "Observed values with unit, denominator, period and scope",
+    "Method and conditions of measurement",
+    "Unknown or failed measures",
+    "Decision threshold and accountable owner"
+  ],
+  "steps": [
+    {
+      "component": "proof-scorecard",
+      "question": "Which agreed measures passed or missed?",
+      "inputs": "Pair each observed result with its baseline or target and test conditions."
+    },
+    {
+      "component": "evidence-table",
+      "question": "Can the measurements be compared fairly?",
+      "inputs": "Include methods, configurations, units, denominators and time ranges."
+    },
+    {
+      "component": "evidence-panel",
+      "question": "What is the most consequential observation?",
+      "inputs": "Show one inspectable chart, table or approved capture and its limited interpretation."
+    },
+    {
+      "component": "readiness-gate",
+      "question": "What do the results justify next?",
+      "inputs": "Keep pass, fail and untested states distinct; state expand, revise or stop criteria."
+    }
+  ]
+}

@@ -39,6 +39,8 @@ Start with a skill's `SKILL.md`. For components, read `references/catalog.json`,
 chosen `card` and `slide` paths, relative to that skill's root. Cards describe content inputs,
 not callable tools or whole-slide replacement requirements. The connected server's action
 discovery owns callable names and schemas.
+For an ordered presentation, the optional `references/recipes/index.json` selects one compact
+narrative recipe by objective. A recipe references component IDs without loading every slide.
 
 The composition source and generator live under `examples/databricks-sales-components/`.
 The complete example deck is for preview and testing, not mandatory model context.

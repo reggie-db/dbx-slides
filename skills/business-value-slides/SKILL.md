@@ -17,6 +17,10 @@ All paths below are relative to this skill. No repository checkout is needed to 
 4. Read [references/authoring.md](references/authoring.md) for native insertion and brand handling.
    For theme structure, typography and shape rules, read [references/themes.md](references/themes.md).
 
+For a multi-slide narrative, read the compact [recipe index](references/recipes/index.json)
+and then one selected recipe. Each step names a component ID in the catalog; recipes are
+planning resources, not completed decks.
+
 ## Use the native tools
 
 - Discover the target server's real actions. Catalog entries are resources, not MCP tools.

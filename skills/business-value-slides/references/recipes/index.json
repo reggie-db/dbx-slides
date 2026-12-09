@@ -1,0 +1,32 @@
+[
+  {
+    "id": "objective-and-value",
+    "name": "Objective and value case",
+    "description": "Connect an objective to current constraints, value mechanisms and a measurable decision.",
+    "recipe": "references/recipes/objective-and-value.json"
+  },
+  {
+    "id": "evidence-review",
+    "name": "Evidence review",
+    "description": "Review observed measurements, their conditions and the decision they support.",
+    "recipe": "references/recipes/evidence-review.json"
+  },
+  {
+    "id": "architecture-decision",
+    "name": "Architecture decision",
+    "description": "Relate a business requirement to data flow, controls and the proposed design choice.",
+    "recipe": "references/recipes/architecture-decision.json"
+  },
+  {
+    "id": "delivery-and-acceptance",
+    "name": "Delivery and acceptance",
+    "description": "Plan work, owners, capacity and explicit acceptance gates.",
+    "recipe": "references/recipes/delivery-and-acceptance.json"
+  },
+  {
+    "id": "outcome-and-next-decision",
+    "name": "Outcome and next decision",
+    "description": "Compare achieved outcomes with targets and decide whether to expand, revise or stop.",
+    "recipe": "references/recipes/outcome-and-next-decision.json"
+  }
+]

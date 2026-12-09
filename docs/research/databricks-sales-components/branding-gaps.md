@@ -1,5 +1,11 @@
 # Branding and theme extension candidates
 
+Current packaging clarification, 2026-12-09: the installable business-value skill uses
+an optional dbx-tools identity preset and has no brand override by default. The observations
+below came from the earlier research audit, not a branding dependency of the skill.
+The shared-core source was rechecked at 0.11.52 for the handoff; the existing color,
+font and asset ownership boundaries still apply. No dbx-tools changes were made here.
+
 Snapshot: 2026-12-09. These are prioritized proposals, not implemented changes to dbx-tools.
 Composition remains in dbx-slides. Recheck the [branding owner source](sources/branding-owner.md)
 before implementing a proposal; do not create a parallel local brand schema.

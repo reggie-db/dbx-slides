@@ -105,9 +105,84 @@ describe('Business value component fixtures', () => {
           if (path === entry.slide) expect(resource).not.toHaveProperty('brand');
         }
       }
+      const recipes = JSON.parse(
+        readFileSync(join(installed, 'references/recipes/index.json'), 'utf8'),
+      ) as { id: string; recipe: string }[];
+      expect(recipes).toHaveLength(5);
+      const knownIds = new Set(componentIndex().map((entry) => entry.id));
+      for (const entry of recipes) {
+        const recipePath = resolve(installed, entry.recipe);
+        expect(recipePath.startsWith(`${installed}${sep}`)).toBe(true);
+        const recipe = JSON.parse(readFileSync(recipePath, 'utf8')) as {
+          id: string;
+          audience: string;
+          purpose: string;
+          requiredInputs: string[];
+          steps: { component: string; question: string; inputs: string }[];
+        };
+        expect(recipe.id).toBe(entry.id);
+        expect(recipe.audience.length).toBeGreaterThan(10);
+        expect(recipe.purpose.length).toBeGreaterThan(10);
+        expect(recipe.requiredInputs.length).toBeGreaterThanOrEqual(3);
+        expect(recipe.steps.length).toBeGreaterThanOrEqual(3);
+        expect(new Set(recipe.steps.map((step) => step.component)).size).toBe(recipe.steps.length);
+        for (const step of recipe.steps) {
+          expect(knownIds.has(step.component)).toBe(true);
+          expect(step.question.length).toBeGreaterThan(10);
+          expect(step.inputs.length).toBeGreaterThan(10);
+        }
+      }
       expect(componentDocument().deck.brand).toBeUndefined();
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('assembles an installed narrative through native slide insertion and revision checks', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'value-recipe-'));
+    try {
+      const installed = join(root, 'skill');
+      cpSync(COMPONENT_SKILL_URL, installed, { recursive: true });
+      const recipe = JSON.parse(
+        readFileSync(join(installed, 'references/recipes/evidence-review.json'), 'utf8'),
+      ) as { steps: { component: string }[] };
+      const catalog = JSON.parse(
+        readFileSync(join(installed, 'references/catalog.json'), 'utf8'),
+      ) as { id: string; slide: string }[];
+      const deckDir = join(root, 'deck');
+      const document = componentDocument();
+      const seed = structuredClone(document.slides['agenda']);
+      if (!seed) throw new Error('Missing seed slide');
+      seed.id = 'seed';
+      document.deck.sections = [{ id: 'review', name: 'Review', slideIds: [seed.id] }];
+      mkdirSync(join(deckDir, 'slides'), { recursive: true });
+      writeFileSync(join(deckDir, 'deck.json'), JSON.stringify(document.deck));
+      writeFileSync(join(deckDir, 'slides', `${seed.id}.json`), JSON.stringify(seed));
+      const store = openFileStore({ dir: deckDir });
+      const dispatcher = createDispatcher();
+      registerStoreActions(dispatcher, { store, lint: lintLists() });
+      const context = { author: parseAuthor('agent:recipe-test'), deckDir };
+      let after = seed.id;
+      for (const step of recipe.steps) {
+        const entry = catalog.find((row) => row.id === step.component);
+        if (!entry) throw new Error(`Unknown component ${step.component}`);
+        const slide = JSON.parse(readFileSync(join(installed, entry.slide), 'utf8'));
+        const result = await dispatcher.dispatch(
+          'slide.insert',
+          { sectionId: 'review', after, slide, baseRevision: await store.revision() },
+          context,
+        );
+        expect(result).toMatchObject({ slide: { id: step.component } });
+        after = step.component;
+      }
+      const read = await store.read();
+      expect(read.issues).toEqual([]);
+      expect(read.document.deck.sections[0]?.slideIds).toEqual([
+        'seed',
+        ...recipe.steps.map((step) => step.component),
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

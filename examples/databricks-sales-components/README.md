@@ -24,6 +24,9 @@ The JSON uses the existing Turboslide schema. It does not need a plugin, importe
 or external CSS. Charts and tables stay native; the cost bridge uses editable boxes and labels
 because the current chart owner has no waterfall kind. All artwork and logo slots are empty.
 Import genuine approved assets if a deck requires them. Do not recreate identity marks.
+Five optional [narrative recipes](../../skills/business-value-slides/references/recipes/index.json)
+order component IDs for common objective, evidence, architecture, delivery and outcome reviews.
+They do not add slide assets or a new action surface.
 
 ## Choose by the decision
 

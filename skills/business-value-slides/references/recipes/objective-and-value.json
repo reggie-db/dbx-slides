@@ -1,0 +1,39 @@
+{
+  "id": "objective-and-value",
+  "audience": "Decision owners evaluating a proposed change",
+  "purpose": "Make the objective, baseline, value drivers and decision explicit.",
+  "requiredInputs": [
+    "Objective and accountable owner",
+    "Current process or cost baseline with period and scope",
+    "Proposed change and assumptions",
+    "Value measures with units and evidence",
+    "Decision requested and date"
+  ],
+  "steps": [
+    {
+      "component": "executive-summary",
+      "question": "What objective and decision frame this proposal?",
+      "inputs": "State the objective, evidence-backed conclusion and decision requested."
+    },
+    {
+      "component": "before-after",
+      "question": "Which present constraints would the change address?",
+      "inputs": "Pair current constraints with specific changes at the same scope."
+    },
+    {
+      "component": "value-pillars",
+      "question": "How would the change create value?",
+      "inputs": "Use three distinct mechanisms and measurable consequences."
+    },
+    {
+      "component": "cost-bridge",
+      "question": "What changes the cost baseline?",
+      "inputs": "Recompute all values and geometry, including transition costs. Use evidence-table if geometry cannot be updated."
+    },
+    {
+      "component": "decision-close",
+      "question": "What must be decided and by whom?",
+      "inputs": "Name the decision, owner, acceptance condition and date."
+    }
+  ]
+}

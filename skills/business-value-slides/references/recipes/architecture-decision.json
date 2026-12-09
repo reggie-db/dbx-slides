@@ -1,0 +1,39 @@
+{
+  "id": "architecture-decision",
+  "audience": "Business and technical decision owners",
+  "purpose": "Connect the objective to a governed design and its operating consequences.",
+  "requiredInputs": [
+    "Business objective and nonfunctional requirements",
+    "Existing and proposed data paths",
+    "Verified integrations and permissions",
+    "Ownership and failure/recovery behavior",
+    "Design alternatives and acceptance criteria"
+  ],
+  "steps": [
+    {
+      "component": "executive-summary",
+      "question": "What design choice addresses the objective?",
+      "inputs": "Name the choice, its objective and the tradeoff requiring agreement."
+    },
+    {
+      "component": "reference-architecture",
+      "question": "How do data and controls move through the design?",
+      "inputs": "Replace every lane with actual nodes and update native connectors."
+    },
+    {
+      "component": "quality-gate-flow",
+      "question": "What happens when an input fails its contract?",
+      "inputs": "Include failure detection, notification, owner and recovery path."
+    },
+    {
+      "component": "ownership-matrix",
+      "question": "Who owns each output and operating action?",
+      "inputs": "Separate accountability, operations and access grants."
+    },
+    {
+      "component": "decision-close",
+      "question": "Which design choice needs approval?",
+      "inputs": "State the choice, decision owner, conditions and date."
+    }
+  ]
+}
