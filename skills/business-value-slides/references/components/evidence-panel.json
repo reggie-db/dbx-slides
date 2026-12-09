@@ -1,0 +1,37 @@
+{
+  "id": "evidence-panel",
+  "name": "Evidence with interpretation",
+  "description": "Explain one piece of proof alongside its interpretation",
+  "slide": "assets/slides/evidence-panel.json",
+  "caution": "Evidence may be a native chart/table or scoped screenshot, never a flattened slide.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "finding", "slot": "main", "pointer": "/text", "text": "{{finding}}" },
+    {
+      "block": "interpretation",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{what the evidence establishes and where it does not generalize}}"
+    },
+    {
+      "block": "evidence-slot",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{native chart / table / approved screenshot}}"
+    },
+    {
+      "block": "evidence-caption",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{measurement, period and relevant conditions}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Replace the holder text with actual native evidence or one scoped screenshot. Never rasterize the slide."
+}

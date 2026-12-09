@@ -5,7 +5,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "metric-1-label", "slot": "main", "pointer": "/text", "text": "{{metric + unit}}" },
     { "block": "metric-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
@@ -44,7 +44,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     }
   ],
   "before-after": [
@@ -53,7 +53,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "before-label", "slot": "main", "pointer": "/text", "text": "{{current state}}" },
     { "block": "after-label", "slot": "main", "pointer": "/text", "text": "{{proposed state}}" },
@@ -70,7 +70,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "lane-1-nodes", "slot": "main", "pointer": "/text", "text": "{{sources nodes}}" },
     { "block": "lane-2-nodes", "slot": "main", "pointer": "/text", "text": "{{ingest nodes}}" },
@@ -89,7 +89,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "criteria", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{output 1}}" },
     { "block": "criteria", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{baseline}}" },
@@ -134,7 +134,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "workstream-1-label",
@@ -173,7 +173,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "results", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{measure 1}}" },
     { "block": "results", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{baseline}}" },
@@ -198,7 +198,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "finding-1", "slot": "main", "pointer": "/text", "text": "{{finding 1}}" },
     {
@@ -239,7 +239,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "gate-date", "slot": "main", "pointer": "/text", "text": "{{gate}}" },
     {
@@ -279,7 +279,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "implication",
@@ -294,7 +294,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "quadrant-1-items",
@@ -327,7 +327,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "step-1-contract",
@@ -366,7 +366,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "stage-1-contract",
@@ -417,7 +417,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "finding", "slot": "main", "pointer": "/text", "text": "{{finding}}" },
     {
@@ -436,7 +436,7 @@
       "block": "evidence-caption",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{measurement, source and relevant conditions}}"
+      "text": "{{measurement, period and relevant conditions}}"
     }
   ],
   "milestone-journey": [
@@ -445,7 +445,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "milestone-1-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
     { "block": "milestone-1-title", "slot": "main", "pointer": "/text", "text": "{{milestone 1}}" },
@@ -486,7 +486,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "requested-action",
@@ -504,7 +504,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "pillar-1-label", "slot": "main", "pointer": "/text", "text": "{{driver 1}}" },
     {
@@ -540,7 +540,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "business-meaning",
@@ -573,7 +573,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "capabilities",
@@ -609,7 +609,7 @@
       "block": "capabilities",
       "slot": "main",
       "pointer": "/rows/1/cells/3",
-      "text": "{{source / date}}"
+      "text": "{{evidence / date}}"
     },
     {
       "block": "capabilities",
@@ -633,7 +633,7 @@
       "block": "capabilities",
       "slot": "main",
       "pointer": "/rows/2/cells/3",
-      "text": "{{source / date}}"
+      "text": "{{evidence / date}}"
     },
     {
       "block": "capabilities",
@@ -657,7 +657,7 @@
       "block": "capabilities",
       "slot": "main",
       "pointer": "/rows/3/cells/3",
-      "text": "{{source / date}}"
+      "text": "{{evidence / date}}"
     },
     {
       "block": "capabilities",
@@ -681,7 +681,7 @@
       "block": "capabilities",
       "slot": "main",
       "pointer": "/rows/4/cells/3",
-      "text": "{{source / date}}"
+      "text": "{{evidence / date}}"
     }
   ],
   "ownership-matrix": [
@@ -690,7 +690,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "ownership", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{group 1}}" },
     {
@@ -775,7 +775,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "capacity-total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
     {
@@ -845,7 +845,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "outcome-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
     {
@@ -893,7 +893,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "entity-1-name", "slot": "main", "pointer": "/text", "text": "{{object name}}" },
     {
@@ -929,13 +929,13 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "quotation",
       "slot": "main",
       "pointer": "/text",
-      "text": "“{{approved customer quote}}”"
+      "text": "“{{approved stakeholder quote}}”"
     },
     {
       "block": "attribution",
@@ -947,7 +947,7 @@
       "block": "permission",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{public case-study reference or internal permission}}"
+      "text": "{{approved attribution and permission}}"
     }
   ],
   "cover": [
@@ -990,7 +990,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "query-label", "slot": "main", "pointer": "/text", "text": "{{query / version}}" },
     {
@@ -1030,7 +1030,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     { "block": "part-1-label", "slot": "main", "pointer": "/text", "text": "{{dimension 1}}" },
     {
@@ -1077,7 +1077,7 @@
       "block": "evidence-source",
       "slot": "main",
       "pointer": "/text",
-      "text": "{{source / period / scope}}"
+      "text": "{{evidence / period / scope}}"
     },
     {
       "block": "agenda-item-1",

@@ -5,7 +5,7 @@ import { slideBlocks } from '../../packages/schema/src/deck.ts';
 import { getAt } from '../../packages/schema/src/pointer.ts';
 import catalog from './catalog.json' with { type: 'json' };
 
-export const COMPONENT_SKILL = 'databricks-slide-components';
+export const COMPONENT_SKILL = 'business-value-slides';
 export const COMPONENT_SKILL_URL = new URL(`../../skills/${COMPONENT_SKILL}/`, import.meta.url);
 
 /** A prompt is addressed by block and pointer, never by its possibly repeated wording. */
@@ -24,7 +24,7 @@ const DATA_EDITS: Readonly<Record<string, readonly string[]>> = {
   'cost-bridge': [
     'Replace the indexed baseline, changes and proposed total, not just their labels.',
     'Recompute bar geometry from the actual cumulative costs. Include transition costs.',
-    'The repository composition source exports costBridge(baseline, changes, unit). If geometry cannot be recomputed, choose evidence-table instead.',
+    'Use cumulative endpoints on one scale, including positive costs and negative savings. If geometry cannot be recomputed, choose evidence-table instead.',
   ],
   'benchmark-chart': [
     'Use chart.setData for benchmark categories and series. Replace every indexed example value.',

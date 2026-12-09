@@ -15,25 +15,25 @@ const THIRD = (W - GAP * 2) / 3;
 const HALF = (W - GAP) / 2;
 
 /** Native kit overrides. The compositions themselves contain no literal colors or font IDs. */
-export const DATABRICKS_CORPORATE: BrandKit = {
-  name: 'Databricks Corporate',
+export const DBX_TOOLS_BRAND: BrandKit = {
+  name: 'dbx-tools',
   appearance: 'light',
   colors: {
     light: {
-      text: '#0b2026',
-      background: '#f9f7f4',
-      caption: '#5a6f77',
-      hint: '#5a6f77',
-      primary: '#ff3621',
-      accent: '#2272b4',
+      text: '#1b3139',
+      background: '#ffffff',
+      caption: '#49646e',
+      hint: '#49646e',
+      primary: '#1b3139',
+      accent: '#00a972',
     },
     dark: {
-      text: '#f9f7f4',
-      background: '#0b2026',
+      text: '#ffffff',
+      background: '#1b3139',
       caption: '#c4ccd6',
       hint: '#90a5b1',
-      primary: '#ff5f46',
-      accent: '#8acaff',
+      primary: '#8acaff',
+      accent: '#50d9af',
     },
   },
   fonts: { display: 'dm-sans', text: 'dm-sans' },
@@ -41,24 +41,7 @@ export const DATABRICKS_CORPORATE: BrandKit = {
   footer: { logo: 'none' },
   counter: { show: false },
   frame: { rails: false, rules: false, crosses: false },
-  lexicon: ['Databricks', 'Unity Catalog', 'Lakeflow', 'MLflow', 'Delta Lake', 'Genie'],
-};
-
-export const DATABRICKS_FIELD: BrandKit = {
-  ...DATABRICKS_CORPORATE,
-  name: 'Databricks Field',
-  colors: {
-    ...DATABRICKS_CORPORATE.colors,
-    light: {
-      ...DATABRICKS_CORPORATE.colors?.light,
-      text: '#1b3139',
-      background: '#f5f3f0',
-    },
-    dark: {
-      ...DATABRICKS_CORPORATE.colors?.dark,
-      background: '#1b3139',
-    },
-  },
+  lexicon: ['dbx-tools'],
 };
 
 function pos(x: number, y: number, w: number, h: number, group?: string): Position {
@@ -116,7 +99,7 @@ function header(kicker: string, title = '{{decision headline}}'): Block[] {
     text('headline', title, pos(X, Y, W, 116), 44, 'ink', 500),
     rule('accent-rule', X, Y + 136, 72, 'blue'),
     rule('header-rule', X + 88, Y + 136, W - 88),
-    text('evidence-source', '{{source / period / scope}}', pos(X, 789, W, 28), 18, 'ink-2'),
+    text('evidence-source', '{{evidence / period / scope}}', pos(X, 789, W, 28), 18, 'ink-2'),
   ];
 }
 
@@ -129,8 +112,8 @@ function slide(id: string, name: string, blocks: Block[], note = ''): Slide {
     layout: { type: 'freeform' },
     slots: { main: blocks },
     notes:
-      'Reusable layout. Replace every {{slot}} with sourced content before presenting. ' +
-      'Do not treat instructional data or source-kit claims as customer evidence. ' +
+      'Reusable layout. Replace every {{slot}} with approved inputs before presenting. ' +
+      'Numerical examples explain geometry only; do not present them as measured outcomes. ' +
       note,
   };
 }
@@ -210,7 +193,7 @@ export function costBridge(
     'cost-bridge',
     'Cost bridge',
     blocks,
-    'Values are instructional index units, not customer savings. Regenerate with approved inputs. ' +
+    'Values are instructional index units, not measured savings. Regenerate with approved inputs. ' +
       'The proposed total includes positive transition costs and negative savings; do not hide offsets.',
   );
 }
@@ -526,7 +509,7 @@ export function componentSlides(): Slide[] {
     'evidence-panel',
     'Evidence with interpretation',
     [
-      ...header('Customer evidence'),
+      ...header('Outcome evidence'),
       text('finding', '{{finding}}', pos(X, 330, 420, 90), 34, 'ink', 500),
       text(
         'interpretation',
@@ -543,7 +526,7 @@ export function componentSlides(): Slide[] {
       ),
       text(
         'evidence-caption',
-        '{{measurement, source and relevant conditions}}',
+        '{{measurement, period and relevant conditions}}',
         pos(X + 476, 730, W - 476, 46),
         20,
         'ink-2',
@@ -584,15 +567,15 @@ export function componentSlides(): Slide[] {
           },
           ...Array.from({ length: 4 }, (_, i) => ({
             height: 80,
-            cells: [`{{criterion ${i + 1}}}`, '{{support}}', '{{support}}', '{{source / date}}'],
+            cells: [`{{criterion ${i + 1}}}`, '{{support}}', '{{support}}', '{{evidence / date}}'],
           })),
         ],
         border: { weight: 1, color: 'hair' },
         pos: pos(X, 330, W, 410),
       },
     ],
-    'Use explicit supported/partial/unverified language and criterion-level sources. Do not inherit ' +
-      'the source kit’s unverified competitive scores or treat ordinal ratings as percentages.',
+    'Use explicit supported/partial/unverified language and criterion-level evidence. Do not use ' +
+      'unverified comparison scores or treat ordinal ratings as percentages.',
   );
 
   const close = slide('decision-close', 'Decision and next action', [
@@ -613,11 +596,11 @@ export function componentSlides(): Slide[] {
 
   const quote = slide(
     'attributed-quote',
-    'Attributed customer proof',
+    'Attributed stakeholder statement',
     [
-      ...header('Customer voice', '{{quote takeaway}}'),
+      ...header('Stakeholder perspective', '{{quote takeaway}}'),
       plate('quote-plate', pos(X, 330, W, 330)),
-      text('quotation', '“{{approved customer quote}}”', pos(X + 40, 378, W - 80, 190), 44),
+      text('quotation', '“{{approved stakeholder quote}}”', pos(X + 40, 378, W - 80, 190), 44),
       text(
         'attribution',
         '{{person / role / organization}}',
@@ -625,14 +608,9 @@ export function componentSlides(): Slide[] {
         24,
         'ink-2',
       ),
-      text(
-        'permission',
-        '{{public case-study reference or internal permission}}',
-        pos(X, 710, W, 60),
-        24,
-      ),
+      text('permission', '{{approved attribution and permission}}', pos(X, 710, W, 60), 24),
     ],
-    'The source template quote establishes composition only, not customer permission or an endorsement.',
+    'Use an approved attributed statement. Placeholder wording is not an endorsement.',
   );
 
   const outcomes = slide('outcome-triptych', 'Three measured outcomes', [
@@ -677,7 +655,7 @@ export function componentSlides(): Slide[] {
       rule('cover-accent', X, 596, 96, 'blue'),
       text('presenter', '{{presenter / role / date}}', pos(X, 654, W, 68), 26),
     ],
-    'Add a genuine logo through the native brand asset slots. Do not synthesize a Databricks mark.',
+    'Add approved artwork through the native brand asset slots. Do not synthesize a logo.',
   );
 
   const divider = slide('section-divider', 'Section divider', [
@@ -757,7 +735,7 @@ export function componentSlides(): Slide[] {
         pos: pos(X, 330, W, 410),
       },
     ],
-    'Targets are proposed until the customer agrees. Distinguish unknown baselines from zero.',
+    'Targets are proposed until the accountable stakeholders agree. Distinguish unknown baselines from zero.',
   );
 
   const workflow = slide(
@@ -1041,15 +1019,13 @@ export function componentSlides(): Slide[] {
   return slides.sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
 }
 
-export function componentDocument(
-  brand: BrandKit | undefined = DATABRICKS_CORPORATE,
-): DeckDocument {
+export function componentDocument(brand?: BrandKit): DeckDocument {
   const slides = componentSlides();
   return {
     deck: {
       schemaVersion: SCHEMA_VERSION,
-      id: 'databricks-sales-components',
-      title: 'Databricks sales component library',
+      id: 'business-value-components',
+      title: 'Business value component library',
       theme: 'simple',
       defaults: { appearance: 'light', counter: 'off' },
       ...(brand ? { brand } : {}),

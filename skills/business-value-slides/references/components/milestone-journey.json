@@ -1,0 +1,50 @@
+{
+  "id": "milestone-journey",
+  "name": "Milestone journey",
+  "description": "Show adoption milestones and acceptance gates",
+  "slide": "assets/slides/milestone-journey.json",
+  "caution": "Positions express sequence; use a time scale only when dates justify the spacing.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "milestone-1-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-1-title", "slot": "main", "pointer": "/text", "text": "{{milestone 1}}" },
+    {
+      "block": "milestone-1-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    },
+    { "block": "milestone-2-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-2-title", "slot": "main", "pointer": "/text", "text": "{{milestone 2}}" },
+    {
+      "block": "milestone-2-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    },
+    { "block": "milestone-3-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-3-title", "slot": "main", "pointer": "/text", "text": "{{milestone 3}}" },
+    {
+      "block": "milestone-3-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    },
+    { "block": "milestone-4-date", "slot": "main", "pointer": "/text", "text": "{{date}}" },
+    { "block": "milestone-4-title", "slot": "main", "pointer": "/text", "text": "{{milestone 4}}" },
+    {
+      "block": "milestone-4-exit",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{exit criterion}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. "
+}

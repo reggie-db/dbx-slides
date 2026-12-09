@@ -1,0 +1,36 @@
+{
+  "id": "attributed-quote",
+  "name": "Attributed stakeholder statement",
+  "description": "Use a permitted quote to support a specific point",
+  "slide": "assets/slides/attributed-quote.json",
+  "caution": "Do not reuse placeholder quotations as endorsements. Retain attribution and permission.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{quote takeaway}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    {
+      "block": "quotation",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "“{{approved stakeholder quote}}”"
+    },
+    {
+      "block": "attribution",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{person / role / organization}}"
+    },
+    {
+      "block": "permission",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{approved attribution and permission}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Use an approved attributed statement. Placeholder wording is not an endorsement."
+}

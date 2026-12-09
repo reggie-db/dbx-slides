@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "id": "readiness-gate",
+  "title": "Readiness decision gate",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Pilot decision",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{expand, revise or stop}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "gate-date",
+        "type": "text",
+        "text": "{{gate}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 72, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 354, "w": 480, "h": 120 }
+      },
+      {
+        "id": "gate-timing",
+        "type": "text",
+        "text": "{{review date / cohort}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 512, "w": 480, "h": 90 }
+      },
+      {
+        "id": "gate-1-label",
+        "type": "text",
+        "text": "Business acceptance",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 713, "y": 330, "w": 750, "h": 40 }
+      },
+      {
+        "id": "gate-1-evidence",
+        "type": "text",
+        "text": "{{evidence / owner / status}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 713, "y": 378, "w": 750, "h": 60 }
+      },
+      {
+        "id": "gate-1-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 713, "y": 448, "w": 750, "h": 2 }
+      },
+      {
+        "id": "gate-2-label",
+        "type": "text",
+        "text": "Measured performance",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 713, "y": 456, "w": 750, "h": 40 }
+      },
+      {
+        "id": "gate-2-evidence",
+        "type": "text",
+        "text": "{{evidence / owner / status}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 713, "y": 504, "w": 750, "h": 60 }
+      },
+      {
+        "id": "gate-2-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 713, "y": 574, "w": 750, "h": 2 }
+      },
+      {
+        "id": "gate-3-label",
+        "type": "text",
+        "text": "Operating readiness",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 713, "y": 582, "w": 750, "h": 40 }
+      },
+      {
+        "id": "gate-3-evidence",
+        "type": "text",
+        "text": "{{evidence / owner / status}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 713, "y": 630, "w": 750, "h": 60 }
+      },
+      {
+        "id": "gate-3-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 713, "y": 700, "w": 750, "h": 2 }
+      },
+      {
+        "id": "gate-branches",
+        "type": "text",
+        "text": "{{expand criterion}}  /  {{revise criterion}}  /  {{stop criterion}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 726, "w": 1326, "h": 48 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Define a stop branch as well as a success branch. Unknown or untested is not passed."
+}

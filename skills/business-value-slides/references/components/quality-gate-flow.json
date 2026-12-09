@@ -1,0 +1,48 @@
+{
+  "id": "quality-gate-flow",
+  "name": "Quality-gated workflow",
+  "description": "Explain the control that makes an operational workflow safe",
+  "slide": "assets/slides/quality-gate-flow.json",
+  "caution": "State the failure path, owner and recovery behavior, not only the happy path.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    {
+      "block": "step-1-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "step-2-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "step-3-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "step-4-contract",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{input / output}}"
+    },
+    {
+      "block": "failure-rule",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{failed check → hold publish → notify owner → recovery rule}}"
+    }
+  ],
+  "dataEdits": ["State input/output contracts and a failure, notification and recovery branch."],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. The failure rule is part of the workflow. Do not imply a failed validation still publishes."
+}

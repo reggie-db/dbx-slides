@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "section-divider",
+  "title": "Section divider",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "section-number",
+        "type": "text",
+        "text": "{{section number}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 280, "w": 1326, "h": 42 }
+      },
+      {
+        "id": "section-title",
+        "type": "text",
+        "text": "{{section title}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 72, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 378, "w": 1166, "h": 178 }
+      },
+      {
+        "id": "section-accent",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 612, "w": 96, "h": 2 }
+      },
+      {
+        "id": "section-purpose",
+        "type": "text",
+        "text": "{{question this section answers}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 666, "w": 1326, "h": 88 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. "
+}

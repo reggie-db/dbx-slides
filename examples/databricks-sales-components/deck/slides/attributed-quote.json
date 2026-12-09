@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "attributed-quote",
-  "title": "Attributed customer proof",
+  "title": "Attributed stakeholder statement",
   "kind": "content",
   "layout": { "type": "freeform" },
   "slots": {
@@ -9,7 +9,7 @@
       {
         "id": "kicker",
         "type": "text",
-        "text": "Customer voice",
+        "text": "Stakeholder perspective",
         "color": "ink-2",
         "padding": 0,
         "typography": { "size": 18, "weight": 500, "leading": 1.25 },
@@ -41,7 +41,7 @@
       {
         "id": "evidence-source",
         "type": "text",
-        "text": "{{source / period / scope}}",
+        "text": "{{evidence / period / scope}}",
         "color": "ink-2",
         "padding": 0,
         "typography": { "size": 18, "weight": 400, "leading": 1.25 },
@@ -58,7 +58,7 @@
       {
         "id": "quotation",
         "type": "text",
-        "text": "“{{approved customer quote}}”",
+        "text": "“{{approved stakeholder quote}}”",
         "color": "ink",
         "padding": 0,
         "typography": { "size": 44, "weight": 400, "leading": 1.25 },
@@ -76,7 +76,7 @@
       {
         "id": "permission",
         "type": "text",
-        "text": "{{public case-study reference or internal permission}}",
+        "text": "{{approved attribution and permission}}",
         "color": "ink",
         "padding": 0,
         "typography": { "size": 24, "weight": 400, "leading": 1.25 },
@@ -84,5 +84,5 @@
       }
     ]
   },
-  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. The source template quote establishes composition only, not customer permission or an endorsement."
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Use an approved attributed statement. Placeholder wording is not an endorsement."
 }

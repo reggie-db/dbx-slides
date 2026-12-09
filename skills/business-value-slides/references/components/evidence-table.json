@@ -1,0 +1,34 @@
+{
+  "id": "evidence-table",
+  "name": "Evaluation evidence table",
+  "description": "Compare observed measurements and methods",
+  "slide": "assets/slides/evidence-table.json",
+  "caution": "Retain units, workload, denominator, configuration, price basis and time range.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/0", "text": "{{measure 1}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/1/cells/3", "text": "{{evidence}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/0", "text": "{{measure 2}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/2/cells/3", "text": "{{evidence}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/0", "text": "{{measure 3}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/3/cells/3", "text": "{{evidence}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/0", "text": "{{measure 4}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/1", "text": "{{baseline}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/2", "text": "{{observed}}" },
+    { "block": "results", "slot": "main", "pointer": "/rows/4/cells/3", "text": "{{evidence}}" }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Use equal workloads and denominators. Table header uses ink, not white text on bright coral."
+}

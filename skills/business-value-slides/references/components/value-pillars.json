@@ -1,0 +1,45 @@
+{
+  "id": "value-pillars",
+  "name": "Three value drivers",
+  "description": "Explain three mechanisms that contribute to value",
+  "slide": "assets/slides/value-pillars.json",
+  "caution": "Avoid three vague benefit cards. Link each mechanism to a different measurable outcome.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "pillar-1-label", "slot": "main", "pointer": "/text", "text": "{{driver 1}}" },
+    {
+      "block": "pillar-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{mechanism and measurable outcome}}"
+    },
+    { "block": "pillar-2-label", "slot": "main", "pointer": "/text", "text": "{{driver 2}}" },
+    {
+      "block": "pillar-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{mechanism and measurable outcome}}"
+    },
+    { "block": "pillar-3-label", "slot": "main", "pointer": "/text", "text": "{{driver 3}}" },
+    {
+      "block": "pillar-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{mechanism and measurable outcome}}"
+    },
+    {
+      "block": "value-chain",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{how the drivers combine without double-counting value}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. "
+}

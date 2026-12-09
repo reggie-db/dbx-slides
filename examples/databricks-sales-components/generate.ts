@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { validateDocument } from '../../packages/schema/src/validate.ts';
-import { componentDocument, DATABRICKS_CORPORATE, DATABRICKS_FIELD } from './components.ts';
+import { componentDocument, DBX_TOOLS_BRAND } from './components.ts';
 import catalog from './catalog.json' with { type: 'json' };
 import { COMPONENT_SKILL_URL, componentCard, componentIndex, componentSlots } from './resources.ts';
 
@@ -38,13 +38,8 @@ for (const slide of Object.values(document.slides)) {
     componentCard(slide),
   );
 }
-await json('brands/databricks-corporate.json', DATABRICKS_CORPORATE);
-await json('brands/databricks-field.json', DATABRICKS_FIELD);
-await json(
-  new URL('assets/brands/databricks-corporate.json', COMPONENT_SKILL_URL),
-  DATABRICKS_CORPORATE,
-);
-await json(new URL('assets/brands/databricks-field.json', COMPONENT_SKILL_URL), DATABRICKS_FIELD);
+await json('brands/dbx-tools.json', DBX_TOOLS_BRAND);
+await json(new URL('assets/brands/dbx-tools.json', COMPONENT_SKILL_URL), DBX_TOOLS_BRAND);
 await json(
   'slots.json',
   Object.fromEntries(
@@ -107,5 +102,5 @@ await writeFile(
   await format(catalogMarkdown, { ...formatOptions, parser: 'markdown' }),
 );
 console.log(
-  `Wrote ${Object.keys(document.slides).length} native components, two kits, slot map and ranked reference.`,
+  `Wrote ${Object.keys(document.slides).length} native components, one kit, slot map and ranked reference.`,
 );

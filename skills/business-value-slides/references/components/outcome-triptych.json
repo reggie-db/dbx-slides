@@ -1,0 +1,57 @@
+{
+  "id": "outcome-triptych",
+  "name": "Three measured outcomes",
+  "description": "Make three verified business outcomes visible at presentation scale",
+  "slide": "assets/slides/outcome-triptych.json",
+  "caution": "A percentage needs a denominator, baseline, period and evidence. Replace every indexed value.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "outcome-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "outcome-1-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{outcome + unit}}"
+    },
+    {
+      "block": "outcome-1-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{period / denominator}}"
+    },
+    { "block": "outcome-2-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "outcome-2-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{outcome + unit}}"
+    },
+    {
+      "block": "outcome-2-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{period / denominator}}"
+    },
+    { "block": "outcome-3-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "outcome-3-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{outcome + unit}}"
+    },
+    {
+      "block": "outcome-3-scope",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{period / denominator}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. "
+}

@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "id": "four-part-framework",
+  "title": "Four-part framework",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Framework",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "part-1-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 137, "y": 326, "w": 647, "h": 180, "group": "part-1" }
+      },
+      {
+        "id": "part-1-label",
+        "type": "text",
+        "text": "{{dimension 1}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 161, "y": 348, "w": 599, "h": 54, "group": "part-1" }
+      },
+      {
+        "id": "part-1-detail",
+        "type": "text",
+        "text": "{{evidence / implication}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 161, "y": 422, "w": 599, "h": 66, "group": "part-1" }
+      },
+      {
+        "id": "part-2-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 816, "y": 326, "w": 647, "h": 180, "group": "part-2" }
+      },
+      {
+        "id": "part-2-label",
+        "type": "text",
+        "text": "{{dimension 2}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 840, "y": 348, "w": 599, "h": 54, "group": "part-2" }
+      },
+      {
+        "id": "part-2-detail",
+        "type": "text",
+        "text": "{{evidence / implication}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 840, "y": 422, "w": 599, "h": 66, "group": "part-2" }
+      },
+      {
+        "id": "part-3-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 137, "y": 534, "w": 647, "h": 180, "group": "part-3" }
+      },
+      {
+        "id": "part-3-label",
+        "type": "text",
+        "text": "{{dimension 3}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 161, "y": 556, "w": 599, "h": 54, "group": "part-3" }
+      },
+      {
+        "id": "part-3-detail",
+        "type": "text",
+        "text": "{{evidence / implication}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 161, "y": 630, "w": 599, "h": 66, "group": "part-3" }
+      },
+      {
+        "id": "part-4-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 816, "y": 534, "w": 647, "h": 180, "group": "part-4" }
+      },
+      {
+        "id": "part-4-label",
+        "type": "text",
+        "text": "{{dimension 4}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 840, "y": 556, "w": 599, "h": 54, "group": "part-4" }
+      },
+      {
+        "id": "part-4-detail",
+        "type": "text",
+        "text": "{{evidence / implication}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 840, "y": 630, "w": 599, "h": 66, "group": "part-4" }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Four categories, not a 2×2 chart: do not imply axes, order or quantitative distance."
+}

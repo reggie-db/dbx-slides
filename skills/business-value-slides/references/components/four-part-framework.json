@@ -1,0 +1,46 @@
+{
+  "id": "four-part-framework",
+  "name": "Four-part framework",
+  "description": "Group four related dimensions when no axes or ordering exist",
+  "slide": "assets/slides/four-part-framework.json",
+  "caution": "Not a 2×2 prioritization chart. Do not imply axes through decoration.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "part-1-label", "slot": "main", "pointer": "/text", "text": "{{dimension 1}}" },
+    {
+      "block": "part-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    },
+    { "block": "part-2-label", "slot": "main", "pointer": "/text", "text": "{{dimension 2}}" },
+    {
+      "block": "part-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    },
+    { "block": "part-3-label", "slot": "main", "pointer": "/text", "text": "{{dimension 3}}" },
+    {
+      "block": "part-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    },
+    { "block": "part-4-label", "slot": "main", "pointer": "/text", "text": "{{dimension 4}}" },
+    {
+      "block": "part-4-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / implication}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Four categories, not a 2×2 chart: do not imply axes, order or quantitative distance."
+}

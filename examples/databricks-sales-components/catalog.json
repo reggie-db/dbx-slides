@@ -90,7 +90,7 @@
         "corporate-kit:slides/slide-reference-architecture.html"
       ],
       "aliases": ["lakehouse-blueprint", "azure-flow", "cloud-architecture"],
-      "caution": "Use one abstraction level; add sourced cloud/product assets without redrawing them.",
+      "caution": "Use one abstraction level; add approved cloud/product assets without redrawing them.",
       "rank": 4
     },
     {
@@ -108,7 +108,7 @@
       "useWhen": "Agree business outputs, baselines, targets, test method and owner",
       "sources": ["poc:3,6-8,13", "scratch-northstar:pilot-scorecard"],
       "aliases": ["acceptance-matrix", "poc-scope"],
-      "caution": "Unknown baseline is not zero; proposed targets require customer agreement.",
+      "caution": "Unknown baseline is not zero; proposed targets require stakeholder agreement.",
       "rank": 5
     },
     {
@@ -233,7 +233,7 @@
         "scratch-northstar:use-case-sequence"
       ],
       "aliases": ["2x2", "prioritization"],
-      "caution": "High feasibility increases rightward; high value upward. Source source-kit axes conflict; corrected here.",
+      "caution": "High feasibility increases rightward; high value upward. Use explicit, consistent axes.",
       "rank": 11
     },
     {
@@ -387,10 +387,10 @@
       },
       "score": 78.0,
       "provenance": "kit",
-      "useWhen": "Compare options against customer-agreed criteria",
+      "useWhen": "Compare options against stakeholder-agreed criteria",
       "sources": ["corporate-kit:slides/slide-comparison.html"],
       "aliases": ["harvey-balls", "competitive-matrix"],
-      "caution": "Do not copy the source kit's unsupported ratings. Text support levels replace ambiguous circles.",
+      "caution": "Use supported, partial or unverified ratings backed by evidence. Text support levels replace ambiguous circles.",
       "rank": 19
     },
     {
@@ -444,7 +444,7 @@
       "useWhen": "Make three verified business outcomes visible at presentation scale",
       "sources": ["corporate-kit:slides/slide-stats.html"],
       "aliases": ["big-numbers", "stats"],
-      "caution": "A percentage needs a denominator, baseline, period and evidence. Do not inherit kit examples.",
+      "caution": "A percentage needs a denominator, baseline, period and evidence. Replace every indexed value.",
       "rank": 22
     },
     {
@@ -467,7 +467,7 @@
     },
     {
       "id": "attributed-quote",
-      "name": "Attributed customer proof",
+      "name": "Attributed stakeholder statement",
       "scores": {
         "salesUtility": 4,
         "reuse": 4,
@@ -484,7 +484,7 @@
         "corporate-kit:slides/slide-statement.html"
       ],
       "aliases": ["testimonial", "quote"],
-      "caution": "Do not reuse placeholder quotations as endorsements. Retain approval/public source.",
+      "caution": "Do not reuse placeholder quotations as endorsements. Retain attribution and permission.",
       "rank": 24
     },
     {
@@ -540,7 +540,7 @@
       },
       "score": 69.0,
       "provenance": "scratch",
-      "useWhen": "Let a technical buyer inspect the query behind a result",
+      "useWhen": "Let technical reviewers inspect the query behind a result",
       "sources": ["scratch-northstar:operating-principle"],
       "aliases": ["sql-proof", "technical-appendix"],
       "caution": "Keep query/result filters, grain, unit and execution context aligned; never include secrets.",
@@ -576,7 +576,7 @@
       },
       "score": 64.0,
       "provenance": "direct",
-      "useWhen": "Mark a real change in the buyer's question",
+      "useWhen": "Mark a real change in the audience's question",
       "sources": ["daiwt:19-22", "executive:5-8", "corporate-kit:slides/slide-section.html"],
       "aliases": ["section-break", "chapter"],
       "caution": "Dark, light and event treatments are skin variants, not different components.",

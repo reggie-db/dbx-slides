@@ -42,5 +42,5 @@
       }
     ]
   },
-  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Add a genuine logo through the native brand asset slots. Do not synthesize a Databricks mark."
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Add approved artwork through the native brand asset slots. Do not synthesize a logo."
 }

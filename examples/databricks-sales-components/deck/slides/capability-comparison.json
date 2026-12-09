@@ -41,7 +41,7 @@
       {
         "id": "evidence-source",
         "type": "text",
-        "text": "{{source / period / scope}}",
+        "text": "{{evidence / period / scope}}",
         "color": "ink-2",
         "padding": 0,
         "typography": { "size": 18, "weight": 400, "leading": 1.25 },
@@ -60,19 +60,19 @@
           },
           {
             "height": 80,
-            "cells": ["{{criterion 1}}", "{{support}}", "{{support}}", "{{source / date}}"]
+            "cells": ["{{criterion 1}}", "{{support}}", "{{support}}", "{{evidence / date}}"]
           },
           {
             "height": 80,
-            "cells": ["{{criterion 2}}", "{{support}}", "{{support}}", "{{source / date}}"]
+            "cells": ["{{criterion 2}}", "{{support}}", "{{support}}", "{{evidence / date}}"]
           },
           {
             "height": 80,
-            "cells": ["{{criterion 3}}", "{{support}}", "{{support}}", "{{source / date}}"]
+            "cells": ["{{criterion 3}}", "{{support}}", "{{support}}", "{{evidence / date}}"]
           },
           {
             "height": 80,
-            "cells": ["{{criterion 4}}", "{{support}}", "{{support}}", "{{source / date}}"]
+            "cells": ["{{criterion 4}}", "{{support}}", "{{support}}", "{{evidence / date}}"]
           }
         ],
         "border": { "weight": 1, "color": "hair" },
@@ -80,5 +80,5 @@
       }
     ]
   },
-  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. Use explicit supported/partial/unverified language and criterion-level sources. Do not inherit the source kit’s unverified competitive scores or treat ordinal ratings as percentages."
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Use explicit supported/partial/unverified language and criterion-level evidence. Do not use unverified comparison scores or treat ordinal ratings as percentages."
 }

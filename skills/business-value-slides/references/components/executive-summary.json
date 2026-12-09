@@ -1,0 +1,45 @@
+{
+  "id": "executive-summary",
+  "name": "Decision summary",
+  "description": "Summarize supported findings and the decision requested",
+  "slide": "assets/slides/executive-summary.json",
+  "caution": "The headline is a conclusion only when its evidence supports it.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    { "block": "finding-1", "slot": "main", "pointer": "/text", "text": "{{finding 1}}" },
+    {
+      "block": "support-1",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting evidence and implication}}"
+    },
+    { "block": "finding-2", "slot": "main", "pointer": "/text", "text": "{{finding 2}}" },
+    {
+      "block": "support-2",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting evidence and implication}}"
+    },
+    { "block": "finding-3", "slot": "main", "pointer": "/text", "text": "{{finding 3}}" },
+    {
+      "block": "support-3",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting evidence and implication}}"
+    },
+    {
+      "block": "decision-request",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{decision requested / owner / date}}"
+    }
+  ],
+  "dataEdits": [],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. "
+}

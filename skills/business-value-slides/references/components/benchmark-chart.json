@@ -1,0 +1,27 @@
+{
+  "id": "benchmark-chart",
+  "name": "Benchmark and implication",
+  "description": "Show a measured comparison and explain its business implication",
+  "slide": "assets/slides/benchmark-chart.json",
+  "caution": "Native numeric examples are indexed instructional data, not performance claims.",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence / period / scope}}"
+    },
+    {
+      "block": "implication",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{interpretation with unit and denominator}}"
+    }
+  ],
+  "dataEdits": [
+    "Use chart.setData for benchmark categories and series. Replace every indexed example value.",
+    "State equal workloads, units, direction, period, configuration and denominator."
+  ],
+  "authoringNotes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Numeric series are instructional indexed values, not a benchmark claim. Replace the data, categories and units together. Zero baseline remains visible."
+}

@@ -41,7 +41,7 @@
       {
         "id": "evidence-source",
         "type": "text",
-        "text": "{{source / period / scope}}",
+        "text": "{{evidence / period / scope}}",
         "color": "ink-2",
         "padding": 0,
         "typography": { "size": 18, "weight": 400, "leading": 1.25 },
@@ -100,5 +100,5 @@
       }
     ]
   },
-  "notes": "Reusable layout. Replace every {{slot}} with sourced content before presenting. Do not treat instructional data or source-kit claims as customer evidence. An ownership diagram is not evidence that permissions have been granted."
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. An ownership diagram is not evidence that permissions have been granted."
 }

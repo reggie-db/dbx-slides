@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { createDispatcher } from '../../packages/agent/src/dispatch.ts';
 import { blockTextPaths } from '../../packages/schema/src/catalog.ts';
 import { slideBlocks } from '../../packages/schema/src/deck.ts';
@@ -13,16 +23,11 @@ import { validateDocument } from '../../packages/schema/src/validate.ts';
 import { openFileStore } from '../../packages/store/src/file-store.ts';
 import { lintLists } from '../../apps/cli/src/deps/theme.ts';
 import { registerStoreActions } from '../../apps/cli/src/store-actions.ts';
-import {
-  componentDocument,
-  costBridge,
-  DATABRICKS_CORPORATE,
-  DATABRICKS_FIELD,
-} from './components.ts';
+import { componentDocument, costBridge, DBX_TOOLS_BRAND } from './components.ts';
 import catalog from './catalog.json' with { type: 'json' };
 import { COMPONENT_SKILL_URL, componentCard, componentIndex } from './resources.ts';
 
-describe('Databricks sales component fixtures', () => {
+describe('Business value component fixtures', () => {
   it('validates natively and matches every ranked component exactly once', () => {
     const document = componentDocument();
     expect(validateDocument(document).issues).toEqual([]);
@@ -51,17 +56,58 @@ describe('Databricks sales component fixtures', () => {
     );
   });
 
-  it('keeps both native brand presets synchronized and valid', () => {
-    for (const [name, brand] of [
-      ['databricks-corporate', DATABRICKS_CORPORATE],
-      ['databricks-field', DATABRICKS_FIELD],
-    ] as const) {
+  it('keeps the optional dbx-tools brand synchronized and valid', () => {
+    for (const [name, brand] of [['dbx-tools', DBX_TOOLS_BRAND]] as const) {
       const document = componentDocument();
       document.deck.brand = brand;
       expect(validateDocument(document).issues).toEqual([]);
       expect(
         JSON.parse(readFileSync(new URL(`./brands/${name}.json`, import.meta.url), 'utf8')),
       ).toEqual(brand);
+      expect(
+        JSON.parse(
+          readFileSync(new URL(`assets/brands/${name}.json`, COMPONENT_SKILL_URL), 'utf8'),
+        ),
+      ).toEqual(brand);
+    }
+  });
+
+  it('installs without external files, private references or commercial-role wording', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'component-skill-'));
+    const installed = join(dir, 'installed');
+    try {
+      cpSync(COMPONENT_SKILL_URL, installed, { recursive: true });
+      for (const path of readdirSync(installed, { recursive: true, encoding: 'utf8' })) {
+        const file = join(installed, path);
+        expect(lstatSync(file).isSymbolicLink()).toBe(false);
+        if (!lstatSync(file).isFile()) continue;
+        const text = readFileSync(file, 'utf8');
+        expect(text).not.toMatch(
+          /\b(sales|customers?|buyers?)\b|source (kit|material)|supplied|original deck|databricks/i,
+        );
+        if (path.endsWith('.md')) {
+          for (const match of text.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+            const target = match[1]?.split('#')[0];
+            if (!target || /^https?:/.test(target)) continue;
+            const local = resolve(dirname(file), target);
+            expect(local.startsWith(`${installed}${sep}`)).toBe(true);
+            expect(existsSync(local)).toBe(true);
+          }
+        }
+      }
+      for (const entry of componentIndex()) {
+        for (const path of [entry.card, entry.slide]) {
+          const file = resolve(installed, path);
+          expect(file.startsWith(`${installed}${sep}`)).toBe(true);
+          const text = readFileSync(file, 'utf8');
+          expect(text).not.toMatch(/databricks|unity catalog|lakeflow|mlflow|delta lake|genie/i);
+          const resource = JSON.parse(text);
+          if (path === entry.slide) expect(resource).not.toHaveProperty('brand');
+        }
+      }
+      expect(componentDocument().deck.brand).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
@@ -122,8 +168,10 @@ describe('Databricks sales component fixtures', () => {
   });
 
   it('inserts all artifacts and edits a slot through the native dispatcher and file store', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'sales-components-'));
+    const dir = mkdtempSync(join(tmpdir(), 'value-components-'));
+    const installed = join(dir, 'installed-skill');
     try {
+      cpSync(COMPONENT_SKILL_URL, installed, { recursive: true });
       const document = componentDocument();
       const seed = structuredClone(document.slides['proof-scorecard']);
       if (!seed) throw new Error('Missing scorecard');
@@ -138,9 +186,7 @@ describe('Databricks sales component fixtures', () => {
       const context = { author: parseAuthor('agent:component-test'), deckDir: dir };
       let after = seed.id;
       for (const entry of componentIndex()) {
-        const component = JSON.parse(
-          readFileSync(new URL(entry.slide, COMPONENT_SKILL_URL), 'utf8'),
-        );
+        const component = JSON.parse(readFileSync(join(installed, entry.slide), 'utf8'));
         const result = await dispatcher.dispatch(
           'slide.insert',
           {
@@ -198,7 +244,7 @@ describe('Databricks sales component fixtures', () => {
     }
   });
 
-  it('validates every native theme independently of the Databricks kit', () => {
+  it('validates every native theme independently of the optional kit', () => {
     for (const theme of THEME_IDS) {
       const document = componentDocument();
       delete document.deck.brand;

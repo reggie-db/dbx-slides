@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "power-statement",
+  "title": "Power statement",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "statement",
+        "type": "text",
+        "text": "{{one supported strategic claim}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 58, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 300, "w": 1230, "h": 260 }
+      },
+      {
+        "id": "statement-accent",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 612, "w": 96, "h": 2 }
+      },
+      {
+        "id": "support",
+        "type": "text",
+        "text": "{{one line of evidence or implication}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 660, "w": 1326, "h": 86 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. "
+}

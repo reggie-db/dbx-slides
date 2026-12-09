@@ -32,7 +32,7 @@ const PUBLIC_SKILLS: Record<string, { reference: string; mentions: string[] }> =
     reference: 'layouts.md',
     mentions: ['reading order', 'native', 'editable'],
   },
-  'databricks-slide-components': {
+  'business-value-slides': {
     reference: 'catalog.json',
     mentions: ['native', 'targetDeck', 'baseRevision', 'editable'],
   },

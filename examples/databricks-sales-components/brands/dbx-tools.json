@@ -1,0 +1,28 @@
+{
+  "name": "dbx-tools",
+  "appearance": "light",
+  "colors": {
+    "light": {
+      "text": "#1b3139",
+      "background": "#ffffff",
+      "caption": "#49646e",
+      "hint": "#49646e",
+      "primary": "#1b3139",
+      "accent": "#00a972"
+    },
+    "dark": {
+      "text": "#ffffff",
+      "background": "#1b3139",
+      "caption": "#c4ccd6",
+      "hint": "#90a5b1",
+      "primary": "#8acaff",
+      "accent": "#50d9af"
+    }
+  },
+  "fonts": { "display": "dm-sans", "text": "dm-sans" },
+  "mark": { "kind": "none" },
+  "footer": { "logo": "none" },
+  "counter": { "show": false },
+  "frame": { "rails": false, "rules": false, "crosses": false },
+  "lexicon": ["dbx-tools"]
+}

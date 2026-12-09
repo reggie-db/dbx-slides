@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "query-evidence",
+  "title": "Query and result evidence",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Technical evidence",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "query-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 137, "y": 330, "w": 804, "h": 394 }
+      },
+      {
+        "id": "query-label",
+        "type": "text",
+        "text": "{{query / version}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 161, "y": 350, "w": 756, "h": 40 }
+      },
+      {
+        "id": "query-text",
+        "type": "text",
+        "text": "{{reviewed query with bounded line length}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 161, "y": 422, "w": 756, "h": 260 }
+      },
+      {
+        "id": "query-result",
+        "type": "table",
+        "size": 20,
+        "columns": [{ "width": 236 }, { "width": 238, "align": "right" }],
+        "rows": [
+          { "header": true, "height": 60, "cells": ["{{dimension}}", "{{measure}}"] },
+          { "height": 72, "cells": ["{{key}}", "{{value}}"] },
+          { "height": 72, "cells": ["{{key}}", "{{value}}"] },
+          { "height": 72, "cells": ["{{key}}", "{{value}}"] }
+        ],
+        "pos": { "x": 989, "y": 330, "w": 474, "h": 300 }
+      },
+      {
+        "id": "query-scope",
+        "type": "text",
+        "text": "{{unit / filter / grain / execution time}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 989, "y": 660, "w": 474, "h": 112 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Use a supported catalog mono face only if available in the chosen brand. Keep SQL editable."
+}

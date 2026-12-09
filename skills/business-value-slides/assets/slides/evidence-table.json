@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "evidence-table",
+  "title": "Evaluation evidence table",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Evaluation evidence",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "results",
+        "type": "table",
+        "size": 20,
+        "columns": [{ "width": 340 }, { "width": 310 }, { "width": 310 }, { "width": 366 }],
+        "rows": [
+          {
+            "header": true,
+            "height": 64,
+            "cells": ["Measure", "Baseline", "Observed", "Method / scope"]
+          },
+          {
+            "height": 78,
+            "cells": ["{{measure 1}}", "{{baseline}}", "{{observed}}", "{{evidence}}"]
+          },
+          {
+            "height": 78,
+            "cells": ["{{measure 2}}", "{{baseline}}", "{{observed}}", "{{evidence}}"]
+          },
+          {
+            "height": 78,
+            "cells": ["{{measure 3}}", "{{baseline}}", "{{observed}}", "{{evidence}}"]
+          },
+          {
+            "height": 78,
+            "cells": ["{{measure 4}}", "{{baseline}}", "{{observed}}", "{{evidence}}"]
+          }
+        ],
+        "border": { "weight": 1, "color": "hair" },
+        "pos": { "x": 137, "y": 330, "w": 1326, "h": 400 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Use equal workloads and denominators. Table header uses ink, not white text on bright coral."
+}

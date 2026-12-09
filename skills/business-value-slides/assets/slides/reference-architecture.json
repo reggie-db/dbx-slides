@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "id": "reference-architecture",
+  "title": "Governed reference architecture",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Architecture",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "lane-1-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 137, "y": 320, "w": 295.5, "h": 304, "group": "lane-1" }
+      },
+      {
+        "id": "lane-1-label",
+        "type": "text",
+        "text": "Sources",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 157, "y": 344, "w": 255.5, "h": 48, "group": "lane-1" }
+      },
+      {
+        "id": "lane-1-nodes",
+        "type": "text",
+        "text": "{{sources nodes}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 157, "y": 436, "w": 255.5, "h": 148, "group": "lane-1" }
+      },
+      {
+        "id": "lane-1-flow",
+        "type": "shape",
+        "shape": "arrow",
+        "stroke": "ink",
+        "width": 1.5,
+        "arrowheads": "end",
+        "pos": { "x": 440.5, "y": 465, "w": 32, "h": 8, "group": "data-flow" }
+      },
+      {
+        "id": "lane-2-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 480.5, "y": 320, "w": 295.5, "h": 304, "group": "lane-2" }
+      },
+      {
+        "id": "lane-2-label",
+        "type": "text",
+        "text": "Ingest",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 500.5, "y": 344, "w": 255.5, "h": 48, "group": "lane-2" }
+      },
+      {
+        "id": "lane-2-nodes",
+        "type": "text",
+        "text": "{{ingest nodes}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 500.5, "y": 436, "w": 255.5, "h": 148, "group": "lane-2" }
+      },
+      {
+        "id": "lane-2-flow",
+        "type": "shape",
+        "shape": "arrow",
+        "stroke": "ink",
+        "width": 1.5,
+        "arrowheads": "end",
+        "pos": { "x": 784, "y": 465, "w": 32, "h": 8, "group": "data-flow" }
+      },
+      {
+        "id": "lane-3-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 824, "y": 320, "w": 295.5, "h": 304, "group": "lane-3" }
+      },
+      {
+        "id": "lane-3-label",
+        "type": "text",
+        "text": "Refine",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 844, "y": 344, "w": 255.5, "h": 48, "group": "lane-3" }
+      },
+      {
+        "id": "lane-3-nodes",
+        "type": "text",
+        "text": "{{refine nodes}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 844, "y": 436, "w": 255.5, "h": 148, "group": "lane-3" }
+      },
+      {
+        "id": "lane-3-flow",
+        "type": "shape",
+        "shape": "arrow",
+        "stroke": "ink",
+        "width": 1.5,
+        "arrowheads": "end",
+        "pos": { "x": 1127.5, "y": 465, "w": 32, "h": 8, "group": "data-flow" }
+      },
+      {
+        "id": "lane-4-plate",
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 1167.5, "y": 320, "w": 295.5, "h": 304, "group": "lane-4" }
+      },
+      {
+        "id": "lane-4-label",
+        "type": "text",
+        "text": "Serve",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1187.5, "y": 344, "w": 255.5, "h": 48, "group": "lane-4" }
+      },
+      {
+        "id": "lane-4-nodes",
+        "type": "text",
+        "text": "{{serve nodes}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 24, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1187.5, "y": 436, "w": 255.5, "h": 148, "group": "lane-4" }
+      },
+      {
+        "id": "governance-band",
+        "type": "box",
+        "fill": "ink",
+        "stroke": "hair",
+        "radius": 8,
+        "pos": { "x": 137, "y": 660, "w": 1326, "h": 72, "group": "governance" }
+      },
+      {
+        "id": "governance-label",
+        "type": "text",
+        "text": "{{shared governance, identity and observability}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 161, "y": 678, "w": 1278, "h": 40, "group": "governance" }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Keep cloud and product icons optional; add genuine approved assets, never redraw them."
+}

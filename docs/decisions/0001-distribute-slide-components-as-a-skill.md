@@ -51,3 +51,10 @@ path. Use the existing deck pack/unpack and template actions if a host needs a g
 - One tool per component: duplicates native execution and expands the tool list.
 - Release ZIP assets as the source of truth: obscures diffs and adds a publication dependency.
   Native bundles can be generated later as optional transport artifacts.
+
+## Naming clarification, 2026-12-09
+
+The content skill is now `skills/business-value-slides/`. Its catalog and individual slides
+use objectives, outcomes and business value terminology. The optional brand preset uses
+dbx-tools identity colors. The preview has no brand override by default. These clarifications
+change the initial name and example identity, not the accepted distribution or execution decision.

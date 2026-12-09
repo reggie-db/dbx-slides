@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "success-contract",
+  "title": "Joint success contract",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Acceptance criteria",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "criteria",
+        "type": "table",
+        "size": 20,
+        "columns": [{ "width": 330 }, { "width": 260 }, { "width": 260 }, { "width": 476 }],
+        "rows": [
+          {
+            "header": true,
+            "height": 64,
+            "cells": ["Business output", "Baseline", "Acceptance target", "Method / owner"]
+          },
+          {
+            "height": 80,
+            "cells": ["{{output 1}}", "{{baseline}}", "{{target}}", "{{test / owner}}"]
+          },
+          {
+            "height": 80,
+            "cells": ["{{output 2}}", "{{baseline}}", "{{target}}", "{{test / owner}}"]
+          },
+          {
+            "height": 80,
+            "cells": ["{{output 3}}", "{{baseline}}", "{{target}}", "{{test / owner}}"]
+          },
+          {
+            "height": 80,
+            "cells": ["{{output 4}}", "{{baseline}}", "{{target}}", "{{test / owner}}"]
+          }
+        ],
+        "border": { "weight": 1, "color": "hair" },
+        "pos": { "x": 137, "y": 330, "w": 1326, "h": 410 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Targets are proposed until the accountable stakeholders agree. Distinguish unknown baselines from zero."
+}

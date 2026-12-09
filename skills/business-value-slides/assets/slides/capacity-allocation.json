@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "capacity-allocation",
+  "title": "Delivery capacity allocation",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "kicker",
+        "type": "text",
+        "text": "Delivery capacity",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 89, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 44, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 129, "w": 1326, "h": 116 }
+      },
+      {
+        "id": "accent-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue",
+        "pos": { "x": 137, "y": 265, "w": 72, "h": 2 }
+      },
+      {
+        "id": "header-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 225, "y": 265, "w": 1238, "h": 2 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 789, "w": 1326, "h": 28 }
+      },
+      {
+        "id": "capacity-total",
+        "type": "text",
+        "text": "{{total}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 88, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 137, "y": 354, "w": 480, "h": 120 }
+      },
+      {
+        "id": "capacity-unit",
+        "type": "text",
+        "text": "{{team-days / period}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 508, "w": 480, "h": 80 }
+      },
+      {
+        "id": "capacity-table",
+        "type": "table",
+        "size": 20,
+        "columns": [{ "width": 430 }, { "width": 220, "align": "right" }],
+        "rows": [
+          { "header": true, "height": 56, "cells": ["Workstream", "Allocation"] },
+          { "height": 66, "cells": ["{{workstream 1}}", "{{units}}"] },
+          { "height": 66, "cells": ["{{workstream 2}}", "{{units}}"] },
+          { "height": 66, "cells": ["{{workstream 3}}", "{{units}}"] },
+          { "height": 66, "cells": ["{{workstream 4}}", "{{units}}"] }
+        ],
+        "pos": { "x": 777, "y": 330, "w": 686, "h": 344 }
+      },
+      {
+        "id": "capacity-check",
+        "type": "text",
+        "text": "{{sum of allocations = total; dependencies and exclusions}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 137, "y": 706, "w": 1326, "h": 58 }
+      }
+    ]
+  },
+  "notes": "Reusable layout. Replace every {{slot}} with approved inputs before presenting. Numerical examples explain geometry only; do not present them as measured outcomes. Keep arithmetic, units and period consistent. Capacity is an input to value, not proof of ROI."
+}
