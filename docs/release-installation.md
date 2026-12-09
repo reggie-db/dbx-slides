@@ -32,6 +32,16 @@ bun add https://github.com/reggie-db/dbx-slides/releases/download/v<version>/dbx
 Its package name and API are unchanged. First use downloads the pinned server artifact;
 it does not require a GitHub key for a public release.
 
+The CLI can also run directly from that tarball without adding a host dependency:
+
+```sh
+bunx --bun --package \
+  https://github.com/reggie-db/dbx-slides/releases/download/v<version>/dbx-tools-slides-<version>.tgz \
+  dbx-slides-server --port 0
+```
+
+`--help` lists the shared options without downloading or starting the heavy runtime.
+
 `bun run release` builds both packages locally from the annotated tag, smoke-tests them
 in a disposable consumer and uploads the exact artifacts to the draft release.
 `release.yml` verifies the assets, publishes GitHub first, then uses npm trusted publishing

@@ -1,5 +1,5 @@
 ---
-status: active
+status: blocked
 created: 2026-12-09
 specs:
   - ../../packages/slides/README.md
@@ -7,6 +7,13 @@ specs:
 ---
 
 # Self-contained slides package
+
+## Outcome
+
+Implementation and GitHub publication are verified at `v2026.12.8-dbx.20`, built from
+`6eef06613e07f6db0746036da0fd1d7730044373`. The GitHub-only workflow and an independent
+public-download consumer smoke passed. npm bootstrap and trusted-publisher setup remain
+blocked on maintainer account access. No npm key was collected or stored.
 
 ## Scope
 
@@ -45,16 +52,18 @@ installer is required. Do not edit the sibling consumer in this change.
 - [x] Real packed artifacts install, start, discover MCP, serve editor and skills, and close.
 - [x] npm contents and declaration resolution pass consumer gates.
 - [x] Existing native server checks and release tests pass.
+- [x] Published GitHub artifacts match the tagged source commit and pinned digest.
+- [x] Public GitHub consumer install, runtime download and Bunx CLI discovery work without a key.
 - [ ] Trusted publisher configured and initial npm package published.
-- [ ] GitHub and npm artifacts match the pinned commit and digest.
+- [ ] npm tarball integrity matches the verified GitHub lightweight artifact.
 
 ## Validation checkpoint
 
 The packed development artifacts passed installation and offline reuse, mounted editor
 assets, MCP discovery, six namespaced skills and process cleanup. Publint is clean;
 Are the Types Wrong passes for the documented ESM-only profile. The no-options startup
-smoke was skipped locally because another process owns port 4321; the same smoke will
-exercise it when that default port is available. Do not stop the existing process.
+smoke passed on the Linux GitHub runner. It was skipped locally because another process
+owns port 4321. The explicit-options local smoke passed; the existing process was not stopped.
 
 npm is signed out in the automation browser. The maintainer is using Firefox for passkey
 authentication. GitHub write authentication is already available; do not collect new tokens.
@@ -66,7 +75,7 @@ clone budget, and the packed smoke uses a fresh skill cache. The failed local-on
 `v2026.12.8-dbx.19` tag is not published or moved; the corrected build uses the next tag.
 
 The `v2026.12.8-dbx.20` artifacts passed cold-cache packed smokes and package-resolution
-gates, and all six artifacts are in a GitHub draft. Bootstrap now uses `npm stage publish`
+gates, and all six artifacts were uploaded to a GitHub draft. Bootstrap uses `npm stage publish`
 with a temporary token that does not bypass 2FA. The maintainer approves the staged version
 in Firefox. Normal releases retain direct tokenless OIDC publication.
 
@@ -76,7 +85,22 @@ bootstrap. Read-only verification accepts published releases; upload mode remain
 Combining `bootstrap_npm=true` with `publish_npm=false` fails before publication.
 
 The first GitHub-only workflow attempt stopped before publication because the workspace
-Bun lockfile retained local mirror tarball URLs. The existing dbx-tools Projen normalizer
-removed those transport URLs without changing pinned versions or integrity hashes.
+Bun lockfile retained local mirror tarball URLs. A one-time bulk rewrite removed those
+transport URLs without changing pinned versions or integrity hashes. No dbx-tools helper
+or external dbx-tools package dependency was added; the only dbx-tools package dependencies
+are this repository's own `@dbx-tools/slides` workspace contracts.
 The machine's configured-registry frozen install passed; release tests prevent transport
 URLs from returning. This does not change the tagged runtime or uploaded artifacts.
+
+GitHub workflow run `48433831479` succeeded and published the release on December 9, 2026.
+Its packed smoke passed on Linux, including no-options startup. The public tarball consumer
+smoke independently passed on macOS with one actual runtime download, cache reuse, a fresh
+commit-pinned skill cache, six skills, MCP discovery, mounted editor assets, CLI shutdown
+and child-process cleanup. The public Bunx command resolved the package and displayed its
+shared CLI help. The GitHub release's six asset digests are unchanged from the verified draft.
+
+The heavy runtime SHA-256 is
+`3e237b5faa2f41cfae62effa3bb4272f8250116d676269206cfb86e8de9aa3fc`.
+The lightweight tarball SHA-256 is
+`698bb0f2480595cf9353884809060cac5a5570332db60f4ba9939f3ad9f07696`.
+The final focused release suite has 12 passing tests. No npm staging or publication ran.
