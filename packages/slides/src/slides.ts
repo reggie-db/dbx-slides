@@ -49,6 +49,8 @@ export type SlidesServer = {
 
 /** Launch one owned child, await native MCP readiness, and return a closeable handle. */
 export async function start(config: StartOptions = {}): Promise<SlidesServer> {
+  // Cold commit-pinned skill retrieval uses the skills library's five-minute clone budget.
+  const startupTimeoutMs = config.startupTimeoutMs ?? 5 * 60_000;
   const options = SlidesOptionsSchema.parse(config.options ?? {});
   if (
     !options.postgresConnectionUri &&
@@ -127,10 +129,7 @@ export async function start(config: StartOptions = {}): Promise<SlidesServer> {
   });
   try {
     const url = await new Promise<URL>((done, fail) => {
-      const timer = setTimeout(
-        () => fail(new Error('Slides startup timed out')),
-        config.startupTimeoutMs ?? 60_000,
-      );
+      const timer = setTimeout(() => fail(new Error('Slides startup timed out')), startupTimeoutMs);
       const finish = (error?: Error, url?: URL) => {
         clearTimeout(timer);
         child.removeListener('message', onMessage);
@@ -150,7 +149,7 @@ export async function start(config: StartOptions = {}): Promise<SlidesServer> {
           }
           void fetch(new URL(`${url.pathname.replace(/\/+$/, '')}${VIEWER_PATHS.health}`, url), {
             signal: AbortSignal.any([
-              AbortSignal.timeout(config.startupTimeoutMs ?? 60_000),
+              AbortSignal.timeout(startupTimeoutMs),
               ...(config.signal ? [config.signal] : []),
             ]),
           })

@@ -16,7 +16,7 @@ import {
   serverArchiveName,
 } from '../packages/slides/src/protocol.ts';
 import type { RuntimeRelease } from '../packages/slides/src/protocol.ts';
-import { SlidesOptionsSchema } from '../packages/slides/src/options.ts';
+import { SKILLS_ENV, SlidesOptionsSchema } from '../packages/slides/src/options.ts';
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -78,7 +78,14 @@ try {
   assert.equal(runtime.name, SERVER_PACKAGE);
   assert(!('playwright-core' in runtime.dependencies));
   assert(!(await Bun.file(join(first.root, 'apps/cli/run.mjs')).exists()));
-  const options = { port: 0, basePath: '/api/slides/host', disableFileActions: true };
+  // Exercise an uncached release commit, not a warm developer machine's skill snapshot.
+  const skillsCacheDir = join(scratch, 'skills');
+  const options = {
+    port: 0,
+    basePath: '/api/slides/host',
+    disableFileActions: true,
+    skillsCacheDir,
+  };
   running = await slides.start({ ...config, options });
   assert.equal(running.mcpPath, '/api/slides/host/mcp');
   assert.equal((await fetch(new URL('/health', running.url))).status, 404);
@@ -130,7 +137,11 @@ try {
     ],
     {
       cwd: scratch,
-      env: { ...process.env, [RUNTIME_CACHE_ENV]: cacheHome },
+      env: {
+        ...process.env,
+        [RUNTIME_CACHE_ENV]: cacheHome,
+        [SKILLS_ENV.cacheDir]: skillsCacheDir,
+      },
       stdout: 'pipe',
       stderr: 'pipe',
     },

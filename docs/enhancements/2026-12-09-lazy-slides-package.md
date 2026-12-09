@@ -58,3 +58,9 @@ exercise it when that default port is available. Do not stop the existing proces
 
 npm is signed out in the automation browser. The maintainer is using Firefox for passkey
 authentication. GitHub write authentication is already available; do not collect new tokens.
+
+The first release build exposed a cold-start timeout: the skills library fetched a fresh
+commit in 60.90 seconds, beyond the launcher's one-minute startup budget. Warm-cache smokes
+passed. The launcher now allows five minutes by default, matching the skills library's
+clone budget, and the packed smoke uses a fresh skill cache. The failed local-only
+`v2026.12.8-dbx.19` tag is not published or moved; the corrected build uses the next tag.

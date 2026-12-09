@@ -22,6 +22,8 @@ await server.close();
 `start()` also accepts no arguments. Server options use the same defaults as the CLI.
 Pass an `AbortSignal` to bind installation and server lifetime to the host. `closed` observes
 unexpected exit. `close()` is idempotent; `await using` is supported.
+`startupTimeoutMs` defaults to five minutes because a first boot may need a cold GitHub
+skills fetch; `shutdownTimeoutMs` defaults to five seconds before forcibly stopping the child.
 
 `init({ cacheDir?, signal? })` prepares the exact runtime pinned by the installed npm version
 without starting it. It returns `root`, `entrypoint` and `release`. The default cache is
