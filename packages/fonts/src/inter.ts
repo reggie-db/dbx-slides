@@ -7,8 +7,11 @@
 // mark span rule. The static export instances and fonts.json come from scripts/build-fonts.py.
 // License: SIL OFL 1.1, see THIRD_PARTY_NOTICES.md.
 import { readFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { INTER_LICENCE_URL, INTER_RELEASE } from './names.ts';
+import { PACKAGES_DIR_VARIABLE } from './export.ts';
 
 export { INTER_LICENCE_URL, INTER_RELEASE };
 
@@ -53,13 +56,17 @@ export const INTER_ITALIC = {
 export const INTER_NAME_VERSION = 'Version 4.001;git-9221beed3';
 
 /** Absolute file URL of the variable font, for Node callers (the standalone build, the exporter). */
-export const INTER_VARIABLE_WOFF2 = new URL('../assets/InterVariable.woff2', import.meta.url);
+const packageRoot = process.env[PACKAGES_DIR_VARIABLE];
+const fontRoot = packageRoot
+  ? pathToFileURL(join(packageRoot, 'fonts') + sep)
+  : new URL('../', import.meta.url);
+export const INTER_VARIABLE_WOFF2 = new URL(`assets/${INTER.file}`, fontRoot);
 
 /** Absolute file URL of the italic variable font. */
-export const INTER_ITALIC_WOFF2 = new URL('../assets/InterVariable-Italic.woff2', import.meta.url);
+export const INTER_ITALIC_WOFF2 = new URL(`assets/${INTER_ITALIC.file}`, fontRoot);
 
 /** Absolute file URL of the @font-face stylesheet. */
-export const INTER_CSS = new URL('./inter.css', import.meta.url);
+export const INTER_CSS = new URL('src/inter.css', fontRoot);
 
 /**
  * The web subsets of the design round (docs/DESIGN.md 4.4, decision C7): the two release files
@@ -90,7 +97,7 @@ export function interSubsetFile(
 
 /** Absolute file URL of one subset, for Node callers and tests. */
 export function interSubsetUrl(subset: InterSubset, style: 'normal' | 'italic' = 'normal'): URL {
-  return new URL(`../assets/${interSubsetFile(subset, style)}`, import.meta.url);
+  return new URL(`assets/${interSubsetFile(subset, style)}`, fontRoot);
 }
 
 /** The line the Latin upright stays under, the font line of `home.budget.shared` (DESIGN.md 8.16). */

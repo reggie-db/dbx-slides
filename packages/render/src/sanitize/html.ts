@@ -155,7 +155,6 @@ export function loadPurifier(): Promise<Purifier> {
   const s = state();
   if (s.instance !== null) return Promise.resolve(s.instance);
   if (s.loading !== null) return s.loading;
-  const purifySpecifier = 'dompurify';
   const jsdomSpecifier = 'jsdom';
   s.loading = (async () => {
     if (inPage()) {
@@ -164,7 +163,7 @@ export function loadPurifier(): Promise<Purifier> {
       s.instance = purifier;
       return purifier;
     }
-    const purify = (await import(/* @vite-ignore */ purifySpecifier)) as DomPurifyModule;
+    const purify = (await import('dompurify')) as unknown as DomPurifyModule;
     const { JSDOM } = (await import(/* @vite-ignore */ jsdomSpecifier)) as JsdomModule;
     const purifier = createPurifier(purify.default(new JSDOM('').window), 'jsdom');
     s.instance = purifier;

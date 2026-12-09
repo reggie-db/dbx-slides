@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { archiveName, RELEASE_TARGETS, verifyArchive } from './release-assets.ts';
+import { archiveName, hasApplicationAsset, reuseLocalArchive } from './release-assets.ts';
 
 type Bump = 'dbx' | 'patch' | 'minor' | 'major';
 
@@ -89,12 +89,12 @@ async function main(): Promise<void> {
     console.log(`Usage: bun run release [options]
 
 Default: commit changes, fast-forward to main, bump dbx revision, build the matching
-local platform, push, stage a draft, dispatch release once, and wait for publication.
+application assets, push, stage a draft, dispatch release once, and wait for publication.
 
   --bump dbx|patch|minor|major  Version component (default: dbx)
   --tag <tag>                 Exact new annotated tag
   --resume <tag>              Resume an existing draft without moving its tag
-  --no-local-build            Leave all missing platform builds to CI
+  --no-local-build            Require an existing verified local or uploaded asset
   --no-commit                 Require a clean working tree
   --no-branch                 Require main instead of switching/fast-forwarding
   --no-push                   Stop after local tag and optional build
@@ -175,38 +175,10 @@ local platform, push, stage a draft, dispatch release once, and wait for publica
   } else {
     run(['git', 'tag', '-a', tag, '-m', `Release ${tag}`]);
   }
-  const target = RELEASE_TARGETS.find(
-    (candidate) =>
-      candidate.platform === process.platform && candidate.architecture === process.arch,
-  );
+  const revision = run(['git', 'rev-parse', `refs/tags/${tag}^{commit}`], { capture: true });
   const out = resolve(root, values.out);
-  if (!values['no-local-build'] && target) {
-    mkdirSync(out, { recursive: true });
-    const archive = resolve(out, archiveName(tag, target.platform, target.architecture));
-    if (
-      values.resume &&
-      (await Bun.file(archive).exists()) &&
-      (await Bun.file(`${archive}.sha256`).exists())
-    ) {
-      const revision = run(['git', 'rev-parse', `refs/tags/${tag}^{commit}`], { capture: true });
-      await verifyArchive(out, tag, revision, target.platform, target.architecture);
-      console.log('Reusing the verified local archive for this resumed release');
-    } else {
-      run(['bun', 'run', 'release:bundle', '--', '--tag', tag, '--out', out]);
-    }
-  } else {
-    console.log(
-      values['no-local-build']
-        ? 'Skipping local platform build (--no-local-build)'
-        : `No release target matches ${process.platform}-${process.arch}; CI will build all targets`,
-    );
-  }
-  if (values['no-push']) {
-    console.log(`Created local tag ${tag}; push it and dispatch release.yml when ready`);
-    return;
-  }
-  run(['git', 'push', 'origin', 'main']);
-  run(['git', 'push', 'origin', tag]);
+  mkdirSync(out, { recursive: true });
+  // Check uploaded and local assets before building, on new releases as well as resume.
   const releases: unknown = JSON.parse(
     run(['gh', 'api', `repos/${values.repo}/releases?per_page=100`], { capture: true }),
   );
@@ -216,6 +188,37 @@ local platform, push, stage a draft, dispatch release once, and wait for publica
       typeof entry === 'object' && entry !== null && entry.tag_name === tag,
   );
   if (existing && existing.draft !== true) throw new Error('Published releases are immutable');
+  const assets = existing?.assets;
+  const names = Array.isArray(assets)
+    ? assets.flatMap((asset) =>
+        typeof asset === 'object' &&
+        asset !== null &&
+        'name' in asset &&
+        typeof asset.name === 'string'
+          ? [asset.name]
+          : [],
+      )
+    : [];
+  const uploaded = hasApplicationAsset(names, tag);
+  const name = archiveName(tag);
+  if (await reuseLocalArchive(out, tag, revision)) {
+    console.log('Reusing the verified local application archive');
+  } else if (uploaded) {
+    run(['bun', 'scripts/release-assets.ts', '--tag', tag, '--repo', values.repo, '--dir', out]);
+    console.log('Reusing the verified uploaded application archive');
+  } else if (values['no-local-build']) {
+    throw new Error(
+      `Missing ${name}. Build it with bun run release:bundle -- --tag ${tag}, then --resume ${tag}. No GitHub build is scheduled.`,
+    );
+  } else {
+    run(['bun', 'run', 'release:bundle', '--', '--tag', tag, '--out', out]);
+  }
+  if (values['no-push']) {
+    console.log(`Created local tag ${tag}; push it and dispatch release.yml when ready`);
+    return;
+  }
+  run(['git', 'push', 'origin', 'main']);
+  run(['git', 'push', 'origin', tag]);
   if (!existing) {
     run([
       'gh',
@@ -229,38 +232,20 @@ local platform, push, stage a draft, dispatch release once, and wait for publica
       '--draft',
     ]);
   }
-  if (!values['no-local-build'] && target) {
-    const name = archiveName(tag, target.platform, target.architecture);
-    const assets = existing?.assets;
-    const names = Array.isArray(assets)
-      ? assets.flatMap((asset) =>
-          typeof asset === 'object' &&
-          asset !== null &&
-          'name' in asset &&
-          typeof asset.name === 'string'
-            ? [asset.name]
-            : [],
-        )
-      : [];
-    if (!names.includes(name) || !names.includes(`${name}.sha256`)) {
-      run([
-        'bun',
-        'scripts/release-assets.ts',
-        '--tag',
-        tag,
-        '--repo',
-        values.repo,
-        '--dir',
-        out,
-        '--platform',
-        target.platform,
-        '--architecture',
-        target.architecture,
-        '--upload',
-      ]);
-    }
-    console.log(`Staged ${name} before CI runner selection`);
+  if (!uploaded) {
+    run([
+      'bun',
+      'scripts/release-assets.ts',
+      '--tag',
+      tag,
+      '--repo',
+      values.repo,
+      '--dir',
+      out,
+      '--upload',
+    ]);
   }
+  console.log(`Staged ${name}; GitHub only verifies and publishes`);
   if (values['no-dispatch']) {
     console.log(`Draft ${tag} is ready; dispatch release.yml to finish`);
     return;

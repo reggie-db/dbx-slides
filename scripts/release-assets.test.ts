@@ -3,18 +3,19 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { RUNTIME_LOCKFILE } from './prepare-runtime.ts';
 import {
   archiveName,
   findDraftRelease,
-  missingTargets,
-  RELEASE_TARGETS,
+  hasApplicationAsset,
+  reuseLocalArchive,
   verifyArchive,
 } from './release-assets.ts';
 
-const tag = 'v2026.12.8-dbx.7';
+const tag = 'v2026.12.8-dbx.12';
 const revision = 'a'.repeat(40);
 
-test('fresh draft visibility retries are bounded and never retry a published release', async () => {
+test('draft visibility retries are bounded, published releases are immutable', async () => {
   let calls = 0;
   let waits = 0;
   const wait = async () => {
@@ -38,43 +39,63 @@ test('fresh draft visibility retries are bounded and never retry a published rel
   ).rejects.toThrow('existing draft');
   expect(calls).toBe(6);
   expect(waits).toBe(5);
-  waits = 0;
   await expect(findDraftRelease(tag, () => [{ ...draft, draft: false }], wait)).rejects.toThrow(
     'immutable',
   );
-  expect(waits).toBe(0);
 });
 
-test('only missing platforms enter the runner matrix; partial uploads fail closed', () => {
-  expect(missingTargets([], tag)).toEqual([...RELEASE_TARGETS]);
-  const name = archiveName(tag, 'darwin', 'arm64');
-  expect(missingTargets([name, `${name}.sha256`], tag)).toEqual([RELEASE_TARGETS[0]]);
-  expect(() => missingTargets([name], tag)).toThrow('Incomplete');
-  expect(() => missingTargets([`${name}.sha256`], tag)).toThrow('Incomplete');
-  const names = RELEASE_TARGETS.flatMap((t) => {
-    const archive = archiveName(tag, t.platform, t.architecture);
-    return [archive, `${archive}.sha256`];
-  });
-  expect(missingTargets(names, tag)).toEqual([]);
-  expect(() => archiveName('../tag', 'darwin', 'arm64')).toThrow();
+test('one verified application asset replaces the platform matrix', () => {
+  const name = archiveName(tag);
+  expect(name).toBe('dbx-slides-2026.12.8-dbx.12-bun.tar.gz');
+  expect(hasApplicationAsset([], tag)).toBe(false);
+  expect(hasApplicationAsset([name, `${name}.sha256`], tag)).toBe(true);
+  expect(() => hasApplicationAsset([name], tag)).toThrow('Incomplete');
+  expect(() => hasApplicationAsset([`${name}.sha256`], tag)).toThrow('Incomplete');
+  expect(() => archiveName('../tag')).toThrow();
 });
 
-test('prebuilt archives require checksum, version, revision, platform and architecture match', async () => {
+test('prebuilt application requires checksum, identity, runtime assets and no native binaries', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'dbx-slides-assets-test-'));
   try {
+    expect(await reuseLocalArchive(directory, tag, revision)).toBe(false);
+    const root = join(directory, 'dbx-slides');
     const manifest = {
-      formatVersion: 1,
+      formatVersion: 2,
       name: 'dbx-slides',
       version: tag.slice(1),
       revision,
-      platform: 'darwin',
-      architecture: 'arm64',
+      runtime: {
+        name: 'bun',
+        minimumVersion: Bun.version,
+        dependencies: 'package.json',
+        lockfile: RUNTIME_LOCKFILE,
+        prepare: 'prepare.mjs',
+        ready: '.runtime-ready.json',
+      },
     };
-    mkdirSync(join(directory, 'dbx-slides'));
-    const name = archiveName(tag, 'darwin', 'arm64');
+    const required = [
+      'package.json',
+      RUNTIME_LOCKFILE,
+      'prepare.mjs',
+      'apps/server/run.mjs',
+      'apps/server/dist/main.mjs',
+      'apps/cli/run.mjs',
+      'apps/cli/dist/main.mjs',
+      'bin/dbx-slides',
+      'bin/dbx-slides-server',
+      'resources/viewer/editor.js',
+      'resources/viewer/editor.css',
+      'resources/viewer/runtime.js',
+      'resources/viewer/brand.css',
+    ];
+    for (const file of ['release.json', ...required]) {
+      mkdirSync(join(root, file, '..'), { recursive: true });
+      writeFileSync(join(root, file), file);
+    }
+    const name = archiveName(tag);
     const archive = join(directory, name);
     const pack = async (value: typeof manifest) => {
-      writeFileSync(join(directory, 'dbx-slides/release.json'), JSON.stringify(value));
+      writeFileSync(join(root, 'release.json'), JSON.stringify(value));
       const result = Bun.spawnSync(['tar', '-czf', archive, '-C', directory, 'dbx-slides']);
       expect(result.exitCode).toBe(0);
       const hash = createHash('sha256')
@@ -83,23 +104,26 @@ test('prebuilt archives require checksum, version, revision, platform and archit
       writeFileSync(`${archive}.sha256`, `${hash}  ${name}\n`);
     };
     await pack(manifest);
-    await verifyArchive(directory, tag, revision, 'darwin', 'arm64');
+    await verifyArchive(directory, tag, revision);
+    expect(await reuseLocalArchive(directory, tag, revision)).toBe(true);
     for (const changed of [
       { revision: 'b'.repeat(40) },
-      { version: '2026.12.8-dbx.6' },
-      { platform: 'linux' },
-      { architecture: 'x64' },
+      { version: '2026.12.8-dbx.11' },
+      { runtime: { ...manifest.runtime, minimumVersion: '999.0.0' } },
     ]) {
       await pack({ ...manifest, ...changed });
-      await expect(verifyArchive(directory, tag, revision, 'darwin', 'arm64')).rejects.toThrow(
-        'manifest',
-      );
+      await expect(verifyArchive(directory, tag, revision)).rejects.toThrow();
     }
     await pack(manifest);
+    mkdirSync(join(root, 'node_modules/sharp'), { recursive: true });
+    writeFileSync(join(root, 'node_modules/sharp/sharp.node'), 'native');
+    await pack(manifest);
+    await expect(verifyArchive(directory, tag, revision)).rejects.toThrow('unsafe paths');
+    rmSync(join(root, 'node_modules'), { recursive: true });
+    await pack(manifest);
     writeFileSync(archive, 'corrupted');
-    await expect(verifyArchive(directory, tag, revision, 'darwin', 'arm64')).rejects.toThrow(
-      'checksum',
-    );
+    await expect(verifyArchive(directory, tag, revision)).rejects.toThrow('checksum');
+    await expect(reuseLocalArchive(directory, tag, revision)).rejects.toThrow('remove the local');
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

@@ -59,93 +59,89 @@ bunx skills add reggie-db/dbx-slides \
 
 ### Release bundles
 
-`bun run release:bundle` is the single archive builder used locally and by GitHub Actions. It
-checks out the tagged revision into a disposable worktree, installs there, builds the CLI, deploys
-the CLI and server production dependencies, copies the public skills, contracts, theme, and fonts,
-writes `release.json`, creates a SHA-256 checksum, and checks both bundled entry points. It does not
-change the current checkout or run the test suite, so consecutive builds need no cleanup.
+`bun run release:bundle` creates one prebuilt JavaScript application archive,
+`dbx-slides-<version>-bun.tar.gz`, and its SHA-256 checksum. It builds the browser editor
+JavaScript and CSS, transpiles the standalone viewer runtime once, and bundles the Bun server
+and CLI with bundle-safe dependencies. Fonts, themes, shader resources, contracts, skills and
+the selected default deck are included. No workspace packages, host-installed `node_modules`,
+native addon binaries or standalone executable are shipped.
 
-Build the archive for the current computer from an annotated tag:
+The builder checks out the annotated tag in a disposable worktree, installs its locked
+development dependencies, typechecks the server and runs the focused native tests. Before accepting the archive, it extracts a second copy,
+prepares the runtime dependencies and checks both entrypoints, HTTP routes and CLI HTML output.
+The server smoke forbids runtime `Bun.build()` and `Bun.Transpiler` use.
 
 ```sh
-bun run release:bundle -- --tag v2026.12.8-dbx.1 --out release-out
+bun run release:bundle -- --tag v2026.12.8-dbx.12 --out release-out
 ```
 
-Run the complete release from the checkout:
+An existing exact asset is verified and reused, including outside resume mode. An incomplete,
+corrupt, revision-mismatched or runtime-incompatible asset fails with a recovery message rather
+than being silently overwritten. Remove the invalid local pair to rebuild it from its tag.
+Published tags and assets remain immutable.
+
+Run the complete release:
 
 ```sh
 bun run release
 ```
 
-The command commits all non-ignored changes, fast-forwards the current branch onto `main`, advances
-the `-dbx.N` release revision, creates an annotated tag, builds the matching local platform, pushes
-`main` and the tag, creates a draft, uploads the verified local archive, dispatches the workflow and
-waits for publication. Existing annotated tags and published assets are never rewritten.
-Branch integration must be a fast-forward; a stale or diverged branch stops without resolving
-conflicts. Another worktree holding `main` also prevents automatic branch switching.
+The command commits non-ignored changes, fast-forwards to `main`, advances the `-dbx.N` revision,
+creates an annotated tag, reuses a verified uploaded or local asset or builds locally, pushes
+`main` and the tag, stages the draft asset, dispatches one workflow and waits for publication.
+Another worktree holding `main` or a diverged branch prevents automatic integration.
 
-`--bump patch`, `--bump minor` and `--bump major` advance that semantic-version component and reset
-the fork revision to `dbx.1`. The default `--bump dbx` preserves the upstream-derived version.
-`--tag <tag>` chooses an exact new tag. `--resume <tag>` resumes an existing draft after a failure.
-Use `--dry-run` to inspect the next tag without changing source or release state.
+`--bump patch|minor|major` advances that version component and resets the fork revision to
+`dbx.1`. `--tag <tag>` selects an exact new tag; `--resume <tag>` resumes an existing draft.
 
-| Option                | Effect                                                       |
-| --------------------- | ------------------------------------------------------------ |
-| `--no-local-build`    | Build all missing platforms in CI                            |
-| `--no-commit`         | Require an already clean working tree                        |
-| `--no-branch`         | Require the caller to already be on `main`                   |
-| `--no-push`           | Stop after creating the local tag and optional local archive |
-| `--no-dispatch`       | Stop with the pushed draft and local platform assets staged  |
-| `--no-wait`           | Return once the release workflow is dispatched               |
-| `--repo <owner/repo>` | Select the GitHub repository                                 |
-| `--out <directory>`   | Select the local archive directory                           |
+| Option                | Effect                                                                  |
+| --------------------- | ----------------------------------------------------------------------- |
+| `--no-local-build`    | Require an existing verified local or uploaded asset; never build in CI |
+| `--no-commit`         | Require a clean working tree                                            |
+| `--no-branch`         | Require `main`                                                          |
+| `--no-push`           | Stop after the local tag and archive preparation                        |
+| `--no-dispatch`       | Stop with the pushed draft and verified asset staged                    |
+| `--no-wait`           | Return after workflow dispatch                                          |
+| `--repo <owner/repo>` | Select the repository                                                   |
+| `--out <directory>`   | Select the local archive directory                                      |
+| `--dry-run`           | Inspect the next tag without changing source or release state           |
 
-Only explicit dispatch starts the release workflow; pushing a tag alone does not. This lets the
-command stage local assets before CI chooses runners. The tag must point to a commit already
-on `main`. The workflow validates that source once, then builds Linux and macOS
-archives for platforms without verified prebuilt assets. Ordinary pushes and pull requests do not run Actions. The upstream sync workflow checks
-weekly and runs compatibility tests only when it detects upstream changes. Release validation runs
-once per source commit, with cached dependencies and TypeScript build state. A resumed release reuses
-successful validation from the release workflow for that exact commit. Pull requests are
-optional for repository administrators; non-admin contributors still use pull requests.
+Only explicit dispatch starts the release workflow. It verifies the uploaded archive and
+publishes it, with no workspace install, application rebuild, native runner or mandatory
+second-platform archive. Missing assets fail with local-build instructions. Ordinary pushes,
+PRs and tag pushes do not run Actions. Weekly upstream detection remains separate.
 
-### Build macOS locally
-
-Build on the target platform from an existing annotated tag. The builder creates a clean worktree
-at that tag, installs its locked dependencies, and produces an archive and SHA-256 checksum:
+To upload a manually prepared asset to an existing draft:
 
 ```sh
-bun run release:bundle -- --tag v2026.12.8-dbx.7 --out release-out
+bun scripts/release-assets.ts --tag v2026.12.8-dbx.12 --dir release-out --upload
 ```
 
-Upload to the tag's draft release using the verifier:
+### Prepare a downloaded application
+
+Release format 2 is an application archive, not a ready-to-run host dependency tree. After
+verifying its checksum and revision, extract it and run:
 
 ```sh
-bun scripts/release-assets.ts --tag v2026.12.8-dbx.7 --dir release-out --upload
+cd dbx-slides
+bun run setup
+bun run start -- --port 0
+# or bin/dbx-slides-server / bin/dbx-slides for the server or CLI
 ```
 
-The upload requires an existing draft release and an authenticated `gh` session for this repository.
-It verifies the checksum and manifest version, source commit, platform and architecture. It does
-not replace existing assets or modify published releases. `--repo` selects another repository.
+Preparation uses `bun install --production --frozen-lockfile` with the installer's configured
+registry. The registry-independent `pnpm-lock.yaml` is consumed directly by Bun. The pinned
+production roots are `sharp` (native image operations), `jsdom` (the server HTML sanitizer) and
+`playwright-core` (browser-backed operations). Shader distribution files are prepackaged instead
+of installing another dependency. Chromium itself is still a separate runtime prerequisite;
+optional Turboslide native effects are not included and use the existing TypeScript fallback.
 
-The release workflow verifies existing asset pairs before selecting runners. A valid macOS pair
-removes macOS from the build matrix; a valid Linux pair removes Linux. Missing platforms are built
-in CI. Incomplete, corrupt or mismatched pairs fail the release rather than silently rebuilding.
-Both pairs are verified again before publication.
-
-`bun run release` handles local build and staging before dispatch automatically. To resume a draft
-after a manual upload:
-
-```sh
-gh workflow run release.yml --repo reggie-db/dbx-slides --ref main -f tag=v2026.12.8-dbx.7
-```
-
-To validate an existing tag without creating or changing a release:
-
-```sh
-gh workflow run release.yml --repo reggie-db/dbx-slides \
-  -f tag=v2026.12.8-dbx.6 -F validate_only=true
-```
+Successful preparation validates Sharp's native image operation, the sanitizer DOM runtime and
+the Playwright API before atomically writing `.runtime-ready.json`. Repeated preparation validates
+and reuses an unchanged installation without another dependency install. An interrupted or failed
+preparation has no readiness marker. The artifact's runtime manifest declares the required Bun
+version and preparation paths. See [the installation contract](docs/release-installation.md) for
+staging, locking, atomic cache publication and the manifest fields a parent installer consumes.
 
 ## Run the presentation server
 

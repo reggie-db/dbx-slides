@@ -1,6 +1,6 @@
 // Loopback presentation server over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { createDispatcher } from '@turboslide/agent/dispatch';
@@ -62,15 +62,15 @@ import {
   VIEWER_USER_HEADER,
 } from './shared.ts';
 import type { ViewerIdentity } from './shared.ts';
+import {
+  browserBundles,
+  editorBrandCss as readEditorBrandCss,
+  viewerRuntime,
+} from './browser-assets.ts';
 
-const runtime = new Bun.Transpiler({ loader: 'ts', target: 'browser' }).transformSync(
-  readFileSync(new URL(import.meta.resolve('@turboslide/viewer/standalone/runtime.ts')), 'utf8'),
-);
+const runtime = viewerRuntime();
 const bundle = loadThemeBundle();
-const editorBrandCss = readFileSync(
-  new URL(import.meta.resolve('@turboslide/chrome/brand.css')),
-  'utf8',
-);
+const editorBrandCss = readEditorBrandCss();
 
 // Only catalogued font files are reachable. Deck files and arbitrary filesystem paths are not.
 const fonts = new Map(
@@ -106,21 +106,6 @@ export async function renderViewer(directory: string, basePath = '/'): Promise<s
   if (rendered.slides.length === 0) throw new Error('The deck has no visible slides');
   for (const warning of rendered.warnings) console.warn(`server: ${warning}`);
   return rendered.html;
-}
-
-async function browserBundles(): Promise<Map<string, Blob>> {
-  const result = await Bun.build({
-    entrypoints: [new URL('./editor.tsx', import.meta.url).pathname],
-    target: 'browser',
-    format: 'esm',
-    splitting: false,
-    minify: true,
-    sourcemap: 'none',
-  });
-  if (!result.success) {
-    throw new Error(`Cannot bundle the server:\n${result.logs.map(String).join('\n')}`);
-  }
-  return new Map(result.outputs.map((output) => [`/${output.path.split('/').pop()}`, output]));
 }
 
 function page(title: string, body: string, script: string, css: string, head = ''): string {

@@ -5,231 +5,48 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing v-prefixed tag to package
+        description: Existing v-prefixed tag with a prebuilt application asset
         required: true
         type: string
-      validate_only:
-        description: Validate the tag without creating or changing a release
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
-  prepare:
+  release:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
-      contents: read
-      checks: read
-      actions: read
-    outputs:
-      tag: ${{ steps.tag.outputs.value }}
-      revision: ${{ steps.tag.outputs.revision }}
-      validated: ${{ steps.tag.outputs.validated }}
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Resolve tag
-        id: tag
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_TAG: ${{ github.event.inputs.tag }}
-          REF_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          tag="${INPUT_TAG:-$REF_TAG}"
-          pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
-          pattern+='(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?'
-          pattern+='(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
-          if [[ ! "$tag" =~ $pattern ]]; then
-            echo "release tag must be a v-prefixed semantic version" >&2
-            exit 2
-          fi
-          if [ "$(git cat-file -t "refs/tags/$tag")" != "tag" ]; then
-            echo "release tag must be annotated" >&2
-            exit 2
-          fi
-          git fetch --no-tags origin main:refs/remotes/origin/main
-          commit="$(git rev-parse "refs/tags/$tag^{commit}")"
-          if ! git merge-base --is-ancestor "$commit" origin/main; then
-            echo "release tag must point to a commit on main" >&2
-            exit 2
-          fi
-          echo "value=$tag" >> "$GITHUB_OUTPUT"
-          echo "revision=$commit" >> "$GITHUB_OUTPUT"
-          # Resume a release without repeating successful validation of this exact source.
-          validated=false
-          urls="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${commit}/check-runs?per_page=100" \
-            --jq '.check_runs[] | select(.name == "validate / check" and .app.slug == "github-actions" and .conclusion == "success") | .details_url')"
-          while IFS= read -r url; do
-            prefix="https://github.com/${GITHUB_REPOSITORY}/actions/runs/"
-            if [[ "$url" != "$prefix"* ]]; then continue; fi
-            run="${url#"$prefix"}"
-            run="${run%%/*}"
-            if [[ ! "$run" =~ ^[0-9]+$ ]]; then continue; fi
-            path="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}" --jq .path)"
-            if [ "$path" = ".github/workflows/release.yml" ]; then
-              validated=true
-              break
-            fi
-          done <<< "$urls"
-          echo "validated=$validated" >> "$GITHUB_OUTPUT"
-
-  validate:
-    needs: prepare
-    if: ${{ inputs.validate_only || needs.prepare.outputs.validated != 'true' }}
-    uses: ./.github/workflows/check.yml
-    with:
-      ref: ${{ needs.prepare.outputs.tag }}
-
-  draft:
-    needs: [prepare, validate]
-    if: ${{ always() && !cancelled() && !inputs.validate_only && needs.prepare.result == 'success' && (needs.validate.result == 'success' || (needs.validate.result == 'skipped' && needs.prepare.outputs.validated == 'true')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - name: Create draft GitHub release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          set -euo pipefail
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
-            if [ "$draft" != "true" ]; then
-              echo "published releases are immutable; create a new tag" >&2
-              exit 2
-            fi
-            exit 0
-          fi
-          gh release create "$TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --generate-notes \
-            --draft
-
-  assets:
-    needs: [prepare, draft]
-    if: ${{ !cancelled() && needs.draft.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # GitHub hides draft releases from tokens without repository push permission.
-    permissions:
-      contents: write
-    outputs:
-      matrix: ${{ steps.assets.outputs.matrix }}
-      has_builds: ${{ steps.assets.outputs.has_builds }}
-    steps:
-      # Use the workflow revision's verifier, even when resuming an older release tag.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.1.2
         with:
           bun-version: '1.4.4'
-      - name: Test release asset verification
-        run: bun test scripts/release-assets.test.ts scripts/release.test.ts
-      - name: Inspect prebuilt release assets
-        id: assets
+      - name: Test asset validation
+        run: bun test scripts/release-assets.test.ts scripts/release.test.ts scripts/prepare-runtime.test.ts
+      - name: Verify the exact prebuilt application
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          REVISION: ${{ needs.prepare.outputs.revision }}
-        run: bun scripts/release-assets.ts --tag "$TAG" --revision "$REVISION" --dir "$RUNNER_TEMP/release-assets" --repo "$GITHUB_REPOSITORY"
-
-  build:
-    needs: [prepare, assets]
-    if: ${{ !cancelled() && needs.assets.result == 'success' && needs.assets.outputs.has_builds == 'true' }}
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.assets.outputs.matrix) }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env:
-      TAG: ${{ needs.prepare.outputs.tag }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.TAG }}
-          persist-credentials: false
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24.13.0'
-          package-manager-cache: false
-
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          cache: true
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.1.2
-        with:
-          bun-version: '1.4.4'
-
-      - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Assemble lazy-install archive
-        id: archive
-        shell: bash
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          platform="$(node -p 'process.platform')"
-          arch="$(node -p 'process.arch')"
-          version="${TAG#v}"
-          archive="dbx-slides-${version}-${platform}-${arch}.tar.gz"
-          bun run release:bundle -- --tag "$TAG" --out "$PWD"
-          echo "file=$archive" >> "$GITHUB_OUTPUT"
-
-      - name: Upload release assets
-        shell: bash
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
+            echo 'Release tag must be annotated' >&2
+            exit 2
+          fi
+          revision="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          git merge-base --is-ancestor "$revision" origin/main
+          bun scripts/release-assets.ts --tag "$TAG" --revision "$revision" --dir "$RUNNER_TEMP/release-assets" --repo "$GITHUB_REPOSITORY"
+      - name: Publish verified release
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE: ${{ steps.archive.outputs.file }}
-        run: |
-          set -euo pipefail
-          gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
-            --repo "$GITHUB_REPOSITORY" --clobber
-
-  publish:
-    needs: [prepare, assets, build]
-    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' && needs.assets.result == 'success' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.assets.outputs.has_builds == 'false')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.1.2
-        with:
-          bun-version: '1.4.4'
-      - name: Verify both platform archives before publication
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          REVISION: ${{ needs.prepare.outputs.revision }}
-        run: bun scripts/release-assets.ts --tag "$TAG" --revision "$REVISION" --dir "$RUNNER_TEMP/release-assets" --repo "$GITHUB_REPOSITORY" --require-all
-      - name: Publish completed release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare.outputs.tag }}
+          TAG: ${{ inputs.tag }}
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

@@ -1,20 +1,15 @@
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-export const RELEASE_TARGETS = [
-  { os: 'ubuntu-latest', platform: 'linux', architecture: 'x64' },
-  { os: 'macos-latest', platform: 'darwin', architecture: 'arm64' },
-] as const;
+import { requireBunVersion, RUNTIME_LOCKFILE, RUNTIME_READY_FILE } from './prepare-runtime.ts';
 
-export function archiveName(tag: string, platform: string, architecture: string): string {
+/** JavaScript/resources only. Native dependencies are selected during runtime preparation. */
+export function archiveName(tag: string): string {
   if (!/^v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(tag)) {
     throw new Error('Expected a v-prefixed semantic-version tag');
   }
-  if (!RELEASE_TARGETS.some((t) => t.platform === platform && t.architecture === architecture)) {
-    throw new Error('Unsupported release platform or architecture');
-  }
-  return `dbx-slides-${tag.slice(1)}-${platform}-${architecture}.tar.gz`;
+  return `dbx-slides-${tag.slice(1)}-bun.tar.gz`;
 }
 
 function output(command: string[]): string {
@@ -93,10 +88,8 @@ export async function verifyArchive(
   directory: string,
   tag: string,
   revision: string,
-  platform: string,
-  architecture: string,
 ): Promise<void> {
-  const name = archiveName(tag, platform, architecture);
+  const name = archiveName(tag);
   const archive = join(directory, name);
   const checksum = (await Bun.file(`${archive}.sha256`).text()).trim();
   const match = /^([a-f0-9]{64}) {2}([^/\r\n]+)$/.exec(checksum);
@@ -107,12 +100,10 @@ export async function verifyArchive(
   // Keep the release verifier dependency-free so CI can inspect assets without an install.
   const manifest: unknown = JSON.parse(output(['tar', '-xOf', archive, 'dbx-slides/release.json']));
   const expected = {
-    formatVersion: 1,
+    formatVersion: 2,
     name: 'dbx-slides',
     version: tag.slice(1),
     revision,
-    platform,
-    architecture,
   };
   if (
     typeof manifest !== 'object' ||
@@ -122,16 +113,78 @@ export async function verifyArchive(
     )
   )
     throw new Error('Archive manifest does not match the release target');
+  const record = manifest as Record<string, unknown>;
+  const runtime = record.runtime as Record<string, unknown> | undefined;
+  if (
+    runtime?.name !== 'bun' ||
+    typeof runtime.minimumVersion !== 'string' ||
+    runtime.dependencies !== 'package.json' ||
+    runtime.lockfile !== RUNTIME_LOCKFILE ||
+    runtime.prepare !== 'prepare.mjs' ||
+    runtime.ready !== RUNTIME_READY_FILE
+  )
+    throw new Error('Archive has an incompatible runtime preparation contract');
+  requireBunVersion(Bun.version, runtime.minimumVersion);
+  const entries = output(['tar', '-tzf', archive])
+    .split('\n')
+    .map((path) => path.replace(/\/$/, ''));
+  if (
+    entries.some(
+      (path) =>
+        (!path.startsWith('dbx-slides/') && path !== 'dbx-slides') ||
+        path.split('/').includes('..') ||
+        path.split('/').includes('node_modules') ||
+        path.endsWith(`/${RUNTIME_READY_FILE}`) ||
+        /\.(?:node|dylib|so|dll)$/.test(path),
+    )
+  )
+    throw new Error('Application archive contains unsafe paths or installed native dependencies');
+  for (const required of [
+    'package.json',
+    RUNTIME_LOCKFILE,
+    'prepare.mjs',
+    'apps/server/run.mjs',
+    'apps/server/dist/main.mjs',
+    'apps/cli/run.mjs',
+    'apps/cli/dist/main.mjs',
+    'bin/dbx-slides',
+    'bin/dbx-slides-server',
+    'resources/viewer/editor.js',
+    'resources/viewer/editor.css',
+    'resources/viewer/runtime.js',
+    'resources/viewer/brand.css',
+  ]) {
+    if (!entries.includes(`dbx-slides/${required}`))
+      throw new Error(`Missing prebuilt application file ${required}`);
+  }
 }
 
-export function missingTargets(names: string[], tag: string) {
-  return RELEASE_TARGETS.filter((target) => {
-    const name = archiveName(tag, target.platform, target.architecture);
-    const hasArchive = names.includes(name);
-    const hasChecksum = names.includes(`${name}.sha256`);
-    if (hasArchive !== hasChecksum) throw new Error(`Incomplete prebuilt asset pair: ${name}`);
-    return !hasArchive;
-  });
+export function hasApplicationAsset(names: string[], tag: string): boolean {
+  const name = archiveName(tag);
+  const hasArchive = names.includes(name);
+  const hasChecksum = names.includes(`${name}.sha256`);
+  if (hasArchive !== hasChecksum) throw new Error(`Incomplete prebuilt asset pair: ${name}`);
+  return hasArchive;
+}
+
+/** Missing pairs may be built; partial, corrupt or incompatible local pairs must not be replaced. */
+export async function reuseLocalArchive(
+  directory: string,
+  tag: string,
+  revision: string,
+): Promise<boolean> {
+  const archive = join(directory, archiveName(tag));
+  if (!(await Bun.file(archive).exists()) && !(await Bun.file(`${archive}.sha256`).exists()))
+    return false;
+  try {
+    await verifyArchive(directory, tag, revision);
+  } catch (error) {
+    throw new Error(
+      `Invalid local asset ${archive}; remove the local archive/checksum pair to rebuild from ${tag}`,
+      { cause: error },
+    );
+  }
+  return true;
 }
 
 async function main(): Promise<void> {
@@ -143,25 +196,20 @@ async function main(): Promise<void> {
       dir: { type: 'string', default: 'release-out' },
       repo: { type: 'string', default: 'reggie-db/dbx-slides' },
       upload: { type: 'boolean' },
-      'require-all': { type: 'boolean' },
-      platform: { type: 'string' },
-      architecture: { type: 'string' },
     },
     strict: true,
   });
   const tag = values.tag;
   if (!tag) throw new Error('--tag is required');
   // Validate before passing the tag to GitHub or using it in a filename.
-  archiveName(tag, 'darwin', 'arm64');
+  archiveName(tag);
   const revision = values.revision ?? output(['git', 'rev-parse', `refs/tags/${tag}^{commit}`]);
   const directory = resolve(values.dir);
   mkdirSync(directory, { recursive: true });
   const release = await draftRelease(values.repo, tag);
   if (values.upload) {
-    const platform = values.platform ?? process.platform;
-    const architecture = values.architecture ?? process.arch;
-    const name = archiveName(tag, platform, architecture);
-    await verifyArchive(directory, tag, revision, platform, architecture);
+    const name = archiveName(tag);
+    await verifyArchive(directory, tag, revision);
     output([
       'gh',
       'release',
@@ -175,30 +223,24 @@ async function main(): Promise<void> {
     console.log(`Uploaded verified ${name}`);
     return;
   }
-  const names = release.assets.map((asset) => asset.name);
-  const missing = missingTargets(names, tag);
-  for (const target of RELEASE_TARGETS.filter((t) => !missing.includes(t))) {
-    const name = archiveName(tag, target.platform, target.architecture);
-    for (const assetName of [name, `${name}.sha256`]) {
-      const asset = release.assets.find((candidate) => candidate.name === assetName);
-      if (!asset) throw new Error(`Missing release asset ${assetName}`);
-      downloadAsset(values.repo, asset, directory);
-    }
-    await verifyArchive(directory, tag, revision, target.platform, target.architecture);
-    console.log(`Verified prebuilt ${name}`);
-  }
-  if (values['require-all'] && missing.length > 0) {
-    throw new Error('Cannot publish: release archives are missing');
-  }
-  if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(
-      process.env.GITHUB_OUTPUT,
-      `matrix=${JSON.stringify({ include: missing })}\nhas_builds=${missing.length > 0}\n`,
+  const name = archiveName(tag);
+  if (
+    !hasApplicationAsset(
+      release.assets.map((asset) => asset.name),
+      tag,
+    )
+  ) {
+    throw new Error(
+      `Missing prebuilt ${name}; run bun run release:bundle -- --tag ${tag}, then resume the release. GitHub never builds missing application assets.`,
     );
   }
-  console.log(
-    `Missing targets: ${missing.map((t) => `${t.platform}-${t.architecture}`).join(', ') || 'none'}`,
-  );
+  for (const assetName of [name, `${name}.sha256`]) {
+    const asset = release.assets.find((candidate) => candidate.name === assetName);
+    if (!asset) throw new Error(`Missing release asset ${assetName}`);
+    downloadAsset(values.repo, asset, directory);
+  }
+  await verifyArchive(directory, tag, revision);
+  console.log(`Verified prebuilt ${name}`);
 }
 
 if (import.meta.main) await main();
