@@ -45,6 +45,10 @@ GitHub assets without replacing them, then publishes or stages the exact lightwe
 `bootstrap_npm=true` requires `publish_npm=true`. If a bootstrap version is already staged,
 approve or reject that pending stage before trying to stage the same version again.
 
+The committed Bun workspace lockfile uses empty registry transport fields, preserving pinned
+versions and integrity hashes while honoring each installer's configured registry. Do not
+commit local mirror URLs. The runtime artifact's dependency lock is also registry-independent.
+
 Configure npm's GitHub trusted publisher with owner `reggie-db`, repository `dbx-slides`,
 workflow filename `release.yml`, no environment, and permission for direct `npm publish`.
 No long-lived npm token is used by

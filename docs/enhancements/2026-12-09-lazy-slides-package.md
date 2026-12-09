@@ -74,3 +74,9 @@ The workflow supports `publish_npm=false` for an explicit GitHub-only release wi
 npm credentials. A later dispatch can verify the same published assets and complete npm
 bootstrap. Read-only verification accepts published releases; upload mode remains draft-only.
 Combining `bootstrap_npm=true` with `publish_npm=false` fails before publication.
+
+The first GitHub-only workflow attempt stopped before publication because the workspace
+Bun lockfile retained local mirror tarball URLs. The existing dbx-tools Projen normalizer
+removed those transport URLs without changing pinned versions or integrity hashes.
+The machine's configured-registry frozen install passed; release tests prevent transport
+URLs from returning. This does not change the tagged runtime or uploaded artifacts.

@@ -16,6 +16,20 @@ test('unsupported tags fail instead of guessing', () => {
   expect(() => nextReleaseTag('v1.2.3-rc.1')).toThrow('unsupported');
 });
 
+test('workspace registry packages resolve through the installing machine registry', async () => {
+  const lock = Bun.JSONC.parse(await Bun.file(new URL('../bun.lock', import.meta.url)).text()) as {
+    packages: Record<string, readonly unknown[]>;
+  };
+  let registryPackages = 0;
+  for (const entry of Object.values(lock.packages)) {
+    if (entry.length < 4) continue; // Workspace links have no registry transport or integrity.
+    expect(entry[1]).toBe('');
+    expect(entry[3]).toMatch(/^sha512-/);
+    registryPackages++;
+  }
+  expect(registryPackages).toBeGreaterThan(0);
+});
+
 test('release workflow supports keyless GitHub publication and explicit npm bootstrap', async () => {
   const workflow = Bun.YAML.parse(
     await Bun.file(new URL('../.github/workflows/release.yml', import.meta.url)).text(),
