@@ -1,19 +1,150 @@
 import { expect, test } from 'bun:test';
-import { nextReleaseTag } from './release.ts';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-test('the default release bump advances the fork release revision', () => {
-  expect(nextReleaseTag('v2026.12.8-dbx.7')).toBe('v2026.12.8-dbx.8');
-  expect(nextReleaseTag('v1.2.3')).toBe('v1.2.3-dbx.1');
+import {
+  assertReleaseCheckout,
+  integrateReleaseBranch,
+  latestReleaseTag,
+  nextReleaseTag,
+} from './release.ts';
+
+test('the first semantic release starts at 0.1.0 without inheriting legacy versions', () => {
+  for (const current of [undefined, '', 'not-a-version', 'v2026.12.8-dbx.20', 'v1.2.3-rc.1']) {
+    expect(nextReleaseTag(current)).toBe('v0.1.0');
+    expect(nextReleaseTag(current, 'major')).toBe('v0.1.0');
+  }
 });
 
-test('semantic bumps reset the fork release revision', () => {
-  expect(nextReleaseTag('v1.2.3-dbx.7', 'patch')).toBe('v1.2.4-dbx.1');
-  expect(nextReleaseTag('v1.2.3-dbx.7', 'minor')).toBe('v1.3.0-dbx.1');
-  expect(nextReleaseTag('v1.2.3-dbx.7', 'major')).toBe('v2.0.0-dbx.1');
+test('semantic releases default to patch and support minor and major bumps', () => {
+  expect(nextReleaseTag('v0.1.0')).toBe('v0.1.1');
+  expect(nextReleaseTag('v1.2.3', 'patch')).toBe('v1.2.4');
+  expect(nextReleaseTag('v1.2.3', 'minor')).toBe('v1.3.0');
+  expect(nextReleaseTag('v1.2.3', 'major')).toBe('v2.0.0');
+  expect(() => nextReleaseTag('v9007199254740991.0.0', 'major')).toThrow('safe integer');
 });
 
-test('unsupported tags fail instead of guessing', () => {
-  expect(() => nextReleaseTag('v1.2.3-rc.1')).toThrow('unsupported');
+test('latest release selection orders semantic tags and ignores legacy and malformed tags', () => {
+  expect(latestReleaseTag([])).toBeUndefined();
+  expect(latestReleaseTag(['v2026.12.8-dbx.20', 'release', 'v01.2.3'])).toBeUndefined();
+  expect(latestReleaseTag(['v0.1.9', 'v2026.12.8-dbx.20', 'v0.1.10', 'v0.2.0-rc.1'])).toBe(
+    'v0.1.10',
+  );
+  expect(latestReleaseTag(['v0.9.9', 'v1.0.0', 'v0.10.0'])).toBe('v1.0.0');
+});
+
+function withReleaseRepository(
+  check: (directory: string, git: (...args: string[]) => string) => void,
+): void {
+  const directory = mkdtempSync(join(tmpdir(), 'dbx-slides-release-test-'));
+  const git = (...args: string[]): string => {
+    const result = Bun.spawnSync(['git', ...args], {
+      cwd: directory,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    if (result.exitCode !== 0)
+      throw new Error(`git ${args.join(' ')}: ${result.stderr.toString()}`);
+    return result.stdout.toString().trim();
+  };
+  try {
+    git('init', '-b', 'main');
+    git('config', 'user.name', 'Release test');
+    git('config', 'user.email', 'release@example.invalid');
+    git('config', 'core.hooksPath', join(directory, 'no-hooks'));
+    git('config', 'commit.gpgsign', 'false');
+    writeFileSync(join(directory, 'value.txt'), 'initial\n');
+    git('add', '.');
+    git('commit', '-m', 'Initial');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    check(directory, git);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('release integration merges a diverged feature branch into updated main', () => {
+  withReleaseRepository((directory, git) => {
+    git('switch', '-c', 'feature');
+    writeFileSync(join(directory, 'feature.txt'), 'feature\n');
+    git('add', '.');
+    git('commit', '-m', 'Feature');
+    const feature = git('rev-parse', 'HEAD');
+    git('switch', 'main');
+    writeFileSync(join(directory, 'remote.txt'), 'remote\n');
+    git('add', '.');
+    git('commit', '-m', 'Remote');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('switch', 'feature');
+    integrateReleaseBranch(directory);
+    expect(git('branch', '--show-current')).toBe('main');
+    expect(git('rev-parse', 'HEAD^2')).toBe(feature);
+    expect(readFileSync(join(directory, 'feature.txt'), 'utf8')).toBe('feature\n');
+    expect(readFileSync(join(directory, 'remote.txt'), 'utf8')).toBe('remote\n');
+    expect(git('status', '--porcelain')).toBe('');
+  });
+});
+
+test('release integration updates main when the caller is already on main', () => {
+  withReleaseRepository((directory, git) => {
+    git('switch', '-c', 'remote');
+    writeFileSync(join(directory, 'remote.txt'), 'remote\n');
+    git('add', '.');
+    git('commit', '-m', 'Remote');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('switch', 'main');
+    integrateReleaseBranch(directory);
+    expect(git('rev-parse', 'HEAD')).toBe(git('rev-parse', 'origin/main'));
+    expect(git('branch', '--show-current')).toBe('main');
+  });
+});
+
+test('release integration preserves the source branch and main on a merge conflict', () => {
+  withReleaseRepository((directory, git) => {
+    git('switch', '-c', 'feature');
+    writeFileSync(join(directory, 'value.txt'), 'feature\n');
+    git('commit', '-am', 'Feature');
+    const feature = git('rev-parse', 'HEAD');
+    git('switch', 'main');
+    writeFileSync(join(directory, 'value.txt'), 'main\n');
+    git('commit', '-am', 'Main');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const main = git('rev-parse', 'HEAD');
+    git('switch', 'feature');
+    expect(() => integrateReleaseBranch(directory)).toThrow('Cannot merge feature');
+    expect(git('branch', '--show-current')).toBe('feature');
+    expect(git('rev-parse', 'HEAD')).toBe(feature);
+    expect(git('rev-parse', 'main')).toBe(main);
+    expect(git('status', '--porcelain')).toBe('');
+    expect(git('tag', '--list')).toBe('');
+  });
+});
+
+test('release integration refuses pending changes instead of overwriting them', () => {
+  withReleaseRepository((directory, git) => {
+    git('switch', '-c', 'feature');
+    writeFileSync(join(directory, 'value.txt'), 'pending\n');
+    expect(() => integrateReleaseBranch(directory)).toThrow('Commit pending changes');
+    expect(git('branch', '--show-current')).toBe('feature');
+    expect(readFileSync(join(directory, 'value.txt'), 'utf8')).toBe('pending\n');
+  });
+});
+
+test('release preflight refuses another worktree holding main', () => {
+  withReleaseRepository((directory, git) => {
+    git('switch', '-c', 'feature');
+    git('worktree', 'add', join(directory, 'main-checkout'), 'main');
+    expect(() => assertReleaseCheckout(directory)).toThrow('main is held by another worktree');
+    expect(git('branch', '--show-current')).toBe('feature');
+  });
+});
+
+test('release preflight refuses an unfinished merge before committing changes', () => {
+  withReleaseRepository((directory, git) => {
+    writeFileSync(join(directory, '.git', 'MERGE_HEAD'), `${git('rev-parse', 'HEAD')}\n`);
+    expect(() => assertReleaseCheckout(directory)).toThrow('Finish the existing MERGE_HEAD');
+  });
 });
 
 test('workspace registry packages resolve through the installing machine registry', async () => {

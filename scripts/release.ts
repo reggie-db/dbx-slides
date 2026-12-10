@@ -7,19 +7,17 @@ import { parseArgs } from 'node:util';
 import { archiveName, hasApplicationAsset, reuseLocalArchive } from './release-assets.ts';
 import { slidesArtifactNames, verifySlidesArtifacts } from './slides-artifacts.ts';
 
-type Bump = 'dbx' | 'patch' | 'minor' | 'major';
+type Bump = 'patch' | 'minor' | 'major';
 
 const root = resolve(import.meta.dir, '..');
-const semver = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-dbx\.([1-9][0-9]*))?$/;
+const stableTag = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 
-export function nextReleaseTag(current: string, bump: Bump = 'dbx'): string {
-  const match = semver.exec(current);
-  if (!match) throw new Error(`Cannot bump unsupported release tag ${current}`);
+export function nextReleaseTag(current?: string, bump: Bump = 'patch'): string {
+  const match = current === undefined ? null : stableTag.exec(current);
+  if (!match) return 'v0.1.0';
   let major = Number(match[1]);
   let minor = Number(match[2]);
   let patch = Number(match[3]);
-  const dbx = Number(match[4] || 0);
-  if (bump === 'dbx') return `v${major}.${minor}.${patch}-dbx.${dbx + 1}`;
   if (bump === 'major') {
     major += 1;
     minor = 0;
@@ -30,16 +28,25 @@ export function nextReleaseTag(current: string, bump: Bump = 'dbx'): string {
   } else {
     patch += 1;
   }
-  return `v${major}.${minor}.${patch}-dbx.1`;
+  if (![major, minor, patch].every(Number.isSafeInteger))
+    throw new Error(`Release version exceeds the safe integer range: ${current}`);
+  return `v${major}.${minor}.${patch}`;
+}
+
+/** Legacy fork tags do not participate in the new stable semantic release line. */
+export function latestReleaseTag(tags: readonly string[]): string | undefined {
+  return tags
+    .filter((tag) => stableTag.test(tag))
+    .sort((a, b) => Bun.semver.order(b.slice(1), a.slice(1)))[0];
 }
 
 function run(
   command: string[],
-  options: { capture?: boolean; env?: NodeJS.ProcessEnv } = {},
+  options: { capture?: boolean; env?: NodeJS.ProcessEnv; cwd?: string } = {},
 ): string {
   console.log(`$ ${command.join(' ')}`);
   const result = Bun.spawnSync(command, {
-    cwd: root,
+    cwd: options.cwd ?? root,
     env: options.env ?? process.env,
     stdout: options.capture ? 'pipe' : 'inherit',
     stderr: 'inherit',
@@ -48,21 +55,73 @@ function run(
   return result.stdout?.toString().trim() ?? '';
 }
 
-function releaseTagFromRepository(): string {
-  const tags = run(['git', 'tag', '--merged', 'HEAD', '--list', 'v*', '--sort=-version:refname'], {
+function releaseTagFromRepository(): string | undefined {
+  const tags = run(['git', 'tag', '--list', 'v*'], {
     capture: true,
   });
-  const tag = tags.split('\n').find((candidate) => semver.test(candidate));
-  if (!tag) throw new Error('No supported release tag exists on this branch');
-  return tag;
+  return latestReleaseTag(tags.split('\n'));
+}
+
+export function assertReleaseCheckout(directory: string): string {
+  const git = (...args: string[]) => run(['git', ...args], { cwd: directory, capture: true });
+  const branch = git('branch', '--show-current');
+  if (!branch) throw new Error('Cannot release from detached HEAD');
+  if (git('ls-files', '--unmerged')) throw new Error('Resolve existing merge conflicts first');
+  for (const ref of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD']) {
+    const active = Bun.spawnSync(['git', 'rev-parse', '--verify', '--quiet', ref], {
+      cwd: directory,
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
+    if (active.exitCode === 0) throw new Error(`Finish the existing ${ref} operation first`);
+  }
+  if (branch !== 'main') {
+    const worktrees = git('worktree', 'list', '--porcelain');
+    if (worktrees.split('\n').includes('branch refs/heads/main'))
+      throw new Error('main is held by another worktree; integrate there before releasing');
+  }
+  return branch;
+}
+
+/** Git owns merge planning and application; never resolve conflicts or force a push. */
+export function integrateReleaseBranch(directory: string): void {
+  const branch = assertReleaseCheckout(directory);
+  const git = (...args: string[]) => run(['git', ...args], { cwd: directory, capture: true });
+  if (git('status', '--porcelain')) throw new Error('Commit pending changes before integration');
+  const merge = (ref: string) => {
+    const preview = Bun.spawnSync(['git', 'merge-tree', '--write-tree', 'HEAD', ref], {
+      cwd: directory,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    if (preview.exitCode !== 0) {
+      throw new Error(`Cannot merge ${ref} into main cleanly; integrate manually and retry`);
+    }
+    try {
+      git('merge', '--no-edit', ref);
+    } catch (error) {
+      const merging = Bun.spawnSync(['git', 'rev-parse', '--verify', '--quiet', 'MERGE_HEAD'], {
+        cwd: directory,
+        stdout: 'ignore',
+        stderr: 'ignore',
+      });
+      if (merging.exitCode === 0) git('merge', '--abort');
+      throw error;
+    }
+  };
+  try {
+    if (branch !== 'main') git('switch', 'main');
+    merge('origin/main');
+    if (branch !== 'main') merge(branch);
+  } catch (error) {
+    if (branch !== 'main') git('switch', branch);
+    throw error;
+  }
 }
 
 function assertReleaseBranch(): string {
-  const branch = run(['git', 'branch', '--show-current'], { capture: true });
-  if (!branch) throw new Error('Cannot release from detached HEAD');
+  const branch = assertReleaseCheckout(root);
   run(['git', 'fetch', 'origin', 'main', '--tags']);
-  // Only fast-forward branch integration is automatic; no hidden merge or conflict resolution.
-  run(['git', 'merge-base', '--is-ancestor', 'origin/main', 'HEAD']);
   return branch;
 }
 
@@ -70,7 +129,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     args: Bun.argv.slice(2),
     options: {
-      bump: { type: 'string', default: 'dbx' },
+      bump: { type: 'string', default: 'patch' },
       tag: { type: 'string' },
       resume: { type: 'string' },
       repo: { type: 'string', default: 'reggie-db/dbx-slides' },
@@ -89,15 +148,15 @@ async function main(): Promise<void> {
   if (values.help) {
     console.log(`Usage: bun run release [options]
 
-Default: commit changes, fast-forward to main, bump dbx revision, build the matching
-application assets, push, stage a draft, dispatch release once, and wait for publication.
+Default: commit changes, merge cleanly into updated main, bump the latest stable tag
+(or start at v0.1.0), build assets, push, dispatch release once, and wait for publication.
 
-  --bump dbx|patch|minor|major  Version component (default: dbx)
+  --bump patch|minor|major    Version component (default: patch)
   --tag <tag>                 Exact new annotated tag
   --resume <tag>              Resume an existing draft without moving its tag
   --no-local-build            Require an existing verified local or uploaded asset
   --no-commit                 Require a clean working tree
-  --no-branch                 Require main instead of switching/fast-forwarding
+  --no-branch                 Require main instead of switching/merging
   --no-push                   Stop after local tag and optional build
   --no-dispatch               Stop after staging draft assets
   --no-wait                   Return after workflow dispatch
@@ -108,8 +167,8 @@ application assets, push, stage a draft, dispatch release once, and wait for pub
     return;
   }
   const bump = values.bump as Bump;
-  if (!['dbx', 'patch', 'minor', 'major'].includes(bump)) {
-    throw new Error('--bump must be dbx, patch, minor or major');
+  if (!['patch', 'minor', 'major'].includes(bump)) {
+    throw new Error('--bump must be patch, minor or major');
   }
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(values.repo)) {
     throw new Error('--repo must be owner/repository');
@@ -137,19 +196,14 @@ application assets, push, stage a draft, dispatch release once, and wait for pub
     throw new Error('--no-branch requires main');
   }
   const tag = values.resume ?? values.tag ?? nextReleaseTag(releaseTagFromRepository(), bump);
-  if (!semver.test(tag)) throw new Error('--tag must use v<major>.<minor>.<patch>-dbx.<revision>');
+  if (values.resume)
+    archiveName(tag); // Existing legacy drafts can still be resumed.
+  else if (!stableTag.test(tag)) throw new Error('--tag must use stable v<major>.<minor>.<patch>');
   const exists = Boolean(run(['git', 'tag', '--list', tag], { capture: true }));
   if (exists && !values.resume) {
     throw new Error(`Tag already exists: ${tag}`);
   }
   if (!exists && values.resume) throw new Error(`Cannot resume missing local tag ${tag}`);
-  // Preflight branch switching before committing or tagging.
-  if (branch !== 'main') {
-    const worktrees = run(['git', 'worktree', 'list', '--porcelain'], { capture: true });
-    if (worktrees.split('\n').includes('branch refs/heads/main')) {
-      throw new Error('main is held by another worktree; integrate there before releasing');
-    }
-  }
   if (values['dry-run']) {
     console.log(
       `Would release ${tag} from ${run(['git', 'rev-parse', 'HEAD'], { capture: true })}`,
@@ -167,10 +221,7 @@ application assets, push, stage a draft, dispatch release once, and wait for pub
   } else if (!values.resume && run(['git', 'status', '--porcelain'], { capture: true })) {
     throw new Error('--no-commit requires a clean working tree');
   }
-  if (branch !== 'main') {
-    run(['git', 'switch', 'main']);
-    run(['git', 'merge', '--ff-only', branch]);
-  }
+  integrateReleaseBranch(root);
   if (values.resume) {
     run(['git', 'merge-base', '--is-ancestor', `refs/tags/${tag}^{commit}`, 'HEAD']);
   } else {

@@ -44,6 +44,12 @@ bunx --bun --package \
 
 `bun run release` builds both packages locally from the annotated tag, smoke-tests them
 in a disposable consumer and uploads the exact artifacts to the draft release.
+It fetches origin's tags, selects the highest stable `vX.Y.Z` tag and increments its patch
+version. If no stable semantic tag exists, it starts at `v0.1.0`; legacy `-dbx.N` tags are
+ignored. Use `--bump minor|major` for a larger increment or `--dry-run` to inspect the next tag.
+Pending changes are committed before merging into updated `main`. Git checks merges for
+conflicts; conflicts, an unfinished operation or another worktree holding `main` stop the
+release before any new tag or publication.
 `release.yml` verifies the assets, publishes GitHub first, then uses npm trusted publishing
 with `id-token: write` and provenance. Retries compare the existing npm tarball's integrity;
 they never overwrite an npm version or move a release tag.

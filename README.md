@@ -83,7 +83,7 @@ prepares the runtime dependencies and checks both entrypoints, HTTP routes and C
 The server smoke forbids runtime `Bun.build()` and `Bun.Transpiler` use.
 
 ```sh
-bun run release:bundle -- --tag v2026.12.8-dbx.12 --out release-out
+bun run release:bundle -- --tag v0.1.0 --out release-out
 ```
 
 An existing exact asset is verified and reused, including outside resume mode. An incomplete,
@@ -97,13 +97,26 @@ Run the complete release:
 bun run release
 ```
 
-The command commits non-ignored changes, fast-forwards to `main`, advances the `-dbx.N` revision,
-creates an annotated tag, reuses a verified uploaded or local asset or builds locally, pushes
-`main` and the tag, stages the draft asset, dispatches one workflow and waits for publication.
-Another worktree holding `main` or a diverged branch prevents automatic integration.
+The command fetches origin's tags and `main`, commits non-ignored changes, updates `main`
+and merges the current branch when Git can merge it cleanly. It increments the latest stable
+semantic tag with a patch bump, creates an annotated tag, reuses a verified uploaded or local
+asset or builds locally, pushes `main` and the tag, stages the draft asset, dispatches one
+workflow and waits for GitHub and npm publication.
+Merge conflicts, unfinished merges and another worktree holding `main` stop the release
+before tagging or publishing. Failed merges restore the original branch without resolving
+conflicts or force-pushing.
 
-`--bump patch|minor|major` advances that version component and resets the fork revision to
-`dbx.1`. `--tag <tag>` selects an exact new tag; `--resume <tag>` resumes an existing draft.
+If no stable semantic tag exists, the first release is `v0.1.0`. Legacy `-dbx.N` tags and
+prerelease tags do not participate in version selection. Subsequent default releases are
+`v0.1.1`, `v0.1.2` and so on. `--bump minor` or `--bump major` increments that component and
+resets the lower components. `--tag <vX.Y.Z>` selects an exact new stable tag;
+`--resume <tag>` resumes an existing draft, including a legacy draft.
+
+```sh
+bun run release --dry-run
+bun run release
+bun run release --bump minor
+```
 
 | Option                | Effect                                                                  |
 | --------------------- | ----------------------------------------------------------------------- |
