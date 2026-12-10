@@ -66,12 +66,13 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
   expect(smoke.run).toContain('bun scripts/smoke-slides-package.ts');
   expect(smoke.run).toContain('bunx publint@');
   const publish = npm.steps.find(
-    (step) => step.name === 'Publish with OIDC or stage the initial package',
+    (step) => step.name === 'Publish with OIDC or bootstrap the initial package',
   )!;
   expect(publish.env?.NODE_AUTH_TOKEN).toBe(
-    "${{ inputs.bootstrap_npm && secrets.NPM_BOOTSTRAP_TOKEN || '' }}",
+    "${{ inputs.bootstrap_npm && secrets.NPM_TOKEN || '' }}",
   );
-  expect(publish.run).toContain('npm stage publish "$client"');
+  expect(publish.run).not.toContain('npm stage publish');
+  expect(publish.run).toContain('Missing NPM_TOKEN bootstrap secret');
   expect(publish.run).toContain('npm publish "$client"');
   expect(publish.run).toContain('dist.integrity');
   for (const job of Object.values(workflow.jobs)) {

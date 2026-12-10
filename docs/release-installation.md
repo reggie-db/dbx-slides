@@ -52,8 +52,8 @@ Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets 
 npm credentials. npm publication remains enabled by default. Once npm is configured,
 dispatch the same tag again with `publish_npm=true`; the workflow re-verifies the published
 GitHub assets without replacing them, then publishes or stages the exact lightweight tarball.
-`bootstrap_npm=true` requires `publish_npm=true`. If a bootstrap version is already staged,
-approve or reject that pending stage before trying to stage the same version again.
+`bootstrap_npm=true` requires `publish_npm=true` and explicitly uses the repository's
+`NPM_TOKEN` secret for a direct initial publish. It does not stage a version.
 
 The committed Bun workspace lockfile uses empty registry transport fields, preserving pinned
 versions and integrity hashes while honoring each installer's configured registry. Do not
@@ -65,11 +65,11 @@ No long-lived npm token is used by
 the workflow. Initial package creation/publication and passkey-protected npm account
 configuration require an authenticated maintainer. Do not store a bootstrap token in
 the repository or workflow; use the project's secret manager if one is needed temporarily.
-The explicit `bootstrap_npm=true` workflow input stages the first version with
-`npm stage publish`, using the temporary `NPM_BOOTSTRAP_TOKEN` repository secret.
-The token needs package write access, but does not need to bypass 2FA. Approve the staged
-version on npmjs.com with a passkey or 2FA to publish it. Staging a new package creates npm's
-`0.0.0-stage` placeholder; that placeholder is not the actual server package.
+The explicit `bootstrap_npm=true` workflow input publishes the first version with
+`npm publish`, using the temporary `NPM_TOKEN` repository secret.
+The token needs package write access and permission to publish without an interactive
+2FA challenge. If npm rejects the token or requires interactive approval, the workflow
+fails instead of silently staging a version.
 Bootstrap is off by default and is never an automatic fallback for failed OIDC authentication.
 Delete the GitHub secret and revoke the token afterward. Subsequent releases use direct
 trusted publishing without a token, unless the maintainer chooses staged releases instead.
