@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 
 import { archiveName, hasApplicationAsset, reuseLocalArchive } from './release-assets.ts';
 import { slidesArtifactNames, verifySlidesArtifacts } from './slides-artifacts.ts';
+import { runReleaseCommand } from './release-progress.ts';
 
 type Bump = 'patch' | 'minor' | 'major';
 
@@ -119,9 +120,15 @@ export function integrateReleaseBranch(directory: string): void {
   }
 }
 
-function assertReleaseBranch(): string {
+async function assertReleaseBranch(): Promise<string> {
   const branch = assertReleaseCheckout(root);
-  run(['git', 'fetch', 'origin', 'main', '--tags']);
+  await runReleaseCommand(
+    'Fetch origin main and tags',
+    ['git', 'fetch', 'origin', 'main', '--tags'],
+    {
+      cwd: root,
+    },
+  );
   return branch;
 }
 
@@ -187,11 +194,13 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     });
     if (account.exitCode === 0) process.env.GH_TOKEN = account.stdout.toString().trim();
   }
-  const canPush = run(['gh', 'api', `repos/${values.repo}`, '--jq', '.permissions.push'], {
-    capture: true,
-  });
+  const canPush = await runReleaseCommand(
+    'Check GitHub release permissions',
+    ['gh', 'api', `repos/${values.repo}`, '--jq', '.permissions.push'],
+    { cwd: root, capture: true },
+  );
   if (canPush !== 'true') throw new Error('GitHub authentication does not have push permission');
-  const branch = assertReleaseBranch();
+  const branch = await assertReleaseBranch();
   if (values['no-branch'] && branch !== 'main') {
     throw new Error('--no-branch requires main');
   }
@@ -228,14 +237,24 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     run(['git', 'tag', '-a', tag, '-m', `Release ${tag}`]);
   }
   const revision = run(['git', 'rev-parse', `refs/tags/${tag}^{commit}`], { capture: true });
+  console.error(`[release] Target: ${values.repo} ${tag} at ${revision}`);
   // Packaged boot fetches skills at this exact commit, including during artifact smokes.
   // Publish the source before building; the release tag is pushed only after validation.
-  if (!values['no-push']) run(['git', 'push', 'origin', 'main']);
+  if (!values['no-push'])
+    await runReleaseCommand(
+      'Push main before cold skill-fetch smoke tests',
+      ['git', 'push', 'origin', 'main'],
+      { cwd: root },
+    );
   const out = resolve(root, values.out);
   mkdirSync(out, { recursive: true });
   // Check uploaded and local assets before building, on new releases as well as resume.
   const releases: unknown = JSON.parse(
-    run(['gh', 'api', `repos/${values.repo}/releases?per_page=100`], { capture: true }),
+    await runReleaseCommand(
+      `Inspect existing GitHub assets for ${tag}`,
+      ['gh', 'api', `repos/${values.repo}/releases?per_page=100`],
+      { cwd: root, capture: true },
+    ),
   );
   if (!Array.isArray(releases)) throw new Error('Invalid GitHub release list');
   const existing = releases.find(
@@ -266,6 +285,9 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
       `Missing ${name}. Build it with bun run release:bundle -- --tag ${tag}, then --resume ${tag}. No GitHub build is scheduled.`,
     );
   } else {
+    console.error(
+      '[release] Building and validating local artifacts; asset upload has not started',
+    );
     run(['bun', 'run', 'release:bundle', '--', '--tag', tag, '--out', out]);
   }
   const splitNames = slidesArtifactNames(tag.slice(1));
@@ -277,18 +299,22 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     // Check release assets before scheduling any local build.
   }
   if (!splitReady && splitNames.every((name) => names.includes(name))) {
-    run([
-      'gh',
-      'release',
-      'download',
-      tag,
-      '--repo',
-      values.repo,
-      '--dir',
-      out,
-      '--clobber',
-      ...splitNames.flatMap((name) => ['--pattern', name]),
-    ]);
+    await runReleaseCommand(
+      'Download existing launcher and server archives',
+      [
+        'gh',
+        'release',
+        'download',
+        tag,
+        '--repo',
+        values.repo,
+        '--dir',
+        out,
+        '--clobber',
+        ...splitNames.flatMap((name) => ['--pattern', name]),
+      ],
+      { cwd: root },
+    );
     await verifySlidesArtifacts(out, tag.slice(1), revision);
     splitReady = true;
   }
@@ -302,19 +328,25 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     console.log(`Created local tag ${tag}; push it and dispatch release.yml when ready`);
     return;
   }
-  run(['git', 'push', 'origin', tag]);
+  await runReleaseCommand(`Push validated release tag ${tag}`, ['git', 'push', 'origin', tag], {
+    cwd: root,
+  });
   if (!existing) {
-    run([
-      'gh',
-      'release',
-      'create',
-      tag,
-      '--repo',
-      values.repo,
-      '--verify-tag',
-      '--generate-notes',
-      '--draft',
-    ]);
+    await runReleaseCommand(
+      `Create GitHub draft ${tag}`,
+      [
+        'gh',
+        'release',
+        'create',
+        tag,
+        '--repo',
+        values.repo,
+        '--verify-tag',
+        '--generate-notes',
+        '--draft',
+      ],
+      { cwd: root },
+    );
   }
   if (!uploaded) {
     run([
@@ -330,36 +362,50 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     ]);
   }
   const missingSplit = splitNames.filter((name) => !names.includes(name));
-  if (missingSplit.length)
-    run([
-      'gh',
-      'release',
-      'upload',
-      tag,
-      '--repo',
-      values.repo,
-      ...missingSplit.map((name) => resolve(out, name)),
-    ]);
+  if (missingSplit.length) {
+    for (const name of missingSplit) {
+      const size = (Bun.file(resolve(out, name)).size / 1024 / 1024).toFixed(1);
+      console.error(`[release] Pending upload: ${name} (${size} MiB)`);
+    }
+    await runReleaseCommand(
+      `Upload launcher/server artifacts to GitHub draft ${tag}`,
+      [
+        'gh',
+        'release',
+        'upload',
+        tag,
+        '--repo',
+        values.repo,
+        ...missingSplit.map((name) => resolve(out, name)),
+      ],
+      { cwd: root },
+    );
+  }
   console.log(`Staged ${name}; GitHub only verifies and publishes`);
   if (values['no-dispatch']) {
     console.log(`Draft ${tag} is ready; dispatch release.yml to finish`);
     return;
   }
   const before = new Date().toISOString();
-  run([
-    'gh',
-    'workflow',
-    'run',
-    'release.yml',
-    '--repo',
-    values.repo,
-    '--ref',
-    'main',
-    '-f',
-    `tag=${tag}`,
-  ]);
+  await runReleaseCommand(
+    `Dispatch publication workflow for ${tag}`,
+    [
+      'gh',
+      'workflow',
+      'run',
+      'release.yml',
+      '--repo',
+      values.repo,
+      '--ref',
+      'main',
+      '-f',
+      `tag=${tag}`,
+    ],
+    { cwd: root },
+  );
   if (values['no-wait']) return;
   let runId = '';
+  console.error(`[release] Waiting for GitHub to register the publication workflow for ${tag}`);
   for (let attempt = 0; attempt < 20 && !runId; attempt += 1) {
     await Bun.sleep(1_000);
     runId = run(
@@ -384,7 +430,11 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     );
   }
   if (!runId) throw new Error('Release workflow did not start');
-  run(['gh', 'run', 'watch', runId, '--repo', values.repo, '--exit-status']);
+  await runReleaseCommand(
+    `Wait for GitHub verification and publication (run ${runId})`,
+    ['gh', 'run', 'watch', runId, '--repo', values.repo, '--exit-status'],
+    { cwd: root },
+  );
   run(['gh', 'release', 'view', tag, '--repo', values.repo, '--json', 'url', '--jq', '.url']);
 }
 

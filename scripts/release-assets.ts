@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 
 import { SKILLS_REPOSITORY } from '../packages/mcp/src/skills.ts';
 import { requireBunVersion, RUNTIME_LOCKFILE, RUNTIME_READY_FILE } from './prepare-runtime.ts';
+import { releaseStep, runReleaseCommand } from './release-progress.ts';
 
 /** JavaScript/resources only. Native dependencies are selected during runtime preparation. */
 export function archiveName(tag: string): string {
@@ -46,7 +47,7 @@ export async function findRelease(
   requireDraft = true,
 ): Promise<Record<string, unknown>> {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const releases = list();
+    const releases = await list();
     if (!Array.isArray(releases)) throw new Error('Invalid GitHub release list');
     const release = releases.find(
       (entry): entry is Record<string, unknown> =>
@@ -70,8 +71,18 @@ async function releaseMetadata(
 ): Promise<{ id: number; assets: ReleaseAsset[] }> {
   const release = await findRelease(
     tag,
-    () => JSON.parse(output(['gh', 'api', `repos/${repo}/releases?per_page=100`])),
-    () => Bun.sleep(2_000),
+    async () =>
+      JSON.parse(
+        await runReleaseCommand(
+          `Read GitHub release metadata for ${tag}`,
+          ['gh', 'api', `repos/${repo}/releases?per_page=100`],
+          { capture: true },
+        ),
+      ),
+    () => {
+      console.error(`[release] Waiting for GitHub to list draft ${tag}; retrying in 2s`);
+      return Bun.sleep(2_000);
+    },
     requireDraft,
   );
   if (typeof release.id !== 'number' || !Array.isArray(release.assets)) {
@@ -93,18 +104,20 @@ async function releaseMetadata(
   return { id: release.id, assets };
 }
 
-function downloadAsset(repo: string, asset: ReleaseAsset, directory: string): void {
-  const result = Bun.spawnSync(
-    [
-      'gh',
-      'api',
-      '-H',
-      'Accept: application/octet-stream',
-      `repos/${repo}/releases/assets/${asset.id}`,
-    ],
-    { stderr: 'inherit', stdout: Bun.file(join(directory, asset.name)) },
-  );
-  if (result.exitCode !== 0) throw new Error(`Could not download ${asset.name}`);
+async function downloadAsset(repo: string, asset: ReleaseAsset, directory: string): Promise<void> {
+  await releaseStep(`Download ${asset.name} from GitHub`, async () => {
+    const child = Bun.spawn(
+      [
+        'gh',
+        'api',
+        '-H',
+        'Accept: application/octet-stream',
+        `repos/${repo}/releases/assets/${asset.id}`,
+      ],
+      { stderr: 'inherit', stdout: Bun.file(join(directory, asset.name)) },
+    );
+    if ((await child.exited) !== 0) throw new Error(`Could not download ${asset.name}`);
+  });
 }
 
 export async function verifyArchive(
@@ -240,8 +253,11 @@ async function main(): Promise<void> {
   const release = await releaseMetadata(values.repo, tag, !values['allow-published']);
   if (values.upload) {
     const name = archiveName(tag);
-    await verifyArchive(directory, tag, revision);
-    output([
+    await releaseStep('Verify application archive before upload', () =>
+      verifyArchive(directory, tag, revision),
+    );
+    const size = (Bun.file(join(directory, name)).size / 1024 / 1024).toFixed(1);
+    await runReleaseCommand(`Upload ${name} (${size} MiB) and checksum to GitHub draft ${tag}`, [
       'gh',
       'release',
       'upload',
@@ -268,9 +284,11 @@ async function main(): Promise<void> {
   for (const assetName of [name, `${name}.sha256`]) {
     const asset = release.assets.find((candidate) => candidate.name === assetName);
     if (!asset) throw new Error(`Missing release asset ${assetName}`);
-    downloadAsset(values.repo, asset, directory);
+    await downloadAsset(values.repo, asset, directory);
   }
-  await verifyArchive(directory, tag, revision);
+  await releaseStep('Verify downloaded application archive', () =>
+    verifyArchive(directory, tag, revision),
+  );
   console.log(`Verified prebuilt ${name}`);
 }
 

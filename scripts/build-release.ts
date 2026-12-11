@@ -13,6 +13,7 @@ import {
 } from './release-assets.ts';
 import { slidesArtifactNames, verifySlidesArtifacts } from './slides-artifacts.ts';
 import { clientArchiveName, serverArchiveName } from '../packages/slides/src/protocol.ts';
+import { releaseStep, runReleaseCommand } from './release-progress.ts';
 
 const root = resolve(import.meta.dir, '..');
 const { values } = parseArgs({
@@ -25,14 +26,11 @@ if (!tag) throw new Error('Expected --tag <v-semver>');
 const name = archiveName(tag);
 const out = resolve(root, values.out ?? 'release-out');
 
-async function run(command: string[], cwd = root): Promise<void> {
-  const child = Bun.spawn(command, {
+async function run(label: string, command: string[], cwd = root): Promise<void> {
+  await runReleaseCommand(label, command, {
     cwd,
     env: { ...process.env, CI: 'true' },
-    stdout: 'inherit',
-    stderr: 'inherit',
   });
-  if ((await child.exited) !== 0) throw new Error(`${command[0]} failed`);
 }
 function output(command: string[]): string {
   const child = Bun.spawnSync(command, { cwd: root, stderr: 'inherit' });
@@ -44,6 +42,8 @@ if (output(['git', 'cat-file', '-t', `refs/tags/${tag}`]) !== 'tag')
 const revision = output(['git', 'rev-parse', `refs/tags/${tag}^{commit}`]);
 mkdirSync(out, { recursive: true });
 const archive = join(out, name);
+console.error(`[release] Preparing ${tag} at ${revision}; output: ${out}`);
+console.error('[release] Local validation and smoke tests run before any asset upload');
 let splitReady = false;
 try {
   await verifySlidesArtifacts(out, tag.slice(1), revision);
@@ -61,11 +61,23 @@ if ((await reuseLocalArchive(out, tag, revision)) && splitReady) {
   const smoke = join(scratch, 'smoke');
   let added = false;
   try {
-    await run(['git', 'worktree', 'add', '--detach', source, revision]);
+    await run('Create isolated release checkout', [
+      'git',
+      'worktree',
+      'add',
+      '--detach',
+      source,
+      revision,
+    ]);
     added = true;
-    await run(['bun', 'install', '--frozen-lockfile'], source);
-    await run(['bun', 'run', 'typecheck', 'apps/server'], source);
     await run(
+      'Install release build dependencies',
+      ['bun', 'install', '--frozen-lockfile'],
+      source,
+    );
+    await run('Typecheck the release server', ['bun', 'run', 'typecheck', 'apps/server'], source);
+    await run(
+      'Run server, launcher and release tests',
       [
         'bun',
         'test',
@@ -81,6 +93,7 @@ if ((await reuseLocalArchive(out, tag, revision)) && splitReady) {
     );
     const split = join(scratch, 'split');
     await run(
+      'Build launcher and server npm archives',
       [
         'bun',
         'scripts/build-slides-package.ts',
@@ -94,6 +107,7 @@ if ((await reuseLocalArchive(out, tag, revision)) && splitReady) {
       source,
     );
     await run(
+      'Smoke-test packaged launcher and server',
       [
         'bun',
         'scripts/smoke-slides-package.ts',
@@ -104,8 +118,11 @@ if ((await reuseLocalArchive(out, tag, revision)) && splitReady) {
       ],
       source,
     );
-    await verifySlidesArtifacts(split, tag.slice(1), revision);
+    await releaseStep('Verify launcher and server archives', () =>
+      verifySlidesArtifacts(split, tag.slice(1), revision),
+    );
     await run(
+      'Build standalone application',
       [
         'bun',
         'scripts/build-application.ts',
@@ -120,30 +137,61 @@ if ((await reuseLocalArchive(out, tag, revision)) && splitReady) {
     );
     // Archive before installation so no host-specific node_modules or readiness marker is shipped.
     const pending = join(scratch, name);
-    createApplicationArchive(staged, pending);
+    await releaseStep('Compress standalone application archive', async () => {
+      createApplicationArchive(staged, pending);
+    });
     mkdirSync(smoke);
-    await run(['tar', '-xzf', pending, '-C', smoke]);
+    await run('Extract application for smoke tests', ['tar', '-xzf', pending, '-C', smoke]);
     const extracted = join(smoke, 'dbx-slides');
-    await run(['bun', join(extracted, 'prepare.mjs')], extracted);
+    await run(
+      'Prepare application runtime dependencies',
+      ['bun', join(extracted, 'prepare.mjs')],
+      extracted,
+    );
     const marker = join(extracted, '.runtime-ready.json');
     const preparedInode = statSync(marker).ino;
-    await run(['bun', join(extracted, 'prepare.mjs')], extracted);
+    await run(
+      'Check repeated preparation reuses the runtime',
+      ['bun', join(extracted, 'prepare.mjs')],
+      extracted,
+    );
     if (statSync(marker).ino !== preparedInode)
       throw new Error('Repeated preparation did not reuse the completed installation');
-    await run([join(extracted, 'bin/dbx-slides'), '--version', '--json'], scratch);
-    await run([join(extracted, 'bin/dbx-slides-server'), '--help'], scratch);
-    await run(['bun', 'scripts/smoke-application.ts', '--root', extracted], source);
+    await run(
+      'Check packaged CLI version',
+      [join(extracted, 'bin/dbx-slides'), '--version', '--json'],
+      scratch,
+    );
+    await run(
+      'Check packaged server help',
+      [join(extracted, 'bin/dbx-slides-server'), '--help'],
+      scratch,
+    );
+    await run(
+      'Smoke-test standalone application',
+      ['bun', 'scripts/smoke-application.ts', '--root', extracted],
+      source,
+    );
     const hash = new Bun.CryptoHasher('sha256');
     for await (const chunk of Bun.file(pending).stream()) hash.update(chunk);
     const digest = hash.digest('hex');
     await Bun.write(archive, Bun.file(pending));
     writeFileSync(`${archive}.sha256`, `${digest}  ${name}\n`);
-    await verifyArchive(out, tag, revision);
+    await releaseStep('Verify final application archive and checksum', () =>
+      verifyArchive(out, tag, revision),
+    );
     for (const artifact of slidesArtifactNames(tag.slice(1)))
       copyFileSync(join(split, artifact), join(out, artifact));
     console.log(JSON.stringify({ archive, revision, digest }));
   } finally {
-    if (added) await run(['git', 'worktree', 'remove', '--force', source]);
+    if (added)
+      await run('Remove isolated release checkout', [
+        'git',
+        'worktree',
+        'remove',
+        '--force',
+        source,
+      ]);
     rmSync(scratch, { recursive: true, force: true });
   }
 }

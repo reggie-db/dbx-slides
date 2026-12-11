@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +9,85 @@ import {
   latestReleaseTag,
   nextReleaseTag,
 } from './release.ts';
+import { releaseStep, runReleaseCommand } from './release-progress.ts';
+
+describe('release progress', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    mock.restore();
+  });
+
+  test('reports pending stages and stops heartbeats after completion', async () => {
+    jest.useFakeTimers();
+    const log = spyOn(console, 'error').mockImplementation(() => {});
+    let complete!: (value: number) => void;
+    const pending = releaseStep(
+      'Load cold skills',
+      () => new Promise<number>((done) => (complete = done)),
+    );
+    expect(log).toHaveBeenLastCalledWith('[release] Starting: Load cold skills');
+    jest.advanceTimersByTime(15_000);
+    expect(log).toHaveBeenLastCalledWith(
+      expect.stringMatching(/Still running: Load cold skills \([\d.]+s elapsed\)/),
+    );
+    complete(42);
+    expect(await pending).toBe(42);
+    expect(log).toHaveBeenLastCalledWith(
+      expect.stringMatching(/Done: Load cold skills \([\d.]+s\)/),
+    );
+    const count = log.mock.calls.length;
+    jest.advanceTimersByTime(60_000);
+    expect(log).toHaveBeenCalledTimes(count);
+  });
+
+  test('identifies failed stages, preserves the error and clears the heartbeat', async () => {
+    jest.useFakeTimers();
+    const log = spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('Git fetch failed');
+    await expect(
+      releaseStep('Start packaged server', async () => {
+        throw failure;
+      }),
+    ).rejects.toBe(failure);
+    expect(log).toHaveBeenLastCalledWith(
+      expect.stringMatching(/Failed: Start packaged server \([\d.]+s\)/),
+    );
+    const count = log.mock.calls.length;
+    jest.advanceTimersByTime(60_000);
+    expect(log).toHaveBeenCalledTimes(count);
+  });
+
+  test('captures command stdout separately and does not log environment values', async () => {
+    const log = spyOn(console, 'error').mockImplementation(() => {});
+    const value = 'test-environment-value';
+    const result = await runReleaseCommand(
+      'Read command result',
+      [process.execPath, '-e', 'console.log(process.env.RELEASE_PROGRESS_TEST_VALUE)'],
+      { capture: true, env: { ...process.env, RELEASE_PROGRESS_TEST_VALUE: value } },
+    );
+    expect(result).toBe(value);
+    expect(log.mock.calls.flat().join('\n')).not.toContain(value);
+    expect(log.mock.calls[0]).toEqual(['[release] Starting: Read command result']);
+    expect(log).toHaveBeenLastCalledWith(
+      expect.stringMatching(/Done: Read command result \([\d.]+s\)/),
+    );
+  });
+
+  test('command failures name the stage and exit status', async () => {
+    const log = spyOn(console, 'error').mockImplementation(() => {});
+    await expect(
+      runReleaseCommand(
+        'Upload application',
+        [process.execPath, '-e', 'console.log("upload diagnostic"); process.exit(7)'],
+        { capture: true },
+      ),
+    ).rejects.toThrow(/Upload application: .* failed \(exit 7\)/);
+    expect(log).toHaveBeenCalledWith('upload diagnostic');
+    expect(log).toHaveBeenLastCalledWith(
+      expect.stringMatching(/Failed: Upload application \([\d.]+s\)/),
+    );
+  });
+});
 
 test('the first semantic release starts at 0.1.0 without inheriting legacy versions', () => {
   for (const current of [undefined, '', 'not-a-version', 'v2026.12.8-dbx.20', 'v1.2.3-rc.1']) {

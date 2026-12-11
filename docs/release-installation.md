@@ -181,3 +181,7 @@ starts only an ephemeral server. It never uses fixed-port dev services.
 package in a disposable consumer, fetches the actual public GitHub server artifact, verifies
 the isolated runtime and cold skill cache, checks MCP/editor routes, and closes its processes.
 Use `--server <local-tarball>` only to substitute the download before a release is public.
+Progress goes to stderr, including stage start, completion or failure, elapsed time, and
+15-second heartbeats during asynchronous waits. The cold skill-fetch stage names its
+repository and exact commit. A heartbeat indicates that the stage is still pending,
+not that bytes are being transferred. Final JSON results remain on stdout.

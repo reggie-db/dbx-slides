@@ -51,7 +51,7 @@ test('draft visibility retries are bounded, published releases are immutable', a
     waits += 1;
   };
   const draft = { tag_name: tag, draft: true, id: 1, assets: [] };
-  expect(await findRelease(tag, () => (++calls === 1 ? [] : [draft]), wait)).toEqual(draft);
+  expect(await findRelease(tag, async () => (++calls === 1 ? [] : [draft]), wait)).toEqual(draft);
   expect(calls).toBe(2);
   expect(waits).toBe(1);
   calls = 0;

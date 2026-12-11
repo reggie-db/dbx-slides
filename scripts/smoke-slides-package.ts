@@ -17,6 +17,7 @@ import {
 } from '../packages/slides/src/protocol.ts';
 import type { RuntimeRelease } from '../packages/slides/src/protocol.ts';
 import { SKILLS_ENV, SlidesOptionsSchema } from '../packages/slides/src/options.ts';
+import { releaseStep, runReleaseCommand } from './release-progress.ts';
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -41,17 +42,13 @@ try {
       dependencies: { [SLIDES_PACKAGE]: clientArchive },
     }),
   );
-  const install = Bun.spawn([process.execPath, 'install'], {
-    cwd: scratch,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(install.stdout).text(),
-    new Response(install.stderr).text(),
-    install.exited,
-  ]);
-  assert.equal(code, 0, stdout + stderr);
+  await runReleaseCommand(
+    'Install launcher in a disposable consumer',
+    [process.execPath, 'install'],
+    {
+      cwd: scratch,
+    },
+  );
   const pkgRoot = join(scratch, 'node_modules', SLIDES_PACKAGE);
   const slides: typeof Slides = await import(pathToFileURL(join(pkgRoot, 'dist/slides.js')).href);
   const release: RuntimeRelease = JSON.parse(await readFile(join(pkgRoot, 'runtime.json'), 'utf8'));
@@ -68,12 +65,15 @@ try {
   }, nativeFetch);
   const cacheHome = join(scratch, 'cache');
   const config = { cacheDir: cacheHome, cwd: scratch };
-  const [first, second] = await Promise.all([slides.init(config), slides.init(config)]);
+  const [first, second] = await releaseStep(
+    `Install and prepare isolated runtime (${serverArchive ? 'local archive' : 'GitHub download'})`,
+    () => Promise.all([slides.init(config), slides.init(config)]),
+  );
   assert.equal(first.root, second.root);
   assert.equal(downloads, 1);
   const marker = join(first.root, '.runtime-ready.json');
   const inode = (await stat(marker)).ino;
-  await slides.init(config);
+  await releaseStep('Verify completed runtime cache is reused', () => slides.init(config));
   assert.equal((await stat(marker)).ino, inode);
   const runtime = JSON.parse(await readFile(join(first.root, 'package.json'), 'utf8'));
   assert.equal(runtime.name, SERVER_PACKAGE);
@@ -87,7 +87,11 @@ try {
     disableFileActions: true,
     skillsCacheDir,
   };
-  running = await slides.start({ ...config, options });
+  running = await releaseStep(
+    `Start packaged server and load cold skills from GitHub (${release.repository}@${release.revision}; a cold Git fetch can take several minutes)`,
+    () => slides.start({ ...config, options }),
+  );
+  console.error('[release] Packaged server is ready; checking editor assets and MCP skills');
   assert.equal(running.mcpPath, '/api/slides/host/mcp');
   assert.equal((await fetch(new URL('/health', running.url))).status, 404);
   const editor = await fetch(running.editorUrl);
@@ -95,38 +99,43 @@ try {
   const html = await editor.text();
   assert(html.includes('data-disable-file-actions="true"'));
   for (const asset of ['editor.js', 'editor.css', 'viewer-theme.css']) {
-    const response = await fetch(new URL(asset, running.url));
+    const response: Response = await fetch(new URL(asset, running.url));
     assert.equal(response.status, 200);
     assert((await response.arrayBuffer()).byteLength > 0);
   }
-  const registry = await running.skills();
+  const registry = await releaseStep('Read packaged server skills', () => running!.skills());
   assert(registry.skills.length >= 5);
   assert(registry.skills.every((entry) => entry.frontmatter.name.startsWith('dbx-slides-')));
   assert(!registry.skills.some((entry) => entry.frontmatter.name.includes('studio')));
   const skill = registry.skills[0]!;
   assert((await running.readSkill(skill.uri)).contents.length > 0);
   const mcp = new Client({ name: 'slides-package-smoke', version: '0' });
-  await mcp.connect(new StreamableHTTPClientTransport(running.mcpUrl));
+  await releaseStep('Connect to packaged MCP server', () =>
+    mcp.connect(new StreamableHTTPClientTransport(running!.mcpUrl)),
+  );
   try {
-    const tools = await mcp.listTools();
+    const tools = await releaseStep('Discover MCP tools', () => mcp.listTools());
     assert(tools.tools.some((tool) => tool.name === 'list_skills'));
-    const listed = await mcp.callTool({ name: 'list_skills', arguments: {} });
+    const listed = await releaseStep('Call MCP list_skills', () =>
+      mcp.callTool({ name: 'list_skills', arguments: {} }),
+    );
     assert.notEqual(listed.isError, true);
     assert(JSON.stringify(listed).includes(skill.frontmatter.name));
   } finally {
     await mcp.close();
   }
   const pid = running.pid;
-  await Promise.all([running.close(), running.close()]);
+  await releaseStep('Verify packaged server shutdown', () =>
+    Promise.all([running!.close(), running!.close()]),
+  );
   await running.closed;
   assert.throws(() => process.kill(pid, 0));
-  const help = Bun.spawn([process.execPath, join(pkgRoot, 'dist/bin.js'), '--help'], {
-    cwd: scratch,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  assert((await new Response(help.stdout).text()).includes('--postgres-schema'));
-  assert.equal(await help.exited, 0);
+  const help = await runReleaseCommand(
+    'Check installed launcher help',
+    [process.execPath, join(pkgRoot, 'dist/bin.js'), '--help'],
+    { cwd: scratch, capture: true },
+  );
+  assert(help.includes('--postgres-schema'));
   const command = Bun.spawn(
     [
       process.execPath,
@@ -144,15 +153,17 @@ try {
         [SKILLS_ENV.cacheDir]: skillsCacheDir,
       },
       stdout: 'pipe',
-      stderr: 'pipe',
+      stderr: 'inherit',
     },
   );
   cli = command;
   let output = '';
-  for await (const chunk of command.stdout) {
-    output += new TextDecoder().decode(chunk);
-    if (output.includes('Editor:')) break;
-  }
+  await releaseStep('Start installed CLI and wait for its editor URL', async () => {
+    for await (const chunk of command.stdout) {
+      output += new TextDecoder().decode(chunk);
+      if (output.includes('Editor:')) break;
+    }
+  });
   assert.match(output, /Server: http:\/\/127\.0\.0\.1:/);
   command.kill('SIGTERM');
   assert.equal(await command.exited, 0);
@@ -168,7 +179,9 @@ try {
     );
   });
   if (defaultPortAvailable) {
-    running = await slides.start(config);
+    running = await releaseStep('Check server startup on the default port', () =>
+      slides.start(config),
+    );
     assert.equal((await fetch(running.editorUrl)).status, 200);
     await running.close();
   }
@@ -183,6 +196,7 @@ try {
     }),
   );
 } finally {
+  console.error('[release] Cleaning up disposable package smoke processes and files');
   globalThis.fetch = nativeFetch;
   cli?.kill();
   if (cli) await cli.exited;

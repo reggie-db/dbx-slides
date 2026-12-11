@@ -102,6 +102,10 @@ and merges the current branch when Git can merge it cleanly. It increments the l
 semantic tag with a patch bump, creates an annotated tag, reuses a verified uploaded or local
 asset or builds locally, pushes `main` and the tag, stages the draft asset, dispatches one
 workflow and waits for GitHub and npm publication.
+Release logs name each build, smoke-test, upload and publication stage, report its elapsed
+time, and print a heartbeat every 15 seconds while an asynchronous stage is pending.
+The package smoke explicitly identifies the cold commit-pinned GitHub skills fetch.
+Application asset uploads start only after local validation; upload logs include file sizes.
 Merge conflicts, unfinished merges and another worktree holding `main` stop the release
 before tagging or publishing. Failed merges restore the original branch without resolving
 conflicts or force-pushing.

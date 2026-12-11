@@ -8,6 +8,7 @@ import { SKILLS_REPOSITORY } from '../packages/mcp/src/skills.ts';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { releaseStep, runReleaseCommand } from './release-progress.ts';
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -38,7 +39,10 @@ const reuse = Bun.spawn([process.execPath, join(root, manifest.runtime.prepare)]
   stdout: 'pipe',
   stderr: 'pipe',
 });
-assert.equal(await reuse.exited, 0);
+assert.equal(
+  await releaseStep('Check standalone runtime preparation reuses its cache', () => reuse.exited),
+  0,
+);
 assert.equal(await new Response(reuse.stdout).text(), '');
 assert.equal(await new Response(reuse.stderr).text(), '');
 assert.equal((await stat(marker)).ino, preparedInode);
@@ -61,7 +65,13 @@ try {
     stdout: 'ignore',
     stderr: 'ignore',
   });
-  assert.notEqual(await failed.exited, 0);
+  assert.notEqual(
+    await releaseStep(
+      'Check failed runtime preparation leaves no ready marker',
+      () => failed.exited,
+    ),
+    0,
+  );
   assert.equal(await Bun.file(join(failedStage, manifest.runtime.ready)).exists(), false);
   assert.equal((await stat(marker)).ino, preparedInode);
 } catch (error) {
@@ -69,7 +79,9 @@ try {
   throw error;
 }
 const env = Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => !key.startsWith('DBX_SLIDES_')),
+  Object.entries(process.env).flatMap(([key, value]) =>
+    value !== undefined && !key.startsWith('DBX_SLIDES_') ? [[key, value]] : [],
+  ),
 );
 const preload = join(scratch, 'no-runtime-build.mjs');
 await Bun.write(
@@ -96,13 +108,18 @@ try {
   const reader = child.stdout.getReader();
   let output = '';
   let base: URL | undefined;
-  while (base === undefined) {
-    const part = await reader.read();
-    if (part.done) throw new Error(`server exited before ready: ${output}`);
-    output += new TextDecoder().decode(part.value);
-    const match = /Server: (http:\/\/[^\s]+)/.exec(output);
-    if (match?.[1]) base = new URL(match[1]);
-  }
+  base = await releaseStep(
+    `Start standalone server and load pinned skills (${manifest.entrypoints.skills.repository}@${manifest.entrypoints.skills.commit})`,
+    async () => {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) throw new Error(`server exited before ready: ${output}`);
+        output += new TextDecoder().decode(part.value);
+        const match = /Server: (http:\/\/[^\s]+)/.exec(output);
+        if (match?.[1]) return new URL(match[1]);
+      }
+    },
+  );
   const request = async (path: string, init?: RequestInit) => {
     const url = new URL(path, base);
     url.searchParams.set('user', 'release.smoke+iframe@example.com');
@@ -119,7 +136,9 @@ try {
   mcpUrl.searchParams.set('user', 'release.smoke+iframe@example.com');
   mcpUrl.searchParams.set('deck', deck.id);
   const mcp = new Client({ name: 'release-smoke', version: '0' });
-  await mcp.connect(new StreamableHTTPClientTransport(mcpUrl));
+  await releaseStep('Connect to standalone HTTP MCP server', () =>
+    mcp.connect(new StreamableHTTPClientTransport(mcpUrl)),
+  );
   try {
     const listed = await mcp.callTool({ name: 'list_skills', arguments: {} });
     assert(JSON.stringify(listed).includes('dbx-slides-business-value'));
@@ -147,7 +166,9 @@ try {
     env,
   });
   try {
-    await stdio.connect(stdioTransport);
+    await releaseStep('Connect to standalone stdio MCP server and load skills', () =>
+      stdio.connect(stdioTransport),
+    );
     const listed = await stdio.callTool({ name: 'list_skills', arguments: {} });
     assert(JSON.stringify(listed).includes('dbx-slides-business-value'));
     assert(JSON.stringify(listed).includes('dbx-slides-authoring'));
@@ -186,7 +207,8 @@ try {
   assert.equal((await fetch(new URL('/editor', base))).status, 404);
   assert.deepEqual(await readFile(join(seed, 'deck.json')), original);
   // The CLI's standalone HTML path must use the prebuilt viewer too.
-  const cli = Bun.spawn(
+  await runReleaseCommand(
+    'Build HTML with the packaged CLI',
     [
       process.execPath,
       '--preload',
@@ -201,10 +223,8 @@ try {
       '32',
       '--json',
     ],
-    { cwd: scratch, env, stdout: 'pipe', stderr: 'inherit' },
+    { cwd: scratch, env, capture: true },
   );
-  const cliOutput = await new Response(cli.stdout).text();
-  assert.equal(await cli.exited, 0, cliOutput);
   assert((await readFile(join(scratch, 'deck.html'), 'utf8')).includes('<script>'));
   if (values.browser) {
     const { launchBrowser } = await import('../packages/headless/src/launch.ts');
@@ -268,6 +288,7 @@ try {
     }),
   );
 } finally {
+  console.error('[release] Cleaning up standalone application smoke processes and files');
   child.kill('SIGTERM');
   await child.exited;
   await rm(scratch, { recursive: true, force: true });
