@@ -304,7 +304,7 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
   )!;
   expect(installed.run).toContain('bun install');
   expect(installed.run).toContain('dist-tags.latest');
-  expect(installed.run).toContain('BUN_INSTALL_CACHE_DIR="$scratch/pinned-cache"');
+  expect(installed.run).toContain('BUN_INSTALL_CACHE_DIR="$directory/pinned-cache"');
   expect(installed.run).toContain('bun add --exact @dbx-tools/slides');
   for (const job of Object.values(workflow.jobs)) {
     for (const step of job.steps) {
@@ -341,9 +341,10 @@ const path = require('node:path');
 const args = process.argv.slice(2);
 const command = path.basename(process.argv[1]);
 fs.appendFileSync(process.env.CALLS, command + ' ' + args.join(' ') + '\\n');
+const retried = fs.existsSync(process.env.CALLS + '.retried');
 if (command === 'npm' && args[0] === 'view') {
   if (args[2] === 'dist-tags.latest') {
-    console.log(JSON.stringify(process.env.LATEST || '0.1.1'));
+    console.log(JSON.stringify(process.env.LATEST || (process.env.STALE_ONCE && !retried ? '2026.12.8-dbx.20' : '0.1.1')));
   } else if (process.env.VIEW_ERROR) {
     console.log(JSON.stringify({error: {code: process.env.VIEW_ERROR}}));
     process.exit(1);
@@ -351,14 +352,18 @@ if (command === 'npm' && args[0] === 'view') {
     console.log(JSON.stringify(process.env.INTEGRITY));
   }
 } else if (command === 'bun') {
-  if (process.env.TARBALL_404) { console.error('tarball GET 404'); process.exit(1); }
+  if (process.env.TARBALL_404 || process.env.MISSING_ONCE && !retried) {
+    console.error('tarball GET 404'); process.exit(1);
+  }
   const target = path.join(process.cwd(), 'node_modules/@dbx-tools/slides');
   fs.mkdirSync(target, {recursive: true});
   const version = args[0] === 'add' && process.env.UNPINNED_VERSION || '0.1.1';
   fs.writeFileSync(path.join(target, 'package.json'), JSON.stringify({version}));
+} else if (command === 'sleep') {
+  fs.writeFileSync(process.env.CALLS + '.retried', '');
 }
 `;
-    for (const command of ['npm', 'bun']) {
+    for (const command of ['npm', 'bun', 'sleep']) {
       const file = join(bin, command);
       writeFileSync(file, stub);
       chmodSync(file, 0o755);
@@ -424,11 +429,12 @@ test('npm verification fails on wrong latest, missing tarball or wrong unpinned 
     { TARBALL_404: 'true' },
     { UNPINNED_VERSION: '2026.12.8-dbx.20' },
   ]) {
-    withNpmWorkflow('Verify npm latest and public package install', env, (code) => {
+    withNpmWorkflow('Verify npm latest and public package install', env, (code, calls) => {
       expect(code).not.toBe(0);
+      expect(calls.match(/sleep 20/g)).toHaveLength(23);
     });
   }
-});
+}, 0);
 
 test('npm verification requires fresh pinned and unpinned Bun installs', () => {
   withNpmWorkflow('Verify npm latest and public package install', {}, (code, calls) => {
@@ -437,6 +443,16 @@ test('npm verification requires fresh pinned and unpinned Bun installs', () => {
     expect(calls).toContain('bun add --exact @dbx-tools/slides');
   });
 });
+
+test('npm verification waits for processed tags and tarballs without republishing', () => {
+  for (const env of [{ STALE_ONCE: 'true' }, { MISSING_ONCE: 'true' }]) {
+    withNpmWorkflow('Verify npm latest and public package install', env, (code, calls) => {
+      expect(code).toBe(0);
+      expect(calls).toContain('sleep 20');
+      expect(calls).not.toContain('npm publish');
+    });
+  }
+}, 0);
 
 test('the fork check uses scoped Bun commands without the upstream build or acceptance suite', async () => {
   const pkg: { scripts: Record<string, string> } = await Bun.file(

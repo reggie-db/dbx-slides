@@ -161,23 +161,48 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          latest="$(npm view @dbx-tools/slides dist-tags.latest --json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))")"
-          if [ "$latest" != "$version" ]; then
-            echo "npm latest is $latest, expected $version. Restore it with npm dist-tag add @dbx-tools/slides@$version latest using maintainer credentials." >&2
-            exit 1
-          fi
           scratch="$(mktemp -d)"
           trap 'rm -rf "$scratch"' EXIT
-          mkdir "$scratch/pinned" "$scratch/unpinned"
-          printf '{"private":true,"dependencies":{"@dbx-tools/slides":"%s"}}\n' "$version" > "$scratch/pinned/package.json"
-          (cd "$scratch/pinned" && BUN_INSTALL_CACHE_DIR="$scratch/pinned-cache" bun install)
-          printf '{"private":true}\n' > "$scratch/unpinned/package.json"
-          (cd "$scratch/unpinned" && BUN_INSTALL_CACHE_DIR="$scratch/unpinned-cache" bun add --exact @dbx-tools/slides)
           actual="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/slides-packages/dbx-tools-slides-$version.tgz" | openssl base64 -A)"
-          expected="$(npm view "@dbx-tools/slides@$version" dist.integrity --json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))")"
-          test "$expected" = "$actual"
-          for consumer in pinned unpinned; do
-            installed="$(node -p "require(process.argv[1]).version" "$scratch/$consumer/node_modules/@dbx-tools/slides/package.json")"
-            test "$installed" = "$version"
+          verify_publication() {
+            local latest expected installed directory
+            latest="$(npm view @dbx-tools/slides dist-tags.latest --json --prefer-online --fetch-retries=0 | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))")" || return 1
+            if [ "$latest" != "$version" ]; then
+              echo "npm latest is $latest; waiting for $version." >&2
+              return 1
+            fi
+            expected="$(npm view "@dbx-tools/slides@$version" dist.integrity --json --prefer-online --fetch-retries=0 | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))")" || return 1
+            if [ "$expected" != "$actual" ]; then
+              echo 'Published npm integrity differs from the verified release artifact.' >&2
+              return 2
+            fi
+            directory="$scratch/attempt-$attempt"
+            mkdir -p "$directory/pinned" "$directory/unpinned" || return 1
+            printf '{"private":true,"dependencies":{"@dbx-tools/slides":"%s"}}\n' "$version" > "$directory/pinned/package.json"
+            (cd "$directory/pinned" && BUN_INSTALL_CACHE_DIR="$directory/pinned-cache" bun install) || return 1
+            printf '{"private":true}\n' > "$directory/unpinned/package.json"
+            (cd "$directory/unpinned" && BUN_INSTALL_CACHE_DIR="$directory/unpinned-cache" bun add --exact @dbx-tools/slides) || return 1
+            for consumer in pinned unpinned; do
+              installed="$(node -p "require(process.argv[1]).version" "$directory/$consumer/node_modules/@dbx-tools/slides/package.json")" || return 1
+              test "$installed" = "$version" || return 1
+            done
+          }
+          ready=false
+          for ((attempt=1; attempt<=24; attempt++)); do
+            if verify_publication; then
+              ready=true
+              break
+            else
+              result=$?
+            fi
+            if [ "$result" = 2 ]; then exit 1; fi
+            if [ "$attempt" != 24 ]; then
+              echo "Waiting for npm processing and public installs (attempt $attempt/24); retrying in 20s." >&2
+              sleep 20
+            fi
           done
+          if [ "$ready" != true ]; then
+            echo "npm publication has not become installable as latest=$version within the verification window. Inspect registry state before retrying; do not republish an accepted version." >&2
+            exit 1
+          fi
           echo "Verified fresh pinned and unpinned Bun installs of @dbx-tools/slides@$version and npm latest." >> "$GITHUB_STEP_SUMMARY"

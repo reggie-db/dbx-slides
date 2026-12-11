@@ -56,7 +56,9 @@ they never overwrite an npm version or move a release tag. npm publication accep
 newest stable `vX.Y.Z` tag. Legacy and prerelease tags are GitHub-only. An existing version's
 matching integrity does not complete a release: the workflow also assigns `latest`, checks the
 registry tag, and installs the exact version with Bun in a clean disposable consumer against
-the public registry. Failure in any of those checks fails the workflow.
+the public registry. npm may acknowledge a publish or tag update before processing completes.
+The workflow waits up to eight minutes for matching metadata and fresh installs. An integrity
+mismatch fails immediately; expiry of the availability window fails without republishing.
 
 Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets without
 npm credentials. npm publication remains enabled by default. Once npm is configured,

@@ -60,6 +60,10 @@ commit. Those paths do not correct the npm package's dist-tag.
   `054a1216dab57ae319812dd525a37f9a7a0a4c80`, failed fetching the public `0.1.0` tarball.
 - The `v0.1.0` release workflow run `48489863410` published GitHub assets but failed npm
   publication with `ENEEDAUTH`. Mirror availability alone does not establish public publication.
+- Recovery run `48708034482` used the original `0.1.0` GitHub tarball. Public npm returned
+  `E404` for the version, then accepted both `npm publish` and `npm dist-tag add`, with notices
+  that processing may take a few minutes. The immediate verification still saw the legacy tag
+  and failed. Publication acknowledgement is not an availability check.
 
 ## Root cause
 
@@ -70,11 +74,13 @@ existing version, its integrity check skipped the publish and never repaired a d
 
 ## Fix
 
-- Publish `@dbx-tools/slides@0.1.1` as `latest`. Do not retag `0.1.0` first when the new stable
-  release can make the correction in the same publication.
+- Restore public availability of the original immutable `0.1.0` package for consumers pinned
+  to it, then publish `@dbx-tools/slides@0.1.1` as the final `latest`.
 - Reject npm publication of legacy or older stable tags. Keep their GitHub-only release path.
 - On every npm run, including an immutable-version retry, assign `latest` to the newest stable
   version; verify the tag and a clean consumer install from the public registry.
+- Wait for asynchronous npm processing with a bounded availability check; never treat a
+  publish or tag-change acknowledgement alone as verification.
 - Check the pinned `0.1.0` tarball separately; the reported `dbx-tools` CI run used an exact
   dependency, so moving `latest` does not resolve a missing tarball for that version.
 - Keep the immutable legacy package available unless repository policy explicitly authorizes
