@@ -59,6 +59,9 @@ registry tag, and installs the exact version with Bun in a clean disposable cons
 the public registry. npm may acknowledge a publish or tag update before processing completes.
 The workflow waits up to eight minutes for matching metadata and fresh installs. An integrity
 mismatch fails immediately; expiry of the availability window fails without republishing.
+Verification uses separate empty caches for pinned and unpinned installs. A corporate mirror's
+metadata can differ from public npm; local mirror queries alone do not verify public availability.
+Changing `latest` does not upgrade consumers whose manifest or lockfile pins an older version.
 
 Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets without
 npm credentials. npm publication remains enabled by default. Once npm is configured,
@@ -77,7 +80,7 @@ commit local mirror URLs. The runtime artifact's dependency lock is also registr
 Configure npm's GitHub trusted publisher with owner `reggie-db`, repository `dbx-slides`,
 workflow filename `release.yml`, no environment, and permission for direct `npm publish`.
 No long-lived npm token is used by
-the workflow. Initial package creation/publication and passkey-protected npm account
+the default OIDC path. Initial package creation/publication and passkey-protected npm account
 configuration require an authenticated maintainer. Do not store a bootstrap token in
 the repository or workflow; use the project's secret manager if one is needed temporarily.
 The explicit `bootstrap_npm=true` workflow input publishes the first version with
