@@ -71,6 +71,7 @@ The [research catalog](research/README.md) indexes measured investigations and t
 | [archive/gslides-parity/](archive/gslides-parity/) | The specifications, milestone plans, build status records and verification records of the parity rounds one to five                            |
 | [archive/deviations.md](archive/deviations.md)     | The deviations list that `AGENTS.md` carried from M1 to round four                                                                             |
 | [enhancements/](enhancements/)                     | Active enhancement plans                                                                                                                       |
+| [bugs/](bugs/)                                     | Open defect investigations                                                                                                                     |
 | [archived/](archived/)                             | Closed enhancement records                                                                                                                     |
 | [readme/](readme/)                                 | The README lockups, and the tests of this index, of the evidence policy and of the docs paths named outside `docs/`                            |
 | [spec/](spec/)                                     | The base specification, the milestone plan and the three experiment reports of 2026-09-10; `spec/README.md` records their provenance           |
