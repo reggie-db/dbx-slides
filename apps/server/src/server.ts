@@ -1,5 +1,5 @@
 // Loopback presentation server over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
@@ -16,6 +16,8 @@ import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/
 import { derivedDir, loadDeck } from '@turboslide/cli/deck-files';
 import { lintLists } from '@turboslide/cli/deps/theme';
 import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
+import { exportPptx } from '@turboslide/export/export-pptx';
+import { exportPdf } from '@turboslide/export/pdf/build';
 import { createMcpHttpHandler, SESSION_HEADER } from '@turboslide/mcp/http';
 import type { McpHttpHandler } from '@turboslide/mcp/http';
 import { loadSkills } from '@turboslide/mcp/skills';
@@ -57,6 +59,7 @@ import { escapeText } from '@turboslide/render/html';
 import { loadPurifierFor } from '@turboslide/render/sanitize/html';
 import { renderStandalone, themeBootScript } from '@turboslide/render/standalone';
 import { loadThemeBundle } from '@turboslide/render/theme-node';
+import { exportRunInputSchema } from '@turboslide/schema/actions';
 import { deckAppearance } from '@turboslide/schema/deck';
 import { ConflictError } from '@turboslide/schema/errors';
 import { FONT_IDS, isFontId } from '@turboslide/schema/fonts';
@@ -183,6 +186,105 @@ function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+function exportRoot(stateDir: string, identity: ViewerIdentity, deckId: string): string {
+  return join(stateDir, 'exports', digest(identity.principalId), deckId);
+}
+
+function registerExportAction(
+  dispatcher: ReturnType<typeof createDispatcher>,
+  options: {
+    directory: string;
+    root: string;
+    store: DeckStore;
+  },
+): void {
+  dispatcher.register('export.run', async (raw) => {
+    const input = exportRunInputSchema.parse(raw);
+    if (input.batch !== undefined || input.merge !== undefined) {
+      throw new TypeError('Batched exports are not supported by the direct server');
+    }
+    if (input.includeComments === true) {
+      throw new TypeError('Comment export is not supported by the direct server');
+    }
+    const document = (await options.store.read()).document;
+    const outDir = join(options.root, randomUUID());
+    const slideIds =
+      input.slideIds === undefined || input.slideIds === 'all' ? undefined : input.slideIds;
+    if (input.format === 'pdf') {
+      if (input.includeNotes === true) {
+        throw new TypeError('PDF exports do not carry speaker notes');
+      }
+      const themes = input.theme ?? [deckAppearance(document.deck)];
+      if (themes.length !== 1) {
+        throw new TypeError('A PDF export takes one theme');
+      }
+      const result = await exportPdf({
+        deckDir: options.directory,
+        document,
+        outDir,
+        theme: themes[0],
+        ...(slideIds === undefined ? {} : { slideIds }),
+        ...(input.includeSkipped === true ? { includeSkipped: true } : {}),
+        verify: input.verify === true,
+      });
+      return result.report;
+    }
+    const result = await exportPptx({
+      deckDir: options.directory,
+      document,
+      outDir,
+      ...(input.mode === undefined ? {} : { mode: input.mode }),
+      themes: input.theme ?? ['light', 'dark'],
+      ...(input.fonts === undefined ? {} : { fonts: input.fonts }),
+      ...(input.embedFonts === true ? { embedFonts: true } : {}),
+      ...(input.excludeShareAlike === true ? { excludeShareAlike: true } : {}),
+      ...(input.baseline === undefined ? {} : { baseline: input.baseline }),
+      ...(input.headings === undefined ? {} : { headings: input.headings }),
+      ...(input.rasterScale === undefined ? {} : { rasterScale: input.rasterScale }),
+      ...(input.pictureScale === undefined ? {} : { pictureScale: input.pictureScale }),
+      ...(input.svgVector === false ? { svgVector: false } : {}),
+      ...(slideIds === undefined ? {} : { slideIds }),
+      ...(input.includeSkipped === true ? { includeSkipped: true } : {}),
+      ...(input.includeNotes === true ? { includeNotes: true } : {}),
+      ...(input.verify === true ? { verify: { deckDir: options.directory } } : {}),
+    });
+    return result.merged;
+  });
+}
+
+function exportedFile(
+  root: string,
+  requested: string,
+): { file: string; job: string; type: string } {
+  if (!existsSync(root) || !existsSync(requested)) throw new RangeError('Unknown export file');
+  const realRoot = realpathSync(root);
+  const realFile = realpathSync(requested);
+  const inside = relative(realRoot, realFile);
+  if (
+    inside === '' ||
+    inside === '..' ||
+    inside.startsWith(`..${sep}`) ||
+    resolve(realRoot, inside) !== realFile
+  ) {
+    throw new RangeError('Unknown export file');
+  }
+  const parts = inside.split(sep);
+  if (parts.length !== 2 || parts.some((part) => part === '')) {
+    throw new RangeError('Unknown export file');
+  }
+  const extension = /\.([a-z0-9]+)$/i.exec(realFile)?.[1]?.toLowerCase();
+  const type =
+    extension === 'pptx'
+      ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      : extension === 'pdf'
+        ? 'application/pdf'
+        : extension === 'zip'
+          ? 'application/zip'
+          : null;
+  if (type === null) throw new RangeError('Unknown export file');
+  return { file: realFile, job: dirname(realFile), type };
+}
+
 export async function startServer(options: ServerOptions) {
   const skills = loadSkills(options);
   await skills;
@@ -301,6 +403,11 @@ export async function startServer(options: ServerOptions) {
           });
           registerStoreActions(dispatcher, deps);
           registerDeckActions(dispatcher, { ...deps, decksDir });
+          registerExportAction(dispatcher, {
+            directory: decks.get(id)!.directory,
+            root: exportRoot(stateDir, identity, id),
+            store,
+          });
           dispatcher.register('deck.create', async (input) => {
             const given = input as Omit<CreateDeckInput, 'from'> & {
               from?: CreateDeckInput['from'];
@@ -632,6 +739,40 @@ export async function startServer(options: ServerOptions) {
               headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
             },
           );
+        } catch (error) {
+          return errorResponse(error);
+        }
+      }
+
+      if (path === VIEWER_PATHS.exportFile) {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          return new Response('Method not allowed', {
+            status: 405,
+            headers: { ...headers, Allow: 'GET, HEAD' },
+          });
+        }
+        const deckId = url.searchParams.get('deck');
+        const file = url.searchParams.get('file');
+        if (deckId === null || file === null) {
+          return new Response('Unknown export file', { status: 404, headers });
+        }
+        try {
+          const context = await contextFor(identity);
+          await context.refreshDecks();
+          if (!context.decks.has(deckId)) throw new RangeError('Unknown presentation');
+          const selected = exportedFile(exportRoot(stateDir, identity, deckId), file);
+          const bytes =
+            request.method === 'HEAD'
+              ? null
+              : new Uint8Array(await Bun.file(selected.file).arrayBuffer());
+          if (request.method !== 'HEAD') rmSync(selected.job, { recursive: true, force: true });
+          return new Response(bytes, {
+            headers: {
+              ...headers,
+              'Content-Type': selected.type,
+              'Content-Disposition': `attachment; filename="${basename(selected.file)}"`,
+            },
+          });
         } catch (error) {
           return errorResponse(error);
         }

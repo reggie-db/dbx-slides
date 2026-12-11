@@ -22,6 +22,7 @@ import type { DeckDocument, Slide } from '@turboslide/schema/deck';
 import { diffDecks } from '@turboslide/schema/diff';
 import { isCanvasSlide, slideBlocks, slideOrder, slideTitle } from '@turboslide/schema/deck';
 import type { Mutation } from '@turboslide/schema/mutations';
+import { exportReportSchema } from '@turboslide/schema/export';
 import { slideFieldOf, slideFieldPath } from '@turboslide/schema/mutations';
 import type { BlockSetInput, SlideUpdateInput } from '@turboslide/cli/store-actions';
 import { createEditHistory } from '@turboslide/agent/window/history';
@@ -31,6 +32,7 @@ import {
   bundleDownloadPath,
   bundleUploadResponseSchema,
   documentSchema,
+  exportDownloadPath,
   pagePath,
   responseJson,
   serverPath,
@@ -299,6 +301,19 @@ function App() {
               convertedDocument.deck.revision,
             ),
           );
+        }
+        if (prepared.id === 'export.run') {
+          const report = exportReportSchema.parse(result);
+          const path =
+            report.files.find((file) => file.path.endsWith('.zip'))?.path ??
+            report.files.find((file) => file.path.endsWith(`.${report.format}`))?.path;
+          if (path === undefined) throw new Error(`The ${report.format} export made no file`);
+          const name = path.endsWith('.zip')
+            ? fileNameOf(before.deck.title, before.deck.id, 'zip')
+            : fileNameOf(before.deck.title, before.deck.id, report.format);
+          await downloadFromPage(exportDownloadPath(before.deck.id, path, user, basePath), {
+            name,
+          });
         }
         const after = await refresh();
         if (recordHistory) {

@@ -109,6 +109,7 @@
         "@turboslide/agent": "workspace:*",
         "@turboslide/chrome": "workspace:*",
         "@turboslide/cli": "workspace:*",
+        "@turboslide/export": "workspace:*",
         "@turboslide/fonts": "workspace:*",
         "@turboslide/mcp": "workspace:*",
         "@turboslide/render": "workspace:*",

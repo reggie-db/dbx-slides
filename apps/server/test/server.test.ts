@@ -508,6 +508,18 @@ describe('Bun presentation server', () => {
     expect((await request(bundleDownloadPath('does-not-exist', 'reggie.pierce'))).status).toBe(404);
   });
 
+  test('does not expose arbitrary files through the export download route', async () => {
+    const outside = join(root, 'outside.pptx');
+    await writeFile(outside, 'not a presentation');
+    const response = await request(
+      `${VIEWER_PATHS.exportFile}?${new URLSearchParams({
+        deck: 'first',
+        file: outside,
+      })}`,
+    );
+    expect(response.status).toBe(404);
+  });
+
   test('rejects malformed identities, cross-origin writes and unknown presentations', async () => {
     expect((await request('/?user=../reggie')).status).toBe(400);
     expect(

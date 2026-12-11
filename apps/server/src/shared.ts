@@ -1,7 +1,9 @@
 import { z } from 'zod';
+
 import { deckSchema, slideSchema } from '@turboslide/schema/deck';
 
 import { VIEWER_PATHS, basePathSchema, DEFAULT_SERVER_DECK } from '@dbx-tools/slides/options';
+
 export { VIEWER_PATHS, basePathSchema, DEFAULT_SERVER_DECK };
 
 export function normalizeBasePath(basePath = ''): string {
@@ -70,6 +72,20 @@ export function bundleDownloadPath(
       user: viewerUserSchema.parse(user),
     },
   )}`;
+}
+
+/** A file produced by export.run, scoped to the same user and deck as the editor. */
+export function exportDownloadPath(
+  deck: string,
+  file: string,
+  user = DEFAULT_VIEWER_USER,
+  basePath = '',
+): string {
+  return `${serverPath(VIEWER_PATHS.exportFile, basePath)}?${new URLSearchParams({
+    deck,
+    file,
+    user: viewerUserSchema.parse(user),
+  })}`;
 }
 
 export async function responseJson(response: Response): Promise<unknown> {

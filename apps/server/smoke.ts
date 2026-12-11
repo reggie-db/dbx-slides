@@ -1,6 +1,6 @@
 // Browser smoke for the direct Bun viewer and editor. All writes stay in disposable folders.
 import { strict as assert } from 'node:assert';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -281,6 +281,18 @@ try {
   ]);
   assert.equal(bundle.suggestedFilename(), 'second presentation.zip');
   await expect(page.getByRole('status')).toContainText('Saved second presentation.zip');
+
+  await page.locator('[data-control="menubar.file"]').click();
+  await page.getByRole('menuitem', { name: 'Download', exact: true }).hover();
+  const [powerPoint] = await Promise.all([
+    page.waitForEvent('download', { timeout: 240_000 }),
+    page.getByRole('menuitem', { name: 'Microsoft PowerPoint (.pptx)', exact: true }).click(),
+  ]);
+  assert.equal(powerPoint.suggestedFilename(), 'second presentation.pptx');
+  const powerPointPath = join(root, 'downloaded.pptx');
+  await powerPoint.saveAs(powerPointPath);
+  assert.deepEqual((await readFile(powerPointPath)).subarray(0, 2), Buffer.from('PK'));
+  await expect(page.getByRole('status')).toContainText('Saved second presentation.pptx');
 
   const [slideshow] = await Promise.all([
     page.waitForEvent('popup'),

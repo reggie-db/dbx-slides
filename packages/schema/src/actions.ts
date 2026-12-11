@@ -1236,6 +1236,95 @@ function action(spec: ActionSpec): ActionSpec {
   return spec;
 }
 
+/** The export.run input shared by the action table and native server adapters. */
+export const exportRunInputSchema = z.strictObject({
+  format: z.enum(['pptx', 'pdf']),
+  mode: z
+    .enum(['native', 'flatten'])
+    .optional()
+    .describe(
+      'Defaults to flatten, the perfect mode: a 2x page raster over an invisible text layer, every page measured within 0.1 percent',
+    ),
+  theme: themes
+    .optional()
+    .describe('One file per theme; defaults to both, which also writes <deckId>-both.zip'),
+  fonts: z
+    .enum(['exact', 'standard'])
+    .optional()
+    .describe(
+      'The export font set: standard names Inter, Inter Medium, Inter Display and Inter Display Medium, exact names Inter Text 14 to Inter Text 26; defaults to standard',
+    ),
+  embedFonts: z
+    .boolean()
+    .optional()
+    .describe(
+      'Native mode only: embed the export faces as fntdata parts; off by default, and flatten never embeds (docs/pptx.md)',
+    ),
+  headings: z
+    .literal('raster')
+    .optional()
+    .describe('Write every heading as a PNG instead of a text box'),
+  rasterScale: z
+    .union([z.literal('auto'), z.literal(2), z.literal(3)])
+    .optional()
+    .describe(
+      'Device pixels per sheet pixel of the raster PNGs: auto (3x icons and marks, 2x the rest), 2 or 3',
+    ),
+  pictureScale: z
+    .literal([2, 3])
+    .optional()
+    .describe('The scale two-tone pictures are regenerated at from the one-bit image'),
+  excludeShareAlike: z
+    .boolean()
+    .optional()
+    .describe('Replace share-alike pictures with the paper plate and its credit'),
+  svgVector: z
+    .boolean()
+    .optional()
+    .describe(
+      'Write the vector of every svg picture and logo as asvg:svgBlip beside its PNG blip (docs/archive/rounds/VECTOR.md 4.6); on by default. false writes the PNG blip alone, which the parked control export.svg.vector selects',
+    ),
+  baseline: z
+    .enum(['libreoffice', 'none'])
+    .optional()
+    .describe(
+      'The renderer whose measured first-baseline constant offsets native text boxes (calibration.json); defaults to libreoffice, the verify renderer',
+    ),
+  verify: z
+    .boolean()
+    .optional()
+    .describe(
+      'Render the files back through LibreOffice and diff every page against the web render',
+    ),
+  slideIds: slideIdsOrAll.optional().describe("A subset to export; defaults to 'all'"),
+  includeSkipped: z
+    .boolean()
+    .optional()
+    .describe('Export the skipped slides too; left out by default'),
+  includeNotes: z.boolean().optional().describe('Carry the speaker notes; left out by default'),
+  includeComments: z
+    .boolean()
+    .optional()
+    .describe(
+      'Write the comment threads as classic p:cm parts, editors and owners only; left out by default',
+    ),
+  out: z.string().optional().describe('Output directory; defaults to .turboslide/export'),
+  batch: z
+    .strictObject({
+      index: z.number().int().nonnegative(),
+      of: z.number().int().positive(),
+      jobId: z.string().min(1),
+    })
+    .optional()
+    .describe(
+      'Hosted only (window and http): render one batch of slides of a batched export into the job',
+    ),
+  merge: z
+    .strictObject({ jobId: z.string().min(1) })
+    .optional()
+    .describe('Hosted only: build the file from the stored batches of the job'),
+});
+
 // ---------------------------------------------------------------------------------------------
 // The table
 
@@ -2808,93 +2897,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
     mutates: false,
     transports: A,
     milestone: 'M2',
-    input: z.strictObject({
-      format: z.enum(['pptx', 'pdf']),
-      mode: z
-        .enum(['native', 'flatten'])
-        .optional()
-        .describe(
-          'Defaults to flatten, the perfect mode: a 2x page raster over an invisible text layer, every page measured within 0.1 percent',
-        ),
-      theme: themes
-        .optional()
-        .describe('One file per theme; defaults to both, which also writes <deckId>-both.zip'),
-      fonts: z
-        .enum(['exact', 'standard'])
-        .optional()
-        .describe(
-          'The export font set: standard names Inter, Inter Medium, Inter Display and Inter Display Medium, exact names Inter Text 14 to Inter Text 26; defaults to standard',
-        ),
-      embedFonts: z
-        .boolean()
-        .optional()
-        .describe(
-          'Native mode only: embed the export faces as fntdata parts; off by default, and flatten never embeds (docs/pptx.md)',
-        ),
-      headings: z
-        .literal('raster')
-        .optional()
-        .describe('Write every heading as a PNG instead of a text box'),
-      rasterScale: z
-        .union([z.literal('auto'), z.literal(2), z.literal(3)])
-        .optional()
-        .describe(
-          'Device pixels per sheet pixel of the raster PNGs: auto (3x icons and marks, 2x the rest), 2 or 3',
-        ),
-      pictureScale: z
-        .literal([2, 3])
-        .optional()
-        .describe('The scale two-tone pictures are regenerated at from the one-bit image'),
-      excludeShareAlike: z
-        .boolean()
-        .optional()
-        .describe('Replace share-alike pictures with the paper plate and its credit'),
-      svgVector: z
-        .boolean()
-        .optional()
-        .describe(
-          'Write the vector of every svg picture and logo as asvg:svgBlip beside its PNG blip (docs/archive/rounds/VECTOR.md 4.6); on by default. false writes the PNG blip alone, which the parked control export.svg.vector selects',
-        ),
-      baseline: z
-        .enum(['libreoffice', 'none'])
-        .optional()
-        .describe(
-          'The renderer whose measured first-baseline constant offsets native text boxes (calibration.json); defaults to libreoffice, the verify renderer',
-        ),
-      verify: z
-        .boolean()
-        .optional()
-        .describe(
-          'Render the files back through LibreOffice and diff every page against the web render',
-        ),
-      slideIds: slideIdsOrAll.optional().describe("A subset to export; defaults to 'all'"),
-      includeSkipped: z
-        .boolean()
-        .optional()
-        .describe('Export the skipped slides too; left out by default'),
-      includeNotes: z.boolean().optional().describe('Carry the speaker notes; left out by default'),
-      includeComments: z
-        .boolean()
-        .optional()
-        .describe(
-          'Write the comment threads as classic p:cm parts, editors and owners only; left out by default',
-        ),
-      out: z.string().optional().describe('Output directory; defaults to .turboslide/export'),
-      batch: z
-        .strictObject({
-          index: z.number().int().nonnegative(),
-          of: z.number().int().positive(),
-          jobId: z.string().min(1),
-        })
-        .optional()
-        .describe(
-          'Hosted only (window and http): render one batch of slides of a batched export into the job',
-        ),
-      merge: z
-        .strictObject({ jobId: z.string().min(1) })
-        .optional()
-        .describe('Hosted only: build the file from the stored batches of the job'),
-    }),
+    input: exportRunInputSchema,
     output: exportReportSchema,
     cli: {
       omit: ['batch', 'merge'],

@@ -16,6 +16,9 @@
       "path": "../cli"
     },
     {
+      "path": "../../packages/export"
+    },
+    {
       "path": "../../packages/fonts"
     },
     {
