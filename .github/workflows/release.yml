@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.tag }}
+  group: release-publication
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +39,12 @@ jobs:
         with:
           bun-version: '1.4.4'
       - run: bun install --frozen-lockfile
+      - name: Require newest stable npm release
+        if: ${{ inputs.publish_npm }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          bun -e 'import { assertNpmReleaseTag } from "./scripts/release.ts"; const tags = Bun.spawnSync(["git", "tag", "--list", "v*"]); if (tags.exitCode) throw new Error("Cannot list release tags"); assertNpmReleaseTag(process.env.TAG, tags.stdout.toString().trim().split("\n"));'
       - name: Test asset validation
         run: bun test scripts/release-assets.test.ts scripts/release.test.ts scripts/prepare-runtime.test.ts
       - name: Verify the exact prebuilt application
@@ -109,7 +115,7 @@ jobs:
           package-manager-cache: false
       - run: bun install --frozen-lockfile
       - name: Install the publishing CLI
-        run: npm install --global npm@11.15.0 --ignore-scripts
+        run: npm install --global npm@11.21.0 --ignore-scripts
       - name: Verify the published packages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,11 +143,41 @@ jobs:
           version="${TAG#v}"
           client="$RUNNER_TEMP/slides-packages/dbx-tools-slides-$version.tgz"
           # An identical published version is safe to retry; never overwrite a version.
-          if npm view "@dbx-tools/slides@$version" dist.integrity --json > "$RUNNER_TEMP/npm-integrity.json" 2>/dev/null; then
+          if npm view "@dbx-tools/slides@$version" dist.integrity --json > "$RUNNER_TEMP/npm-integrity.json"; then
             expected="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')))" "$RUNNER_TEMP/npm-integrity.json")"
             actual="sha512-$(openssl dgst -sha512 -binary "$client" | openssl base64 -A)"
             test "$expected" = "$actual"
           else
+            node -e "const result = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); if (result.error?.code !== 'E404') throw new Error('Registry lookup failed; refusing to assume the version is unpublished')" "$RUNNER_TEMP/npm-integrity.json"
             npm publish "$client" --access public --tag latest --provenance
             echo "Published @dbx-tools/slides@$version to npm." >> "$GITHUB_STEP_SUMMARY"
           fi
+          # npm 11.21 supports OIDC for dist-tag changes as well as publication.
+          # Repair retries too, without republishing an immutable package version.
+          npm dist-tag add "@dbx-tools/slides@$version" latest
+      - name: Verify npm latest and public package install
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          latest="$(npm view @dbx-tools/slides dist-tags.latest --json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))")"
+          if [ "$latest" != "$version" ]; then
+            echo "npm latest is $latest, expected $version. Restore it with npm dist-tag add @dbx-tools/slides@$version latest using maintainer credentials." >&2
+            exit 1
+          fi
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          mkdir "$scratch/pinned" "$scratch/unpinned"
+          printf '{"private":true,"dependencies":{"@dbx-tools/slides":"%s"}}\n' "$version" > "$scratch/pinned/package.json"
+          (cd "$scratch/pinned" && BUN_INSTALL_CACHE_DIR="$scratch/pinned-cache" bun install)
+          printf '{"private":true}\n' > "$scratch/unpinned/package.json"
+          (cd "$scratch/unpinned" && BUN_INSTALL_CACHE_DIR="$scratch/unpinned-cache" bun add --exact @dbx-tools/slides)
+          actual="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/slides-packages/dbx-tools-slides-$version.tgz" | openssl base64 -A)"
+          expected="$(npm view "@dbx-tools/slides@$version" dist.integrity --json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))")"
+          test "$expected" = "$actual"
+          for consumer in pinned unpinned; do
+            installed="$(node -p "require(process.argv[1]).version" "$scratch/$consumer/node_modules/@dbx-tools/slides/package.json")"
+            test "$installed" = "$version"
+          done
+          echo "Verified fresh pinned and unpinned Bun installs of @dbx-tools/slides@$version and npm latest." >> "$GITHUB_STEP_SUMMARY"

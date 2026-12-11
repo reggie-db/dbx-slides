@@ -52,7 +52,11 @@ conflicts; conflicts, an unfinished operation or another worktree holding `main`
 release before any new tag or publication.
 `release.yml` verifies the assets, publishes GitHub first, then uses npm trusted publishing
 with `id-token: write` and provenance. Retries compare the existing npm tarball's integrity;
-they never overwrite an npm version or move a release tag.
+they never overwrite an npm version or move a release tag. npm publication accepts only the
+newest stable `vX.Y.Z` tag. Legacy and prerelease tags are GitHub-only. An existing version's
+matching integrity does not complete a release: the workflow also assigns `latest`, checks the
+registry tag, and installs the exact version with Bun in a clean disposable consumer against
+the public registry. Failure in any of those checks fails the workflow.
 
 Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets without
 npm credentials. npm publication remains enabled by default. Once npm is configured,
@@ -60,6 +64,9 @@ dispatch the same tag again with `publish_npm=true`; the workflow re-verifies th
 GitHub assets without replacing them, then publishes or stages the exact lightweight tarball.
 `bootstrap_npm=true` requires `publish_npm=true` and explicitly uses the repository's
 `NPM_TOKEN` secret for a direct initial publish. It does not stage a version.
+Use `bun run release --bootstrap-npm` only when npm trusted publishing has not yet been
+configured for this package; the ordinary command uses OIDC. This opt-in also supplies the
+token for a required `latest` dist-tag correction. Remove the secret after OIDC is configured.
 
 The committed Bun workspace lockfile uses empty registry transport fields, preserving pinned
 versions and integrity hashes while honoring each installer's configured registry. Do not

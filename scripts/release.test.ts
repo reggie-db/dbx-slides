@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  assertNpmReleaseTag,
   assertReleaseCheckout,
   integrateReleaseBranch,
   latestReleaseTag,
@@ -111,6 +113,14 @@ test('latest release selection orders semantic tags and ignores legacy and malfo
     'v0.1.10',
   );
   expect(latestReleaseTag(['v0.9.9', 'v1.0.0', 'v0.10.0'])).toBe('v1.0.0');
+});
+
+test('npm publication accepts only the newest stable tag', () => {
+  const tags = ['v2026.12.8-dbx.20', 'v0.1.0', 'v0.1.1', 'v0.2.0-rc.1'];
+  expect(() => assertNpmReleaseTag('v0.1.1', tags)).not.toThrow();
+  expect(() => assertNpmReleaseTag('v0.1.0', tags)).toThrow('newest stable tag v0.1.1');
+  expect(() => assertNpmReleaseTag('v2026.12.8-dbx.20', tags)).toThrow('stable');
+  expect(() => assertNpmReleaseTag('v0.2.0-rc.1', tags)).toThrow('stable');
 });
 
 function withReleaseRepository(
@@ -255,7 +265,7 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
         if?: string;
         needs?: string;
         permissions: Record<string, string>;
-        steps: { name?: string; run?: string; env?: Record<string, string> }[];
+        steps: { name?: string; if?: string; run?: string; env?: Record<string, string> }[];
       }
     >;
   };
@@ -272,6 +282,9 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
   )!;
   expect(verify.run).toContain('bootstrap_npm requires publish_npm=true');
   expect(verify.run).toContain('scripts/release-assets.ts --allow-published');
+  const stable = release.steps.find((step) => step.name === 'Require newest stable npm release')!;
+  expect(stable.run).toContain('assertNpmReleaseTag');
+  expect(stable.if).toBe('${{ inputs.publish_npm }}');
   const smoke = release.steps.find((step) => step.name === 'Check and smoke the exact packages')!;
   expect(smoke.run).toContain('bun scripts/smoke-slides-package.ts');
   expect(smoke.run).toContain('bunx publint@');
@@ -285,6 +298,14 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
   expect(publish.run).toContain('Missing NPM_TOKEN bootstrap secret');
   expect(publish.run).toContain('npm publish "$client"');
   expect(publish.run).toContain('dist.integrity');
+  expect(publish.run).toContain('npm dist-tag add "@dbx-tools/slides@$version" latest');
+  const installed = npm.steps.find(
+    (step) => step.name === 'Verify npm latest and public package install',
+  )!;
+  expect(installed.run).toContain('bun install');
+  expect(installed.run).toContain('dist-tags.latest');
+  expect(installed.run).toContain('BUN_INSTALL_CACHE_DIR="$scratch/pinned-cache"');
+  expect(installed.run).toContain('bun add --exact @dbx-tools/slides');
   for (const job of Object.values(workflow.jobs)) {
     for (const step of job.steps) {
       if (!step.run) continue;
@@ -297,6 +318,124 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
       expect(shell.exitCode).toBe(0);
     }
   }
+});
+
+function withNpmWorkflow(
+  stepName: string,
+  env: NodeJS.ProcessEnv,
+  check: (status: number, commands: string, diagnostic: string) => void,
+): void {
+  const directory = mkdtempSync(join(tmpdir(), 'slides-npm-workflow-'));
+  try {
+    const bin = join(directory, 'bin');
+    const packages = join(directory, 'slides-packages');
+    const calls = join(directory, 'commands');
+    mkdirSync(bin);
+    mkdirSync(packages);
+    writeFileSync(calls, '');
+    const archive = Buffer.from('identical immutable package');
+    writeFileSync(join(packages, 'dbx-tools-slides-0.1.1.tgz'), archive);
+    const stub = `#!${process.execPath}
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+const command = path.basename(process.argv[1]);
+fs.appendFileSync(process.env.CALLS, command + ' ' + args.join(' ') + '\\n');
+if (command === 'npm' && args[0] === 'view') {
+  if (args[2] === 'dist-tags.latest') {
+    console.log(JSON.stringify(process.env.LATEST || '0.1.1'));
+  } else if (process.env.VIEW_ERROR) {
+    console.log(JSON.stringify({error: {code: process.env.VIEW_ERROR}}));
+    process.exit(1);
+  } else {
+    console.log(JSON.stringify(process.env.INTEGRITY));
+  }
+} else if (command === 'bun') {
+  if (process.env.TARBALL_404) { console.error('tarball GET 404'); process.exit(1); }
+  const target = path.join(process.cwd(), 'node_modules/@dbx-tools/slides');
+  fs.mkdirSync(target, {recursive: true});
+  const version = args[0] === 'add' && process.env.UNPINNED_VERSION || '0.1.1';
+  fs.writeFileSync(path.join(target, 'package.json'), JSON.stringify({version}));
+}
+`;
+    for (const command of ['npm', 'bun']) {
+      const file = join(bin, command);
+      writeFileSync(file, stub);
+      chmodSync(file, 0o755);
+    }
+    const workflow = Bun.YAML.parse(
+      readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8'),
+    ) as { jobs: Record<string, { steps: { name?: string; run?: string }[] }> };
+    const step = workflow.jobs['publish-npm']!.steps.find((step) => step.name === stepName)!;
+    const child = Bun.spawnSync(['bash', '-euo', 'pipefail', '-c', step.run!], {
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        TAG: 'v0.1.1',
+        BOOTSTRAP_NPM: 'false',
+        RUNNER_TEMP: directory,
+        GITHUB_STEP_SUMMARY: join(directory, 'summary'),
+        INTEGRITY: `sha512-${createHash('sha512').update(archive).digest('base64')}`,
+        CALLS: calls,
+        ...env,
+      },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    check(child.exitCode, readFileSync(calls, 'utf8'), child.stderr.toString());
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('npm retry repairs latest without republishing identical package bytes', () => {
+  withNpmWorkflow('Publish with OIDC or bootstrap the initial package', {}, (code, calls) => {
+    expect(code).toBe(0);
+    expect(calls).not.toContain('npm publish');
+    expect(calls).toContain('npm dist-tag add @dbx-tools/slides@0.1.1 latest');
+  });
+});
+
+test('npm publishes a missing version then assigns latest', () => {
+  withNpmWorkflow(
+    'Publish with OIDC or bootstrap the initial package',
+    { VIEW_ERROR: 'E404' },
+    (code, calls) => {
+      expect(code).toBe(0);
+      expect(calls).toContain('--access public --tag latest --provenance');
+      expect(calls.indexOf('npm publish')).toBeLessThan(calls.indexOf('npm dist-tag add'));
+    },
+  );
+});
+
+test('npm refuses integrity mismatches and registry errors without publishing or retagging', () => {
+  for (const env of [{ INTEGRITY: 'sha512-mismatched' }, { VIEW_ERROR: 'E503' }]) {
+    withNpmWorkflow('Publish with OIDC or bootstrap the initial package', env, (code, calls) => {
+      expect(code).not.toBe(0);
+      expect(calls).not.toContain('npm publish');
+      expect(calls).not.toContain('npm dist-tag add');
+    });
+  }
+});
+
+test('npm verification fails on wrong latest, missing tarball or wrong unpinned version', () => {
+  for (const env of [
+    { LATEST: '2026.12.8-dbx.20' },
+    { TARBALL_404: 'true' },
+    { UNPINNED_VERSION: '2026.12.8-dbx.20' },
+  ]) {
+    withNpmWorkflow('Verify npm latest and public package install', env, (code) => {
+      expect(code).not.toBe(0);
+    });
+  }
+});
+
+test('npm verification requires fresh pinned and unpinned Bun installs', () => {
+  withNpmWorkflow('Verify npm latest and public package install', {}, (code, calls) => {
+    expect(code).toBe(0);
+    expect(calls).toContain('bun install');
+    expect(calls).toContain('bun add --exact @dbx-tools/slides');
+  });
 });
 
 test('the fork check uses scoped Bun commands without the upstream build or acceptance suite', async () => {
@@ -326,4 +465,7 @@ test('the fork check uses scoped Bun commands without the upstream build or acce
   expect(pkg.scripts['test:server']).toBe('bun run --filter @dbx-tools/slides-server test');
   expect(pkg.scripts.build).toBe('turbo run build');
   expect(pkg.scripts.check).toBe('node scripts/check.mjs');
+  const releaseSource = await Bun.file(new URL('./release.ts', import.meta.url)).text();
+  expect(releaseSource).toContain("'bootstrap-npm': { type: 'boolean' }");
+  expect(releaseSource).toContain("'bootstrap_npm=true'");
 });

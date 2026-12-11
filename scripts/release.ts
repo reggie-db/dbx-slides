@@ -41,6 +41,14 @@ export function latestReleaseTag(tags: readonly string[]): string | undefined {
     .sort((a, b) => Bun.semver.order(b.slice(1), a.slice(1)))[0];
 }
 
+/** A release retry must not move npm latest back to an older stable or legacy version. */
+export function assertNpmReleaseTag(tag: string, tags: readonly string[]): void {
+  if (!stableTag.test(tag))
+    throw new Error('npm publication requires a stable v<major>.<minor>.<patch> tag');
+  const latest = latestReleaseTag(tags);
+  if (latest !== tag) throw new Error(`npm publication requires newest stable tag ${latest}`);
+}
+
 function run(
   command: string[],
   options: { capture?: boolean; env?: NodeJS.ProcessEnv; cwd?: string } = {},
@@ -147,6 +155,7 @@ async function main(): Promise<void> {
       'no-dispatch': { type: 'boolean' },
       'no-wait': { type: 'boolean' },
       'no-branch': { type: 'boolean' },
+      'bootstrap-npm': { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -167,6 +176,7 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
   --no-push                   Stop after local tag and optional build
   --no-dispatch               Stop after staging draft assets
   --no-wait                   Return after workflow dispatch
+  --bootstrap-npm             Explicitly use NPM_TOKEN for npm publication
   --repo <owner/repo>         Repository (default: reggie-db/dbx-slides)
   --out <directory>           Local archive directory (default: release-out)
   --dry-run                   Inspect version without mutations
@@ -400,6 +410,7 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
       'main',
       '-f',
       `tag=${tag}`,
+      ...(values['bootstrap-npm'] ? ['-f', 'bootstrap_npm=true'] : []),
     ],
     { cwd: root },
   );

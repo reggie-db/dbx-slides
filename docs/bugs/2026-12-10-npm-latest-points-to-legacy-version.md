@@ -54,20 +54,29 @@ commit. Those paths do not correct the npm package's dist-tag.
 - The registry currently reports `2026.12.8-dbx.20` as `latest`.
 - The `v0.1.0` GitHub release contains the `dbx-slides-0.1.0-bun.tar.gz`,
   `dbx-tools-slides-0.1.0.tgz`, and `dbx-tools-slides-server-0.1.0.tgz` assets and their checksums.
+- Those npm metadata and tarball observations came from the configured corporate mirror, not
+  from a fresh public-registry consumer. A clean local pinned install also succeeds there.
+- `dbx-tools` Actions run `48702235996`, at commit
+  `054a1216dab57ae319812dd525a37f9a7a0a4c80`, failed fetching the public `0.1.0` tarball.
+- The `v0.1.0` release workflow run `48489863410` published GitHub assets but failed npm
+  publication with `ENEEDAUTH`. Mirror availability alone does not establish public publication.
 
 ## Root cause
 
 The registry state is confirmed. The later legacy publication assigned the default `latest`
-dist-tag after `0.1.0` had been published. The exact workflow path that allowed a legacy version
-to update the stable tag still needs confirmation.
+dist-tag after `0.1.0` had been published. `release.yml` allowed a legacy tag to run with
+`publish_npm=true` and unconditionally passed `--tag latest` to `npm publish`. On a retry of an
+existing version, its integrity check skipped the publish and never repaired a displaced tag.
 
 ## Fix
 
-- Move the `latest` dist-tag to `@dbx-tools/slides@0.1.0`.
-- Publish legacy calendar versions under an explicit non-default tag, or reject them once the
-  stable semantic release line exists.
-- Add a release check that verifies `latest` resolves to the selected stable release after
-  publication.
+- Publish `@dbx-tools/slides@0.1.1` as `latest`. Do not retag `0.1.0` first when the new stable
+  release can make the correction in the same publication.
+- Reject npm publication of legacy or older stable tags. Keep their GitHub-only release path.
+- On every npm run, including an immutable-version retry, assign `latest` to the newest stable
+  version; verify the tag and a clean consumer install from the public registry.
+- Check the pinned `0.1.0` tarball separately; the reported `dbx-tools` CI run used an exact
+  dependency, so moving `latest` does not resolve a missing tarball for that version.
 - Keep the immutable legacy package available unless repository policy explicitly authorizes
   removal.
 
@@ -79,5 +88,6 @@ Run:
 bunx npm view @dbx-tools/slides version dist-tags --json
 ```
 
-The command must report `0.1.0` for both the resolved version and the `latest` dist-tag. A clean
-unpinned installation must then install `@dbx-tools/slides@0.1.0`.
+The command must report `0.1.1` for both the resolved version and the `latest` dist-tag. A clean
+unpinned installation must then install `@dbx-tools/slides@0.1.1`. The pinned `0.1.0` install
+is a separate check for consumers still locked to the earlier version.

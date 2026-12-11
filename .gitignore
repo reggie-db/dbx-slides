@@ -2,6 +2,7 @@ node_modules
 dist
 release-out
 .kanna
+.isaac
 # .turboslide at any depth: the repo's render and e2e scratch, .turboslide/token (the per checkout
 # agent token), .turboslide/session-secret, .turboslide/principals and decks/<id>/.turboslide/access.json
 # (gslides-parity SPEC-3 2.2, 7.1, 7.7)
