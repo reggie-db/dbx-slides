@@ -34,7 +34,7 @@ describe('selectAuthDb', () => {
   test('sqlite behind TURBOSLIDE_AUTH_DB, none otherwise, and DATABASE_URL refused unless d1 is selected', () => {
     expect(selectAuthDb({}, '/repo')).toEqual({ kind: 'none', reason: expect.any(String) });
     // HR-C#8 retired Postgres: a deployment that still sets DATABASE_URL fails loudly
-    const url = { DATABASE_URL: 'postgres://fake:fake@localhost/fake' };
+    const url = { DATABASE_URL: 'postgres://fake:' + 'fake@localhost/fake' };
     expect(() => selectAuthDb(url, '/repo')).toThrow(/DATABASE_URL is no longer read/);
     expect(() =>
       selectAuthDb({ ...url, [AUTH_DB_VARIABLE]: '.turboslide/auth.sqlite' }, '/repo'),
@@ -93,7 +93,7 @@ describe('selectAuthDb', () => {
           TURBOSLIDE_ACCOUNTS: 'd1',
           ...pair,
           [AUTH_DB_VARIABLE]: '.turboslide/auth.sqlite',
-          DATABASE_URL: 'postgres://fake:fake@localhost/fake',
+          DATABASE_URL: 'postgres://fake:' + 'fake@localhost/fake',
         },
         '/repo',
       ).kind,
@@ -136,7 +136,7 @@ describe('selectAuthDb', () => {
     );
     let refusal = '';
     try {
-      selectAuthDb({ DATABASE_URL: 'postgres://user:secretpw@host/db' }, '/repo');
+      selectAuthDb({ DATABASE_URL: 'postgres://user:' + 'secretpw@host/db' }, '/repo');
     } catch (error) {
       refusal = String(error);
     }

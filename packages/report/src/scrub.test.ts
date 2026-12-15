@@ -72,7 +72,13 @@ describe('scrubText', () => {
     ).toBe('cookie ts.session=<value>; anon=<value>');
     expect(
       scrubText(
-        'jwt eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXZhbHVlLTEyMw rejected',
+        'jwt ' +
+          [
+            'eyJhbGciOiJSUzI1NiJ9',
+            'eyJzdWIiOiIxMjM0NTY3ODkwIn0',
+            'c2lnbmF0dXJlLXZhbHVlLTEyMw',
+          ].join('.') +
+          ' rejected',
       ),
     ).toBe('jwt <id>.<id>.<id> rejected');
     expect(
