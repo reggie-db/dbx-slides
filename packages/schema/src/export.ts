@@ -334,6 +334,18 @@ export const pageRasterEntrySchema = z.strictObject({
   fraction: z.number().min(0).max(1),
 }) satisfies z.ZodType<PageRasterEntry>;
 
+/** Result of rendering one hosted export batch, or a reason its pinned input became stale. */
+export const exportBatchResultSchema = z.union([
+  z.strictObject({
+    index: z.number().int().nonnegative(),
+    slides: z.number().int().nonnegative(),
+    ms: z.number().nonnegative(),
+    renderer: z.string(),
+  }),
+  z.strictObject({ stale: z.enum(['revision', 'asset']) }),
+]);
+export type ExportBatchResult = z.infer<typeof exportBatchResultSchema>;
+
 export const exportReportSchema = z.strictObject({
   deckId: slugSchema,
   revision: z.number().int().nonnegative(),

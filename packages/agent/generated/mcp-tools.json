@@ -30216,6 +30216,63 @@
       ],
       "additionalProperties": false
     },
+    "ExportRunOutput": {
+      "$id": "#/$defs/ExportRunOutput",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExportReport"
+        },
+        {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "slides": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "renderer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "slides",
+                "ms",
+                "renderer"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "stale": {
+                  "type": "string",
+                  "enum": [
+                    "revision",
+                    "asset"
+                  ]
+                }
+              },
+              "required": [
+                "stale"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      ]
+    },
     "ExportTextInput": {
       "$id": "#/$defs/ExportTextInput",
       "type": "object",
@@ -67655,7 +67712,7 @@
     {
       "name": "deck_export",
       "action": "export.run",
-      "description": "Exports the deck to PPTX in flatten (perfect, pixel identical) or native (editable text) mode and returns the verified report.",
+      "description": "Exports the deck to PPTX or PDF and returns an ExportReport. A hosted batch call returns batch progress or a stale-input result; merge returns the completed report.",
       "inputSchema": {
         "$id": "#/$defs/ExportRunInput",
         "type": "object",
@@ -67841,333 +67898,61 @@
         "additionalProperties": false
       },
       "outputSchema": {
-        "$id": "#/$defs/ExportReport",
-        "type": "object",
-        "properties": {
-          "deckId": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        "$id": "#/$defs/ExportRunOutput",
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ExportReport"
           },
-          "revision": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "pptx",
-              "pdf"
-            ]
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "native",
-              "flatten"
-            ]
-          },
-          "theme": {
-            "type": "string",
-            "enum": [
-              "light",
-              "dark"
-            ]
-          },
-          "fontSet": {
-            "type": "string",
-            "enum": [
-              "exact",
-              "standard"
-            ]
-          },
-          "fontSetVersion": {
-            "type": "string"
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "path": {
-                  "type": "string"
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "slides": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "renderer": {
+                    "type": "string"
+                  }
                 },
-                "bytes": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
+                "required": [
+                  "index",
+                  "slides",
+                  "ms",
+                  "renderer"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "stale": {
+                    "type": "string",
+                    "enum": [
+                      "revision",
+                      "asset"
+                    ]
+                  }
                 },
-                "sha256": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "path",
-                "bytes",
-                "sha256"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "fonts": {
-            "type": "object",
-            "properties": {
-              "embedded": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "requiredOnViewer": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "substitutedIn": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
+                "required": [
+                  "stale"
+                ],
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "embedded",
-              "requiredOnViewer",
-              "substitutedIn"
-            ],
-            "additionalProperties": false
-          },
-          "slides": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "slideId": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                },
-                "theme": {
-                  "type": "string",
-                  "enum": [
-                    "light",
-                    "dark"
-                  ]
-                },
-                "native": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9-]*$"
-                  }
-                },
-                "raster": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9-]*$"
-                  }
-                },
-                "sheet": {
-                  "type": "string"
-                },
-                "page": {
-                  "type": "object",
-                  "properties": {
-                    "format": {
-                      "type": "string",
-                      "enum": [
-                        "png-1bit",
-                        "png-palette",
-                        "png-rgba",
-                        "jpeg"
-                      ]
-                    },
-                    "bytes": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "colors": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "mismatch": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "fraction": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
-                    }
-                  },
-                  "required": [
-                    "format",
-                    "bytes",
-                    "colors",
-                    "mismatch",
-                    "fraction"
-                  ],
-                  "additionalProperties": false
-                },
-                "pictures": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "box": {
-                        "type": "array",
-                        "prefixItems": [
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "number"
-                          }
-                        ],
-                        "items": false,
-                        "minItems": 4,
-                        "maxItems": 4
-                      },
-                      "regenerated": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "box",
-                      "regenerated"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "verify": {
-                  "type": "object",
-                  "properties": {
-                    "mismatch": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "fraction": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
-                    },
-                    "scale": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "pictureMismatch": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "pictureFraction": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
-                    },
-                    "blocks": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "blockId": {
-                            "type": "string",
-                            "pattern": "^[a-z0-9][a-z0-9-]*$"
-                          },
-                          "dx": {
-                            "type": "number"
-                          },
-                          "dy": {
-                            "type": "number"
-                          },
-                          "dw": {
-                            "type": "number"
-                          },
-                          "ok": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "blockId",
-                          "dx",
-                          "dy",
-                          "dw",
-                          "ok"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "ref": {
-                      "type": "string"
-                    },
-                    "got": {
-                      "type": "string"
-                    },
-                    "diff": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "mismatch",
-                    "fraction",
-                    "blocks",
-                    "ref",
-                    "got",
-                    "diff"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "slideId",
-                "native",
-                "raster"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "geometryInBounds": {
-            "type": "boolean"
-          },
-          "perfect": {
-            "type": "boolean"
-          },
-          "passed": {
-            "type": "boolean"
-          },
-          "residual": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            ]
           }
-        },
-        "required": [
-          "deckId",
-          "revision",
-          "format",
-          "mode",
-          "theme",
-          "fontSet",
-          "fontSetVersion",
-          "files",
-          "fonts",
-          "slides",
-          "geometryInBounds",
-          "perfect",
-          "passed",
-          "residual"
-        ],
-        "additionalProperties": false
+        ]
       },
       "annotations": {
         "title": "Export",

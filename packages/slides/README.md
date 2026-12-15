@@ -39,9 +39,12 @@ not poison subsequent attempts. Runtime versions never follow GitHub's latest re
 
 The npm package contains no application assets, Sharp, browser automation or server imports.
 The GitHub server artifact contains only the embedded server and resources, not the standalone
-CLI or full Studio. Chrome/Chromium is not required. Native image dependencies are installed
-using the machine's configured package registry. Skills are loaded by the server from its
-commit-pinned cache or GitHub at boot.
+CLI or full Studio. Starting the server and editing do not require Chrome or Chromium. PPTX and
+PDF exports require an installed Chromium or Google Chrome; set `TURBOSLIDE_CHROME` to select an
+executable. Browser downloads are disabled unless `TURBOSLIDE_INSTALL_BROWSER=true` is set.
+Runtime dependencies, including Playwright and native image dependencies, are installed using the
+machine's configured package registry. Skills are loaded by the server from its commit-pinned
+cache or GitHub at boot.
 
 `@antfu/install-pkg` (`^2.1.0`) runs the frozen Bun dependency installation in the staged
 runtime directory. It does not modify the embedding application's package manifest, lockfile

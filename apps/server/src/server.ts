@@ -1,13 +1,18 @@
 // Loopback presentation server over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { createDispatcher } from '@turboslide/agent/dispatch';
+import { createDispatcher, InvalidInputError } from '@turboslide/agent/dispatch';
 import { bindRequestAuthor } from '@turboslide/agent/http/auth';
-import { handleActionRequest, isLocalRequest } from '@turboslide/agent/http/dispatch';
+import {
+  handleActionRequest,
+  isLocalRequest,
+  readJsonBody,
+  WRITE_BODY_LIMIT,
+} from '@turboslide/agent/http/dispatch';
 import { errorResponse, refuse } from '@turboslide/agent/http/errors';
 import { outlineOf, registerReadActions } from '@turboslide/agent/http/readers';
 import { inlineAssets } from '@turboslide/cli/assets';
@@ -22,6 +27,8 @@ import {
 } from '@turboslide/cli/render-actions';
 import type { RenderActionEnv } from '@turboslide/cli/render-actions';
 import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
+import { createBatchExports, withBrowserSlot } from '@turboslide/export/batch/jobs';
+import { isJobId, JOB_MAX_AGE_MS } from '@turboslide/export/batch/plan';
 import { exportPptx } from '@turboslide/export/export-pptx';
 import { exportPdf } from '@turboslide/export/pdf/build';
 import { createMcpHttpHandler, SESSION_HEADER } from '@turboslide/mcp/http';
@@ -173,6 +180,7 @@ type ViewerBackend = {
   store: DeckStore;
   dispatcher: ReturnType<typeof createDispatcher>;
   renderEnv: RenderActionEnv;
+  exports: ReturnType<typeof createBatchExports>;
 };
 type ViewerContext = {
   hosted: HostedDecks | null;
@@ -197,72 +205,103 @@ function exportRoot(stateDir: string, identity: ViewerIdentity, deckId: string):
   return join(stateDir, 'exports', digest(identity.principalId), deckId);
 }
 
+function pruneExportRoot(root: string, now: number = Date.now()): void {
+  if (!existsSync(root)) return;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const job = join(root, entry.name);
+    const stat = lstatSync(job, { throwIfNoEntry: false });
+    if (stat !== undefined && now - stat.mtimeMs > JOB_MAX_AGE_MS) {
+      rmSync(job, { recursive: true, force: true });
+    }
+  }
+}
+
 function registerExportAction(
   dispatcher: ReturnType<typeof createDispatcher>,
   options: {
     directory: string;
     root: string;
     store: DeckStore;
+    exports: ReturnType<typeof createBatchExports>;
+    ensureAssets: () => Promise<void>;
   },
 ): void {
   dispatcher.register('export.run', async (raw) => {
     const input = exportRunInputSchema.parse(raw);
-    if (input.batch !== undefined || input.merge !== undefined) {
-      throw new TypeError('Batched exports are not supported by the direct server');
-    }
     if (input.includeComments === true) {
       throw new TypeError('Comment export is not supported by the direct server');
     }
-    const document = (await options.store.read()).document;
-    const outDir = join(options.root, randomUUID());
-    const slideIds =
-      input.slideIds === undefined || input.slideIds === 'all' ? undefined : input.slideIds;
-    if (input.format === 'pdf') {
-      if (input.includeNotes === true) {
-        throw new TypeError('PDF exports do not carry speaker notes');
+    pruneExportRoot(options.root);
+    if (input.batch !== undefined && input.merge !== undefined) {
+      throw new TypeError('Choose either batch or merge, not both');
+    }
+    if ((input.batch !== undefined || input.merge !== undefined) && input.format !== 'pptx') {
+      throw new TypeError('Batched exports are PPTX only');
+    }
+    if (input.batch !== undefined) {
+      return await options.exports.batch(input.batch.jobId, input.batch.index, input.batch.of);
+    }
+    if (input.merge !== undefined) {
+      if (!isJobId(input.merge.jobId)) throw new TypeError('jobId must be a job id');
+      const outDir = join(options.root, input.merge.jobId);
+      try {
+        const merged = await options.exports.merge(input.merge.jobId, outDir);
+        return merged.result.merged;
+      } catch (error) {
+        rmSync(outDir, { recursive: true, force: true });
+        throw error;
       }
-      const themes = input.theme ?? [deckAppearance(document.deck)];
-      if (themes.length !== 1) {
-        throw new TypeError('A PDF export takes one theme');
+    }
+    return withBrowserSlot(async () => {
+      await options.ensureAssets();
+      const document = (await options.store.read()).document;
+      const outDir = join(options.root, randomUUID());
+      const slideIds =
+        input.slideIds === undefined || input.slideIds === 'all' ? undefined : input.slideIds;
+      if (input.format === 'pdf') {
+        if (input.includeNotes === true) {
+          throw new TypeError('PDF exports do not carry speaker notes');
+        }
+        const themes = input.theme ?? [deckAppearance(document.deck)];
+        if (themes.length !== 1) {
+          throw new TypeError('A PDF export takes one theme');
+        }
+        const result = await exportPdf({
+          deckDir: options.directory,
+          document,
+          outDir,
+          theme: themes[0],
+          ...(slideIds === undefined ? {} : { slideIds }),
+          ...(input.includeSkipped === true ? { includeSkipped: true } : {}),
+          verify: input.verify === true,
+        });
+        return result.report;
       }
-      const result = await exportPdf({
+      const result = await exportPptx({
         deckDir: options.directory,
         document,
         outDir,
-        theme: themes[0],
+        ...(input.mode === undefined ? {} : { mode: input.mode }),
+        themes: input.theme ?? ['light', 'dark'],
+        ...(input.fonts === undefined ? {} : { fonts: input.fonts }),
+        ...(input.embedFonts === true ? { embedFonts: true } : {}),
+        ...(input.excludeShareAlike === true ? { excludeShareAlike: true } : {}),
+        ...(input.baseline === undefined ? {} : { baseline: input.baseline }),
+        ...(input.headings === undefined ? {} : { headings: input.headings }),
+        ...(input.rasterScale === undefined ? {} : { rasterScale: input.rasterScale }),
+        ...(input.pictureScale === undefined ? {} : { pictureScale: input.pictureScale }),
+        ...(input.svgVector === false ? { svgVector: false } : {}),
         ...(slideIds === undefined ? {} : { slideIds }),
         ...(input.includeSkipped === true ? { includeSkipped: true } : {}),
-        verify: input.verify === true,
+        ...(input.includeNotes === true ? { includeNotes: true } : {}),
+        ...(input.verify === true ? { verify: { deckDir: options.directory } } : {}),
       });
-      return result.report;
-    }
-    const result = await exportPptx({
-      deckDir: options.directory,
-      document,
-      outDir,
-      ...(input.mode === undefined ? {} : { mode: input.mode }),
-      themes: input.theme ?? ['light', 'dark'],
-      ...(input.fonts === undefined ? {} : { fonts: input.fonts }),
-      ...(input.embedFonts === true ? { embedFonts: true } : {}),
-      ...(input.excludeShareAlike === true ? { excludeShareAlike: true } : {}),
-      ...(input.baseline === undefined ? {} : { baseline: input.baseline }),
-      ...(input.headings === undefined ? {} : { headings: input.headings }),
-      ...(input.rasterScale === undefined ? {} : { rasterScale: input.rasterScale }),
-      ...(input.pictureScale === undefined ? {} : { pictureScale: input.pictureScale }),
-      ...(input.svgVector === false ? { svgVector: false } : {}),
-      ...(slideIds === undefined ? {} : { slideIds }),
-      ...(input.includeSkipped === true ? { includeSkipped: true } : {}),
-      ...(input.includeNotes === true ? { includeNotes: true } : {}),
-      ...(input.verify === true ? { verify: { deckDir: options.directory } } : {}),
+      return result.merged;
     });
-    return result.merged;
   });
 }
 
-function exportedFile(
-  root: string,
-  requested: string,
-): { file: string; job: string; type: string } {
+function exportedFile(root: string, requested: string): { file: string; type: string } {
   if (!existsSync(root) || !existsSync(requested)) throw new RangeError('Unknown export file');
   const realRoot = realpathSync(root);
   const realFile = realpathSync(requested);
@@ -289,7 +328,7 @@ function exportedFile(
           ? 'application/zip'
           : null;
   if (type === null) throw new RangeError('Unknown export file');
-  return { file: realFile, job: dirname(realFile), type };
+  return { file: realFile, type };
 }
 
 export async function startServer(options: ServerOptions) {
@@ -404,6 +443,18 @@ export async function startServer(options: ServerOptions) {
           const { store } = await ensureDeck(id);
           const dispatcher = createDispatcher();
           const deps = { store, lint: lintLists() };
+          const root = exportRoot(stateDir, identity, id);
+          const ensureAssets = async () => {
+            if (hosted !== null) await hosted.ensureAssets(id);
+          };
+          const exports = createBatchExports({
+            directory: decks.get(id)!.directory,
+            store,
+            client:
+              scoped ??
+              diskBlobClient(join(stateDir, 'export-batches', digest(identity.principalId))),
+            ensureAssets,
+          });
           registerReadActions(dispatcher, {
             load: async () => (await store.read()).document,
             lint: deps.lint,
@@ -421,8 +472,10 @@ export async function startServer(options: ServerOptions) {
           registerRenderActions(dispatcher, renderEnv);
           registerExportAction(dispatcher, {
             directory: decks.get(id)!.directory,
-            root: exportRoot(stateDir, identity, id),
+            root,
             store,
+            exports,
+            ensureAssets,
           });
           dispatcher.register('deck.create', async (input) => {
             const given = input as Omit<CreateDeckInput, 'from'> & {
@@ -496,13 +549,14 @@ export async function startServer(options: ServerOptions) {
                   ? removeDeck(decksDir, deckId, { baseRevision })
                   : await hosted.remove(deckId, baseRevision);
               backends.delete(deckId);
+              rmSync(exportRoot(stateDir, identity, deckId), { recursive: true, force: true });
               await refreshDecks();
               return result;
             } catch (error) {
               return mapStale(error);
             }
           });
-          return { store, dispatcher, renderEnv };
+          return { store, dispatcher, renderEnv, exports };
         })();
         backends.set(id, cached);
       }
@@ -515,7 +569,7 @@ export async function startServer(options: ServerOptions) {
   };
 
   const contextFor = (identity: ViewerIdentity): Promise<ViewerContext> => {
-    const key = blob === null ? 'files' : identity.principalId;
+    const key = identity.principalId;
     let context = contexts.get(key);
     if (context === undefined) {
       context = createContext(identity).catch((error) => {
@@ -622,7 +676,7 @@ export async function startServer(options: ServerOptions) {
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: options.port,
-    async fetch(request) {
+    async fetch(request, nativeServer) {
       const headers = {
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
@@ -634,6 +688,13 @@ export async function startServer(options: ServerOptions) {
         return new Response('Not found', { status: 404, headers });
       }
       const path = basePath ? url.pathname.slice(basePath.length) || '/' : url.pathname;
+      if (
+        path === `${VIEWER_PATHS.actions}export.run` ||
+        path.startsWith(VIEWER_PATHS.export) ||
+        path === VIEWER_PATHS.mcp
+      ) {
+        nativeServer.timeout(request, 0);
+      }
       if (!isLocalRequest(request, {})) {
         return new Response('Local access only', { status: 403, headers });
       }
@@ -776,12 +837,13 @@ export async function startServer(options: ServerOptions) {
           const context = await contextFor(identity);
           await context.refreshDecks();
           if (!context.decks.has(deckId)) throw new RangeError('Unknown presentation');
-          const selected = exportedFile(exportRoot(stateDir, identity, deckId), file);
+          const root = exportRoot(stateDir, identity, deckId);
+          pruneExportRoot(root);
+          const selected = exportedFile(root, file);
           const bytes =
             request.method === 'HEAD'
               ? null
               : new Uint8Array(await Bun.file(selected.file).arrayBuffer());
-          if (request.method !== 'HEAD') rmSync(selected.job, { recursive: true, force: true });
           return new Response(bytes, {
             headers: {
               ...headers,
@@ -789,6 +851,55 @@ export async function startServer(options: ServerOptions) {
               'Content-Disposition': `attachment; filename="${basename(selected.file)}"`,
             },
           });
+        } catch (error) {
+          return errorResponse(error);
+        }
+      }
+
+      if (path.startsWith(VIEWER_PATHS.export)) {
+        if (request.method !== 'POST') {
+          return new Response('Method not allowed', {
+            status: 405,
+            headers: { ...headers, Allow: 'POST' },
+          });
+        }
+        if (request.headers.get('origin') !== url.origin) {
+          return new Response('Same-origin requests only', { status: 403, headers });
+        }
+        try {
+          const deckId = decodeURIComponent(path.slice(VIEWER_PATHS.export.length));
+          const context = await contextFor(identity);
+          await context.refreshDecks();
+          if (!context.decks.has(deckId)) throw new RangeError('Unknown presentation');
+          const backend = await context.backend(deckId);
+          const cancel = url.searchParams.get('cancel');
+          if (cancel !== null) {
+            const result = await backend.exports.cancel(cancel);
+            rmSync(join(exportRoot(stateDir, identity, deckId), cancel), {
+              recursive: true,
+              force: true,
+            });
+            return Response.json(result, { headers });
+          }
+          if (url.searchParams.get('start') !== '1') {
+            throw new TypeError('Use start=1 or cancel=<jobId>');
+          }
+          const body = await readJsonBody(request, WRITE_BODY_LIMIT);
+          if (!body.ok) return body.response;
+          const parsed = exportRunInputSchema.safeParse({
+            format: 'pptx',
+            ...(body.value as object),
+          });
+          if (!parsed.success) throw new InvalidInputError('export.run', parsed.error.issues);
+          const input = parsed.data;
+          if (
+            input.batch !== undefined ||
+            input.merge !== undefined ||
+            input.includeComments === true
+          ) {
+            throw new TypeError('Batch start does not accept batch, merge, or comments');
+          }
+          return Response.json(await backend.exports.start(input), { headers });
         } catch (error) {
           return errorResponse(error);
         }

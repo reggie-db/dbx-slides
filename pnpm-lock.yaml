@@ -801,6 +801,9 @@ importers:
       '@turboslide/schema':
         specifier: workspace:*
         version: link:../schema
+      '@turboslide/store':
+        specifier: workspace:*
+        version: link:../store
       '@turboslide/theme':
         specifier: workspace:*
         version: link:../theme

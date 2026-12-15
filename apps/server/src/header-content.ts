@@ -4,6 +4,7 @@ import { el } from '@turboslide/render/html';
 
 import { HeaderContentInput } from '@dbx-tools/slides/options';
 import type { HeaderContentOptions } from '@dbx-tools/slides/options';
+
 export { HeaderContentInput };
 export type { HeaderContentOptions };
 

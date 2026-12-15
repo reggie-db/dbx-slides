@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 /** Release launchers supply prebuilt browser assets. Source development builds them on demand. */
 import { EMBEDDED_RUNTIME_ENV } from '@dbx-tools/slides/options';
+
 export const BROWSER_ASSETS_VARIABLE = EMBEDDED_RUNTIME_ENV.browserAssets;
 export const EDITOR_ASSETS = ['editor.js', 'editor.css'] as const;
 export const VIEWER_RUNTIME_FILE = 'runtime.js';

@@ -1,6 +1,6 @@
 // IPC entry point used by @dbx-tools/slides. The native process owns all runtime-only imports.
 import { loadSkills } from '@turboslide/mcp/skills';
-import { type ServerCliOptions } from '@dbx-tools/slides/options';
+import type { ServerCliOptions } from '@dbx-tools/slides/options';
 import { ParentMessageSchema } from '@dbx-tools/slides/protocol';
 import { launchServer } from './launch.ts';
 
@@ -15,7 +15,7 @@ async function close(): Promise<void> {
       await running.closeStorage();
       running = undefined;
     }
-    process.disconnect?.();
+    if (process.connected) process.disconnect();
   })();
   await closing;
 }

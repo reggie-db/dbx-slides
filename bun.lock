@@ -265,6 +265,7 @@
         "@turboslide/headless": "workspace:*",
         "@turboslide/render": "workspace:*",
         "@turboslide/schema": "workspace:*",
+        "@turboslide/store": "workspace:*",
         "@turboslide/theme": "workspace:*",
         "jszip": "catalog:",
         "pixelmatch": "catalog:",

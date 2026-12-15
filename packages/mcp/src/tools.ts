@@ -90,6 +90,14 @@ function asObjectSchema(schema: JsonSchema): ObjectSchema {
 /** The structuredContent shape for an output schema: an object as is, an array under `items`, anything else under `value`. */
 export function outputShape(outputSchema: JsonSchema): ToolEntry['shape'] {
   if (outputSchema.type === 'object') return 'object';
+  const alternatives = outputSchema.anyOf ?? outputSchema.oneOf;
+  if (
+    Array.isArray(alternatives) &&
+    alternatives.length > 0 &&
+    alternatives.every((candidate) => isRecord(candidate) && outputShape(candidate) === 'object')
+  ) {
+    return 'object';
+  }
   if (outputSchema.type === 'array') return 'items';
   return 'value';
 }
@@ -100,7 +108,7 @@ export function outputShape(outputSchema: JsonSchema): ToolEntry['shape'] {
  * and the `#/definitions/...` references inside the inner schema resolve from the document root.
  */
 function wrappedOutputSchema(outputSchema: JsonSchema, shape: ToolEntry['shape']): JsonSchema {
-  if (shape === 'object') return outputSchema;
+  if (shape === 'object') return { ...outputSchema, type: 'object' };
   const { definitions, $defs, $schema, ...inner } = outputSchema;
   const defs = {
     ...($schema === undefined ? {} : { $schema }),
