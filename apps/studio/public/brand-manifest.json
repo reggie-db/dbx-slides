@@ -107,8 +107,8 @@
       "kind": "built"
     },
     "apps/studio/public/manifest.webmanifest": {
-      "bytes": 987,
-      "sha256": "527795383f721ad97eef3e8b568deaf9ec2691fcf165e15a143d3e037c12ece3",
+      "bytes": 965,
+      "sha256": "26d99b971bdcae3a5a74ea761ff6bc785ac52521a30d7be8609e0810df21e38d",
       "kind": "built"
     },
     "apps/studio/public/og/turboslide.png": {
@@ -123,7 +123,7 @@
     },
     "packages/theme/brand/facts.json": {
       "bytes": 37283,
-      "sha256": "988e16f3c86a5519a39ce07bfd002b7a25006cf338531b0eaa8d605d1260ad46",
+      "sha256": "ea545323c947d6315cc37d03475b888ce358ebc29c9c32edf9b4c5718b459982",
       "kind": "facts"
     },
     "packages/theme/brand/hero.recipe.json": {

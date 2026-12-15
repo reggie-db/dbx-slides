@@ -69,7 +69,8 @@ import {
   slideOrder,
   slideTitle,
 } from '@turboslide/schema/deck';
-import { describeMutation, diffDecks } from '@turboslide/schema/diff';
+import type { RunChange } from '@turboslide/schema/diff';
+import { describeMutation, diffDecks, runChanges } from '@turboslide/schema/diff';
 import { ConflictError } from '@turboslide/schema/errors';
 import type { Finding } from '@turboslide/schema/findings';
 import { freeLayoutSlideId, layoutEntry } from '@turboslide/schema/layouts';
@@ -119,7 +120,7 @@ import {
 } from '@turboslide/schema/freeform';
 import type { Author, BlockSlot, Lease, Mutation, Version } from '@turboslide/schema/mutations';
 import { slideFieldOf, slideFieldPath } from '@turboslide/schema/mutations';
-import type { Advance, Effect, NewEffect, Schedule, Transition } from '@turboslide/schema/motion';
+import type { Effect, NewEffect, Schedule, Transition } from '@turboslide/schema/motion';
 import {
   effectFromInput,
   effectSchema,
@@ -129,7 +130,6 @@ import {
   freeEffectId,
   moveEffect,
   scheduleOf,
-  slideAdvance,
   slideTransition,
 } from '@turboslide/schema/motion';
 import { getAt, jsonEqual, setAt } from '@turboslide/schema/pointer';
@@ -3594,6 +3594,8 @@ export type VersionDiffResult = {
   from: number;
   to: number;
   mutations: Mutation[];
+  /** the runs whose words or marks changed between the two documents, underlined or struck */
+  runs: RunChange[];
   byAuthor: {
     author: Author;
     blocks: { slideId: string; blockId?: string; ops: Mutation['op'][] }[];
@@ -3635,7 +3637,11 @@ function authorKey(author: Author): string {
  * The mutations between two revisions grouped by touched block and by author (SPEC-3 5.7, 0.44):
  * the data behind Show changes. The range follows diff.run (from omitted with staged is the last
  * named version; to defaults to the current revision); the records inside the range attribute
- * every mutation to its author, so a version's authors group the touched blocks.
+ * every mutation to its author, so a version's authors group the touched blocks. The runs whose
+ * words or marks changed (`runs`) are read from the two documents (schema diff.ts
+ * `runChanges`): the mutations are diffDecks', which write a changed Text whole (`block.set`,
+ * `slide.set`) and carry no text op for the underline, and over several records the runs are
+ * what the range changed, not every keystroke inside it.
  */
 export async function versionDiff(
   deps: StoreActionDeps,
@@ -3688,6 +3694,7 @@ export async function versionDiff(
     from: range.from,
     to: range.to,
     mutations,
+    runs: runChanges(before, after),
     byAuthor: [...groups.values()].map((group) => ({
       author: group.author,
       blocks: [...group.blocks.values()],
@@ -4016,7 +4023,7 @@ export async function slideSetBackgroundPicture(
 
 // ---------------------------------------------------------------------------------------------
 // The slide clock (HTML-SLIDES-DESIGN 2.4): motion.list, add, set, remove and move, and
-// slide.transition and slide.advance. Every effect write is one slide.set of the slide's whole
+// slide.transition. Every effect write is one slide.set of the slide's whole
 // /effects, so two writers follow slide.set's last-writer rule and no index pointer goes stale;
 // the reducer's validation refuses an effect the schema refuses, with the pointer and a sentence.
 
@@ -4034,7 +4041,6 @@ export type SlideTransitionInput = Rev & {
   slideIds?: string[];
   transition: Transition | null;
 };
-export type SlideAdvanceInput = Rev & { slideIds?: string[]; advance: Advance | null };
 export type MotionWriteResult = {
   slideId: string;
   effects: Effect[];
@@ -4045,7 +4051,6 @@ export type MotionListResult = {
   slideId: string;
   effects: Effect[];
   transition: Transition | null;
-  advance: Advance | null;
   schedule: Schedule;
   dangling: string[];
   revision: number;
@@ -4128,7 +4133,6 @@ export async function motionList(
     slideId: slide.id,
     effects,
     transition: transition ?? null,
-    advance: slideAdvance(document.deck.defaults, slide) ?? null,
     schedule: scheduleOf(slide, { blocks, ...(transition !== undefined ? { transition } : {}) }),
     dangling: effects.filter((effect) => !blocks.has(effect.block)).map((effect) => effect.id),
     revision: document.deck.revision,
@@ -4218,47 +4222,32 @@ export async function motionMove(
 }
 
 /**
- * slide.transition and slide.advance: one slide.set per named slide, or one deck.set of the
- * deck's default when no slide ids are given; null removes the field.
+ * slide.transition: one slide.set per named slide, or one deck.set of the deck's default when no
+ * slide ids are given; null removes the field.
  */
-async function writeSlideOrDeckField(
-  deps: StoreActionDeps,
-  ctx: WriteContext,
-  input: Rev & { slideIds?: string[] },
-  field: 'transition' | 'advance',
-  value: Transition | Advance | null,
-): Promise<{ slideIds: string[]; revision: number }> {
-  const current = (await deps.store.read()).document;
-  const slides = input.slideIds === undefined ? [] : slidesInOrder(current, input.slideIds);
-  const mutations: Mutation[] =
-    input.slideIds === undefined
-      ? [{ op: 'deck.set', path: `/defaults/${field}`, ...(value !== null ? { value } : {}) }]
-      : slides.map((slide) => ({
-          op: 'slide.set',
-          slideId: slide.id,
-          path: `/${field}`,
-          ...(value !== null ? { value } : {}),
-        }));
-  const committed = await commit(deps, ctx, input.baseRevision, mutations);
-  return { slideIds: slides.map((slide) => slide.id), revision: committed.revision };
-}
-
 export async function slideSetTransition(
   deps: StoreActionDeps,
   ctx: WriteContext,
   input: SlideTransitionInput,
 ): Promise<{ slideIds: string[]; transition: Transition | null; revision: number }> {
-  const written = await writeSlideOrDeckField(deps, ctx, input, 'transition', input.transition);
-  return { ...written, transition: input.transition };
-}
-
-export async function slideSetAdvance(
-  deps: StoreActionDeps,
-  ctx: WriteContext,
-  input: SlideAdvanceInput,
-): Promise<{ slideIds: string[]; advance: Advance | null; revision: number }> {
-  const written = await writeSlideOrDeckField(deps, ctx, input, 'advance', input.advance);
-  return { ...written, advance: input.advance };
+  const current = (await deps.store.read()).document;
+  const slides = input.slideIds === undefined ? [] : slidesInOrder(current, input.slideIds);
+  const value = input.transition;
+  const mutations: Mutation[] =
+    input.slideIds === undefined
+      ? [{ op: 'deck.set', path: '/defaults/transition', ...(value !== null ? { value } : {}) }]
+      : slides.map((slide) => ({
+          op: 'slide.set',
+          slideId: slide.id,
+          path: '/transition',
+          ...(value !== null ? { value } : {}),
+        }));
+  const committed = await commit(deps, ctx, input.baseRevision, mutations);
+  return {
+    slideIds: slides.map((slide) => slide.id),
+    transition: value,
+    revision: committed.revision,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4574,9 +4563,5 @@ export function registerStoreActions(dispatcher: Dispatcher, deps: StoreActionDe
   dispatcher.register(
     'slide.transition',
     on<SlideTransitionInput>((i, c) => slideSetTransition(deps, c, i)),
-  );
-  dispatcher.register(
-    'slide.advance',
-    on<SlideAdvanceInput>((i, c) => slideSetAdvance(deps, c, i)),
   );
 }

@@ -1,17 +1,36 @@
 import { useState } from 'react';
 
+import type { Version } from '@turboslide/schema/mutations';
+
 import { Dialog, DialogCheck, DialogField } from '../Dialog';
 import { useEditorShell } from '../editor-shell-context';
 import { DIALOGS } from '../menus/strings';
 import { tipProps } from '../Tooltip';
+import { formatWhen } from '../VersionsPanel';
+
+/** The lead that names the version a copy holds, worded as the Version history panel words it. */
+function versionLead(version: Version): string {
+  const when = formatWhen(version.createdAt);
+  return version.note !== '' ? `${version.note}, ${when}` : `The version of ${when}`;
+}
 
 /**
  * File > Make a copy (gslides-parity SPEC 2.1, 6.5, 12 "Dialogs"; SPEC-3 5.3): Name prefilled
  * "Copy of <title>" and selected, Remove speaker notes, "Copy comments" under it (unticked,
  * Google's default; `deck.copy { copyComments }`), Make a copy. `selected` copies the filmstrip's
- * selection only. One `deck.copy`; the copy opens in a new tab.
+ * selection only. `version` (Version history > a version's More > Make a copy, SPEC-3 5.7)
+ * copies the document at that version, `deck.copy { atRevision }`, and the lead names it. One
+ * `deck.copy`; the copy opens in a new tab. A copier who may not take the speaker notes out of the
+ * deck (no `exportNotes`: a viewer, a commenter) gets a copy without them whatever the box says
+ * (the studio's access.ts `copyShapeFor`), so the box shows them removed and cannot be cleared.
  */
-export function MakeCopyDialog({ selected = false }: { selected?: boolean }) {
+export function MakeCopyDialog({
+  selected = false,
+  version,
+}: {
+  selected?: boolean;
+  version?: Version;
+}) {
   const shell = useEditorShell();
   const { input } = shell;
   const title = input.document.deck.title;
@@ -21,6 +40,9 @@ export function MakeCopyDialog({ selected = false }: { selected?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const slideIds = selected ? [...(input.selectedSlideIds ?? [input.slideId])] : undefined;
+  const mayTakeNotes =
+    input.capabilities === undefined || input.capabilities.includes('exportNotes');
+  const withoutNotes = removeNotes || !mayTakeNotes;
 
   const run = () => {
     const trimmed = name.trim();
@@ -34,7 +56,8 @@ export function MakeCopyDialog({ selected = false }: { selected?: boolean }) {
         id: input.deckId,
         name: trimmed,
         ...(slideIds === undefined ? {} : { slideIds }),
-        ...(removeNotes ? { removeNotes: true } : {}),
+        ...(version === undefined ? {} : { atRevision: version.revision }),
+        ...(withoutNotes ? { removeNotes: true } : {}),
         ...(copyComments ? { copyComments: true } : {}),
         baseRevision: input.revision,
       })
@@ -69,7 +92,9 @@ export function MakeCopyDialog({ selected = false }: { selected?: boolean }) {
       lead={
         selected
           ? `${slideIds?.length ?? 0} selected slide${(slideIds?.length ?? 0) === 1 ? '' : 's'}`
-          : undefined
+          : version !== undefined
+            ? versionLead(version)
+            : undefined
       }
       onClose={shell.closeDialog}
       control="dialog.makeCopy"
@@ -104,10 +129,15 @@ export function MakeCopyDialog({ selected = false }: { selected?: boolean }) {
       </DialogField>
       <DialogCheck
         label={DIALOGS.makeCopy.removeNotes}
-        checked={removeNotes}
+        checked={withoutNotes}
         onChange={setRemoveNotes}
+        disabled={!mayTakeNotes}
         control="dialog.makeCopy.removeNotes"
-        doc="The copy carries no speaker notes"
+        doc={
+          mayTakeNotes
+            ? 'The copy carries no speaker notes'
+            : 'Your access to this presentation leaves its speaker notes out of the copy'
+        }
       />
       {input.comments !== undefined &&
       (input.capabilities === undefined || input.capabilities.includes('readComments')) ? (

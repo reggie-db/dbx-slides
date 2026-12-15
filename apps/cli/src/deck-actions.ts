@@ -112,7 +112,10 @@ export function deckList(decksDir: string, input: DeckListInput = {}): DeckHead[
   return listDeckHeads(decksDir, input.includeTrashed === true ? { includeTrashed: true } : {});
 }
 
-/** deck.copy: the source's revision must be the one the caller read. */
+/**
+ * deck.copy: the source's revision must be the one the caller read; with `atRevision` the copy
+ * holds the document at that revision, rebuilt from the folder's version log (store copyDeck).
+ */
 export function deckCopy(decksDir: string, input: DeckCopyInput): CopyDeckResult {
   return mapStale(() => {
     const dir = join(decksDir, input.id);

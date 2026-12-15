@@ -74,6 +74,7 @@ import { canonicalJson, parseJson } from '@turboslide/schema/json';
 import { validateDeck } from '@turboslide/schema/validate';
 
 import { STATE_DIR, loadDeckDir, writeManifest } from './file-store.ts';
+import { documentAtRevisionOf, readVersions } from './versions.ts';
 
 /** The folder under decks/ that holds the template records. */
 export const TEMPLATES_DIR = 'templates';
@@ -1194,11 +1195,36 @@ export type CopyDeckInput = {
   /** leave the speaker notes out of the copy */
   removeNotes?: boolean;
   /**
+   * leave the skipped slides out of the copy, as if the deck had none: a named skipped slide is
+   * refused as a missing one is. No action input carries it; the studio sets it for a copier who
+   * may not see skipped slides (`readSkipped`; apps/studio/src/server/access.ts copyShapeFor)
+   */
+  removeSkipped?: boolean;
+  /**
    * carry the comment threads (the polish round, docs/archive/rounds/POLISH.md item 98): the sidecar's index
    * and thread files copied under the new id; off, the copy starts with no comments, Google's
    * default
    */
   copyComments?: boolean;
+  /**
+   * copy the deck as it was at this revision (Version history > a version's More > Make a copy):
+   * the document the version log rebuilds, with the assets folder whole as today; the current
+   * document when absent or when it names the current revision. A revision the log does not
+   * reach is a RangeError.
+   */
+  atRevision?: number;
+};
+
+/** What copyDeck takes besides the input: the clock, and the document at `atRevision` when the caller read it. */
+export type CopyDeckOptions = CreateDeckOptions & {
+  /**
+   * The source document at `input.atRevision`, read through the deck's store by a caller whose
+   * folder may not hold the log down to that revision: a Blob mirror holds the newest records
+   * alone and reads a snapshot or the older log on demand (blob-store.ts `documentAtRevision`).
+   * Absent, copyDeck rebuilds the document from the folder's version log, which the file and tmp
+   * stores hold whole.
+   */
+  documentAtRevision?: DeckDocument;
 };
 
 export type CopyDeckResult = {
@@ -1229,20 +1255,26 @@ function withoutNotes(slide: Slide): Slide {
 
 /**
  * The document of a copy: the named slides (every slide when none are named) in deck order, the
- * sections that keep a slide, every asset, the notes unless removed, revision 0 and fresh stamps.
- * A named slide the deck lacks is a RangeError; a selection that leaves no slide is a TypeError.
+ * sections that keep a slide, every asset, the notes unless removed, the skipped slides unless
+ * removed, revision 0 and fresh stamps. A named slide the deck lacks, or a skipped one when they
+ * are removed, is a RangeError; a selection that leaves no slide is a TypeError.
  */
 export function copyDocument(
   source: DeckDocument,
-  input: Pick<CopyDeckInput, 'slideIds' | 'removeNotes'> & { deckId: string; title: string },
+  input: Pick<CopyDeckInput, 'slideIds' | 'removeNotes' | 'removeSkipped'> & {
+    deckId: string;
+    title: string;
+  },
   now: string,
 ): DeckDocument {
-  const order = slideOrder(source.deck);
+  const removed = (id: string): boolean =>
+    input.removeSkipped === true && source.slides[id]?.skip === true;
+  const order = slideOrder(source.deck).filter((id) => !removed(id));
   let keep: Set<string>;
   if (input.slideIds === undefined) keep = new Set(order);
   else {
     for (const id of input.slideIds) {
-      if (source.slides[id] === undefined)
+      if (source.slides[id] === undefined || removed(id))
         throw new RangeError(`No slide "${id}" in ${source.deck.id}`);
     }
     keep = new Set(input.slideIds);
@@ -1273,14 +1305,31 @@ export function copyDocument(
 }
 
 /**
+ * The document a copy starts from: the folder's current document, or with `atRevision` the
+ * document at that revision, the caller's when it read one (CopyDeckOptions) and else the one the
+ * folder's version log rebuilds.
+ */
+function sourceDocument(
+  sourceDir: string,
+  atRevision: number | undefined,
+  read: DeckDocument | undefined,
+): DeckDocument {
+  const current = loadDeckDir(sourceDir).document;
+  if (atRevision === undefined || atRevision === current.deck.revision) return current;
+  return read ?? documentAtRevisionOf(current, readVersions(sourceDir), atRevision);
+}
+
+/**
  * Make a copy (gslides-parity SPEC 6.5, 7.5 deck.copy): decks/<newId> from decks/<id> with a new
- * title, the named slides, the assets folder copied whole, no version log and no leases. The
- * copy is read back through the validator before the result is returned.
+ * title, the named slides, the assets folder copied whole, no version log and no leases. With
+ * `atRevision` the copy holds the document at that revision (an earlier version) and every slide
+ * id it names is read from that document. The copy is read back through the validator before the
+ * result is returned.
  */
 export function copyDeck(
   decksDir: string,
   input: CopyDeckInput,
-  options: CreateDeckOptions = {},
+  options: CopyDeckOptions = {},
 ): CopyDeckResult {
   const sourceDir = requireDeckDir(decksDir, input.id);
   const title = input.name.trim();
@@ -1296,7 +1345,7 @@ export function copyDeck(
   if (deckFolderTaken(dir))
     throw new TypeError(`decks/${deckId} exists already; pick another name`);
   const now = (options.now ?? (() => new Date().toISOString()))();
-  const source = loadDeckDir(sourceDir).document;
+  const source = sourceDocument(sourceDir, input.atRevision, options.documentAtRevision);
   const document = copyDocument(
     source,
     {
@@ -1304,6 +1353,7 @@ export function copyDeck(
       title,
       ...(input.slideIds !== undefined ? { slideIds: input.slideIds } : {}),
       ...(input.removeNotes !== undefined ? { removeNotes: input.removeNotes } : {}),
+      ...(input.removeSkipped !== undefined ? { removeSkipped: input.removeSkipped } : {}),
     },
     now,
   );

@@ -86,7 +86,7 @@ import './decks.css';
  * 1.10), a search field that filters the list by title, Trash and Sign In; the start band, full
  * bleed, its tiles Blank presentation (opens /new), the GT brand deck (a copy of the GT template,
  * opened at once) and Template gallery over a field set in the calls the tiles make
- * (./-decks-field.tsx); then "Recent Presentations" as ruled rows by default or a
+ * (./-decks-field.tsx); then "Recent presentations" as ruled rows by default or a
  * grid of cards (a thumbnail of slide 1 in the deck's appearance, the title, "Opened 2 hours ago"
  * from this browser's history or "Edited <date>"), with a view toggle, a sort control and a per
  * card menu (Open, Open in new tab, Present, Rename, Make a copy, Download, Move to trash). The
@@ -511,9 +511,6 @@ export const DECKS_PAGE = {
   lastOpened: 'Last opened',
   slides: 'Slides',
   actions: 'Actions',
-  /* the list's heading, a short Title Case phrase (Kevin, 2026-10-30); the page title keeps
-     HOME.recent */
-  recent: 'Recent Presentations',
 } as const;
 
 /**
@@ -968,7 +965,7 @@ function HomePage() {
                 data-control="home.gallery"
                 {...tipProps({
                   name: HOME.gallery,
-                  doc: 'Every template a presentation can start from, the ones saved here included.',
+                  doc: 'Every template you can start from, including the ones saved here.',
                 })}
               >
                 <span className="ts-template-plate" data-field-call="2">
@@ -995,7 +992,7 @@ function HomePage() {
       >
         <div className="ts-decks-wrap">
           <div className="ts-recent-head">
-            <h2 id="ts-recent-heading">{DECKS_PAGE.recent}</h2>
+            <h2 id="ts-recent-heading">{HOME.recent}</h2>
             <div className="ts-recent-tools">
               {/* the deployment admin's filter (docs/NEXT.md 3.2 H2): drawn once the listing says
                 the viewer may show every deck */}
@@ -2126,7 +2123,7 @@ function CopyDialog({
         checked={removeNotes}
         onChange={setRemoveNotes}
         control="home.copy.remove-notes"
-        doc="The copy carries no speaker notes"
+        doc="The copy carries no speaker notes; a copy you make as a viewer or commenter never does"
       />
       <DialogCheck
         label={DIALOGS.makeCopy.copyComments}

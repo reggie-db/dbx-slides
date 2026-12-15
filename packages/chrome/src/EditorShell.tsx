@@ -129,6 +129,7 @@ import { ToolbarTail } from './ToolbarTail';
 import { ToolFinder } from './ToolFinder';
 import { useEditorKeys } from './useEditorKeys';
 import { usePlate, useStart } from './usePlate';
+import { useVersionDiff } from './useVersionDiff';
 import { VersionsPanel } from './VersionsPanel';
 import { previousOf } from './versions-model';
 import { lazyDialog, preloadDialogs, preloadWhenIdle } from './lib/lazyDialog';
@@ -558,9 +559,9 @@ export function EditorShell({
   );
   const [makeCopySelected, setMakeCopySelected] = useState(false);
   const [publishTab, setPublishTab] = useState<'link' | 'embed'>('link');
-  /* round three (SPEC-3 5.3, 5.7): the comment card the overlay draws, the Show changes diff */
+  /* round three (SPEC-3 5.3, 5.7): the comment card the overlay draws, the version Show changes
+     draws (its diff is useVersionDiff's, below) */
   const [commentCard, setCommentCard] = useState<CommentCardRequest | null>(null);
-  const [diff, setDiff] = useState<VersionDiffView | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<Version | null>(null);
   /* the first chord of a two step comment chord (Cmd+Ctrl+N then C), until the C or 2 s */
   const pendingChord = useRef<{ direction: 1 | -1; at: number } | null>(null);
@@ -1349,7 +1350,7 @@ export function EditorShell({
           return;
         }
         default:
-          say(`${item.label} is not available for the current selection`);
+          say(`${item.label} doesn’t apply to this selection`);
       }
     },
     [closePanel, openDialog, openPanel, panel, reopenPanel, runPlan, say, zoomStep],
@@ -1422,7 +1423,6 @@ export function EditorShell({
         }
         case 'showChanges':
           setSetting('showChanges', !(effectiveSettings.showChanges === true));
-          if (effectiveSettings.showChanges === true) setDiff(null);
           return;
         case 'sideBySide':
           current.toggles?.onSideBySide?.(!(current.toggles.sideBySide ?? false));
@@ -1497,31 +1497,25 @@ export function EditorShell({
     [commentCard?.threadId, openCommentCard],
   );
 
-  /* Show changes (SPEC-3 5.7): the selected version against its predecessor */
-  const selectVersion = useCallback(
-    (version: Version | null) => {
-      setSelectedVersion(version);
+  /* Show changes (SPEC-3 5.7): the selected version against its predecessor, asked once per pick
+     while Show changes is on; an answer a later pick has outdated is dropped (useVersionDiff) */
+  const diff = useVersionDiff(
+    effectiveSettings.showChanges === true,
+    selectedVersion,
+    (version) => {
       const current = inputRef.current;
-      if (version === null || effectiveSettings.showChanges !== true) {
-        setDiff(null);
-        return;
-      }
       const previous = previousOf(current.versions ?? [], version);
       const from = previous?.revision ?? Math.max(0, version.revision - 1);
-      const run =
+      return (
         current.diffVersions?.(from, version.revision) ??
         (current.dispatch('version.diff', {
           from,
           to: version.revision,
-        }) as Promise<VersionDiffView>);
-      run.then((result) => setDiff(result)).catch((error: unknown) => say(errorText(error)));
+        }) as Promise<VersionDiffView>)
+      );
     },
-    [effectiveSettings.showChanges, say],
+    (error) => say(errorText(error)),
   );
-  useEffect(() => {
-    if (effectiveSettings.showChanges === true && selectedVersion !== null && diff === null)
-      selectVersion(selectedVersion);
-  }, [effectiveSettings.showChanges, selectedVersion, diff, selectVersion]);
 
   /* the second step of Cmd+Ctrl+N then C and P then C (section 14) */
   useEffect(() => {
@@ -2281,14 +2275,11 @@ export function EditorShell({
               showChanges={effectiveSettings.showChanges === true}
               selected={selectedVersion}
               menuContext={menuContext}
-              onShowChanges={(on) => {
-                setSetting('showChanges', on);
-                if (!on) setDiff(null);
-              }}
-              onSelect={selectVersion}
-              onMakeCopy={() => {
+              onShowChanges={(on) => setSetting('showChanges', on)}
+              onSelect={setSelectedVersion}
+              onMakeCopy={(version) => {
                 setMakeCopySelected(false);
-                openDialog('makeCopy');
+                openDialog({ id: 'makeCopy', version });
               }}
               onNameCurrent={() => openDialog('nameVersion')}
             />
@@ -2470,7 +2461,7 @@ export function EditorShell({
       case 'importSlides':
         return <ImportSlidesDialog.Component />;
       case 'makeCopy':
-        return <MakeCopyDialog.Component selected={makeCopySelected} />;
+        return <MakeCopyDialog.Component selected={makeCopySelected} version={dialog.version} />;
       case 'share':
         return <ShareDialog.Component />;
       case 'publish':

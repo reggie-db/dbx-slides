@@ -74,6 +74,7 @@ import {
   THEME_IDS,
   THEMES,
 } from './deck.ts';
+import { RUN_CHANGE_KINDS } from './diff.ts';
 import { exportBatchResultSchema, exportCheckSchema, exportReportSchema } from './export.ts';
 import { findingSchema } from './findings.ts';
 import { ALIGN_EDGES, ALIGN_TARGETS, DISTRIBUTE_AXES, ORDER_MOVES } from './freeform.ts';
@@ -89,7 +90,6 @@ import { positionObjectSchema } from './position.ts';
 import { renderRecordSchema } from './render.ts';
 import { RULE_IDS } from './rules.ts';
 import {
-  advanceSchema,
   EFFECT_PRESETS,
   effectSchema,
   EFFECT_ROLES,
@@ -344,16 +344,14 @@ export const ACTION_IDS = [
   // the design round's theme library (docs/DESIGN.md 7.8), before the round three block so
   // GS3_ACTION_IDS keeps its slice
   'theme.list',
-  // HTML slides wave A, the slide clock (HTML-SLIDES-DESIGN 2.4): the effects of a slide, its
-  // transition and its timed advance, before the round three block so GS3_ACTION_IDS keeps its
-  // slice
+  // HTML slides wave A, the slide clock (HTML-SLIDES-DESIGN 2.4): the effects of a slide and its
+  // transition, before the round three block so GS3_ACTION_IDS keeps its slice
   'motion.list',
   'motion.add',
   'motion.set',
   'motion.remove',
   'motion.move',
   'slide.transition',
-  'slide.advance',
   // the Google Slides parity round three (gslides-parity SPEC-3 12): 64 actions, counted once here
   'presence.list',
   'presence.follow',
@@ -1578,7 +1576,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'deck.copy': action({
     id: 'deck.copy',
     label: 'Make a copy',
-    doc: 'Copies a deck under a new id with a new title, every slide or the named ones, with or without the speaker notes, at revision 0 with an empty version log; the output names the new deck.',
+    doc: 'Copies a deck under a new id with a new title, as it is now or as it was at an earlier revision of its version log, every slide or the named ones, with or without the speaker notes, at revision 0 with an empty version log; the output names the new deck. A copy carries only what the caller may download: no speaker notes without the exportNotes capability (a viewer, a commenter) and no skipped slides without readSkipped (a viewer).',
     group: 'deck',
     mutates: true,
     transports: A,
@@ -1594,12 +1592,24 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
         .array(slugSchema)
         .min(1)
         .optional()
-        .describe('Copy these slides only, in deck order; every slide when absent'),
-      removeNotes: z.boolean().optional().describe('Leave the speaker notes out of the copy'),
+        .describe(
+          'Copy these slides only, in deck order; every slide when absent; a skipped slide is missing to a caller without readSkipped',
+        ),
+      removeNotes: z
+        .boolean()
+        .optional()
+        .describe(
+          'Leave the speaker notes out of the copy; a caller without exportNotes gets none either way',
+        ),
       copyComments: z
         .boolean()
         .optional()
         .describe('Carry the comment threads into the copy with their ids; off by default'),
+      atRevision: revision
+        .optional()
+        .describe(
+          'Copy the deck as it was at this revision, a version from version.list; the current document when absent; it needs the history capability, as version.list does',
+        ),
       baseRevision: baseRevision.describe(
         'The revision of the source deck the caller read; a stale value is rejected with 409',
       ),
@@ -1618,7 +1628,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
     }),
     cli: {
       usage:
-        'turboslide deck copy <id> --name <name> --id <newId> --slides <slideIds> --remove-notes --copy-comments',
+        'turboslide deck copy <id> --name <name> --id <newId> --slides <slideIds> --remove-notes --copy-comments --at-revision <atRevision>',
     },
     mcp: 'deck_copy',
     example: { id: 'gt-brand', name: 'Copy of GT brand deck', baseRevision: 412 },
@@ -4296,12 +4306,12 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
     example: {},
   }),
   /* HTML slides wave A, the slide clock (HTML-SLIDES-DESIGN 2.4): each write is one slide.set of
-     the slide's whole /effects (or /transition, /advance), so two writers to one slide's effects
+     the slide's whole /effects (or /transition), so two writers to one slide's effects
      follow slide.set's last-writer rule and no index pointer goes stale under concurrent edits */
   'motion.list': action({
     id: 'motion.list',
     label: 'List animations',
-    doc: `A slide's effects in play order, its transition and timed advance as they resolve (the slide's, else the deck's), and the rehearsal schedule: each effect's step, start and end in ms since the slide appeared, with every click at the end of the previous step; the step count and the length. An effect whose block is gone is listed under dangling and skipped by the schedule.`,
+    doc: `A slide's effects in play order, its transition as it resolves (the slide's, else the deck's), and the rehearsal schedule: each effect's step, start and end in ms since the slide appeared, with every click at the end of the previous step; the step count and the length. An effect whose block is gone is listed under dangling and skipped by the schedule.`,
     group: 'slide',
     mutates: false,
     transports: A,
@@ -4311,7 +4321,6 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
       slideId: slugSchema,
       effects: z.array(effectSchema),
       transition: transitionSchema.nullable(),
-      advance: advanceSchema.nullable(),
       schedule: motionScheduleSchema,
       dangling: z.array(slugSchema).describe('Effect ids whose block is not on the slide'),
       revision,
@@ -4437,28 +4446,6 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
     },
     mcp: 'deck_set_transition',
     example: { transition: { name: 'crossfade', durationMs: 400 }, baseRevision: 412 },
-  }),
-  'slide.advance': action({
-    id: 'slide.advance',
-    label: 'Advance',
-    doc: 'Sets the timed advance in one write: the slideshow moves to the next slide afterMs after the last step of the slide ends, on the named slides or as the deck’s default when no slide ids are given. null removes it, and a click advances.',
-    group: 'slide',
-    mutates: true,
-    transports: A,
-    milestone: 'P1',
-    input: z.strictObject({
-      slideIds: slideIdList.optional().describe('The slides; the deck’s advance when absent'),
-      advance: advanceSchema.nullable(),
-      baseRevision,
-    }),
-    output: z.strictObject({
-      slideIds: z.array(slugSchema).describe('The slides written; empty for the deck'),
-      advance: advanceSchema.nullable(),
-      revision,
-    }),
-    cli: { usage: 'turboslide slide advance <seconds>|off [--slides <slideIds>]' },
-    mcp: 'deck_set_advance',
-    example: { slideIds: ['content-rule'], advance: { afterMs: 5000 }, baseRevision: 412 },
   }),
   /* the features round's logo picker over thesvg.org (docs/archive/rounds/FEATURES.md 4.2, 4.4, 4.11; audit-logos
      8; B6): a deck less search over the cached index, the insert as a stored asset with its `logo`
@@ -5277,7 +5264,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'version.diff': action({
     id: 'version.diff',
     label: 'Show changes',
-    doc: 'The mutations between two revisions grouped by touched block and by author, the data behind Show changes; from omitted with staged is the last named version, to defaults to the current revision.',
+    doc: 'The mutations between two revisions grouped by touched block and by author, and the text runs whose words or marks changed, the data behind Show changes; from omitted with staged is the last named version, to defaults to the current revision.',
     group: 'version',
     mutates: false,
     transports: A,
@@ -5291,6 +5278,28 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
       from: revision,
       to: revision,
       mutations: z.array(mutationSchema),
+      runs: z
+        .array(
+          z.strictObject({
+            slideId: slugSchema,
+            blockId: blockIdSchema.describe(
+              'The block, or a slide field: heading or lead on a title slide, big on a statement slide',
+            ),
+            path: z
+              .string()
+              .describe(
+                'The run as the sheet tags it (data-run): the Text pointer inside the block, such as /text or /items/0/text, and /text for a slide field',
+              ),
+            kind: z
+              .enum(RUN_CHANGE_KINDS)
+              .describe(
+                'insert when the run only gained characters, delete when it only lost some, replace when it did both or only its marks changed',
+              ),
+          }),
+        )
+        .describe(
+          'The runs of blocks and slide fields both revisions hold whose words or marks differ between them',
+        ),
       byAuthor: z.array(
         z.strictObject({
           author: authorSchema,
