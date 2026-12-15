@@ -52,6 +52,7 @@ export const VIEWER_PATHS = {
   health: '/health',
   bundleUpload: '/api/decks/bundle',
   exportFile: '/api/export-file',
+  export: '/api/export/',
   assets: '/deck-assets/',
   editorScript: '/editor.js',
   editorCss: '/editor.css',

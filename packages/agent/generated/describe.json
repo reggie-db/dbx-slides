@@ -1085,7 +1085,7 @@
     },
     "export.run": {
       "label": "Export",
-      "doc": "Exports the deck to PPTX in flatten (perfect, pixel identical) or native (editable text) mode and returns the verified report.",
+      "doc": "Exports the deck to PPTX or PDF and returns an ExportReport. A hosted batch call returns batch progress or a stale-input result; merge returns the completed report.",
       "mutates": false,
       "milestone": "M2",
       "group": "export"

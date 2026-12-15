@@ -553,3 +553,15 @@ name them:
   layout), 15.06 MiB of media; python-pptx and QuickLook absent there. The same command on
   Kevin's machine reopened the file with python-pptx (85 slides, 774 shapes) and rendered the
   first page through QuickLook at 3200 by 1805 in 690 ms.
+
+## The embedded server
+
+The direct and IPC child server (`apps/server`, `@dbx-tools/slides-server`) registers `export.run` on every presentation backend over HTTP (`/api/actions/export.run?deck=<id>`) and MCP (`deck_export`), and shares the batch job orchestration (`@turboslide/export/batch/jobs`) with Studio:
+
+- Single-call `export.run` exports PPTX or PDF in the process browser slot and returns `ExportReport`.
+- Batched PPTX exports start with `POST /api/export/<deckId>?start=1`, render each batch through `export.run` with `batch: { jobId, index, of }` (returning `{ index, slides, ms, renderer }` or `{ stale: 'revision' | 'asset' }`), merge with `export.run` and `merge: { jobId }` (returning `ExportReport`), and cancel with `POST /api/export/<deckId>?cancel=<jobId>`.
+- `GET /api/export-file?deck=<id>&file=<path>` streams an exported PPTX, PDF, or ZIP from the caller's and deck's export directory and retains the job files until cancellation, deck removal, or the 24-hour job expiry (`JOB_MAX_AGE_MS`).
+
+Every route uses the configured mount prefix. The host authenticates the caller, strips caller-supplied identity headers, and forwards its trusted user identity. Each identity's jobs and files live in its own namespace. Studio continues to apply its `export`, `exportNotes`, and `readSkipped` permissions; the embedded host owns authorization for its user-owned decks. The child does not accept a role or capability grant in an export body.
+
+The packaged child includes Playwright Core. Export needs an installed Chromium/Chrome executable, selected through the existing browser discovery rules and `TURBOSLIDE_CHROME`; browser installation remains opt-in. Startup and editing do not launch a browser. PDF remains a single call. Comment export is refused by the embedded server. Batched verification uses package validation and raster checks; the LibreOffice read-back remains the single-call `verify` path. `export.check` remains CLI-only.

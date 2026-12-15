@@ -91,12 +91,20 @@ describe('deriveTools', () => {
     expect(tool?.tool.inputSchema.required).toEqual(['format']);
     expect(tool?.tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     const output = tool?.tool.outputSchema as
-      | { properties?: { slides?: { items?: { properties?: Record<string, JsonSchema> } } } }
+      | {
+          anyOf: {
+            properties?: { slides?: { items?: { properties?: Record<string, JsonSchema> } } };
+          }[];
+        }
       | undefined;
-    const slide = output?.properties?.slides?.items?.properties ?? {};
+    expect(tool?.tool.outputSchema?.type).toBe('object');
+    const slide = output?.anyOf[0]?.properties?.slides?.items?.properties ?? {};
     expect(Object.keys(slide)).toContain('theme');
     expect(slide.theme).toMatchObject({ enum: ['light', 'dark'] });
     expect(slide.verify).toBeDefined();
+    const batch = { index: 0, slides: 2, ms: 12, renderer: 'Chromium' };
+    expect(structuredContentOf(tool!.shape, batch)).toEqual(batch);
+    expect(structuredContentOf(tool!.shape, { stale: 'asset' })).toEqual({ stale: 'asset' });
   });
 
   it('follows the dispatcher: registering a handler adds the tool', () => {

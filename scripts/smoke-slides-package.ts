@@ -1,5 +1,6 @@
 // Exercise the published launcher and runtime from disposable, isolated package installs.
 import { strict as assert } from 'node:assert';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
@@ -8,6 +9,17 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { checkPptx } from '../packages/export/src/check.ts';
+import { prepareExecutable } from '../packages/headless/src/launch.ts';
+import { exportReportSchema } from '../packages/schema/src/export.ts';
+import {
+  DEFAULT_SERVER_DECK,
+  VIEWER_PATHS,
+  VIEWER_USER_HEADER,
+  exportDownloadPath,
+  responseJson,
+  serverPath,
+} from '../apps/server/src/shared.ts';
 import type * as Slides from '../packages/slides/src/slides.ts';
 import {
   SERVER_PACKAGE,
@@ -76,9 +88,26 @@ try {
   await releaseStep('Verify completed runtime cache is reused', () => slides.init(config));
   assert.equal((await stat(marker)).ino, inode);
   const runtime = JSON.parse(await readFile(join(first.root, 'package.json'), 'utf8'));
+  const catalog = (
+    JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
+      workspaces: { catalog: Record<string, string> };
+    }
+  ).workspaces.catalog;
   assert.equal(runtime.name, SERVER_PACKAGE);
-  assert(!('playwright-core' in runtime.dependencies));
+  assert.equal(runtime.dependencies['playwright-core'], catalog['playwright-core']);
   assert(!(await Bun.file(join(first.root, 'apps/cli/run.mjs')).exists()));
+  await releaseStep('Verify configured Chromium executable without browser downloads', () =>
+    prepareExecutable(process.env, { installBrowser: false }),
+  );
+  const bundledDeck = JSON.parse(
+    await readFile(join(first.root, DEFAULT_SERVER_DECK, 'deck.json'), 'utf8'),
+  ) as {
+    id: string;
+    revision: number;
+    sections: { slideIds: string[] }[];
+  };
+  const slideId = bundledDeck.sections[0]?.slideIds[0];
+  assert(slideId, 'Bundled default deck has no slides');
   // Exercise an uncached release commit, not a warm developer machine's skill snapshot.
   const skillsCacheDir = join(scratch, 'skills');
   const options = {
@@ -109,18 +138,155 @@ try {
   assert(!registry.skills.some((entry) => entry.frontmatter.name.includes('studio')));
   const skill = registry.skills[0]!;
   assert((await running.readSkill(skill.uri)).contents.length > 0);
+  const mcpUser = 'package.smoke+mcp@example.com';
+  const httpUser = 'package.smoke+http@example.com';
+  const validateExportDownload = async (
+    deckId: string,
+    user: string,
+    rawReport: unknown,
+    name: string,
+  ) => {
+    const report = exportReportSchema.parse(rawReport);
+    assert.equal(report.deckId, deckId);
+    assert.equal(report.format, 'pptx');
+    assert.equal(report.mode, 'native');
+    assert.equal(report.theme, 'light');
+    assert.equal(report.slides.length, 1);
+    assert.equal(report.slides[0]?.slideId, slideId);
+    assert.equal(report.passed, true);
+    const exported = report.files[0];
+    assert(exported, 'Export report returned no files');
+    const downloadUrl = new URL(
+      exportDownloadPath(deckId, exported.path, user, options.basePath),
+      running!.url.origin,
+    );
+    assert.equal(
+      (await fetch(new URL(exportDownloadPath(deckId, exported.path, user), running!.url.origin)))
+        .status,
+      404,
+    );
+    assert.equal(
+      (
+        await fetch(downloadUrl, {
+          headers: { [VIEWER_USER_HEADER]: 'package.smoke+other@example.com' },
+        })
+      ).status,
+      404,
+    );
+    const wrongDeckUrl = new URL(
+      exportDownloadPath('unknown-deck', exported.path, user, options.basePath),
+      running!.url.origin,
+    );
+    assert.equal(
+      (await fetch(wrongDeckUrl, { headers: { [VIEWER_USER_HEADER]: user } })).status,
+      404,
+    );
+    const head = await fetch(downloadUrl, {
+      method: 'HEAD',
+      headers: { [VIEWER_USER_HEADER]: user },
+    });
+    assert.equal(head.status, 200);
+    const download = await fetch(downloadUrl, {
+      headers: { [VIEWER_USER_HEADER]: user },
+    });
+    assert.equal(download.status, 200);
+    assert.equal(
+      download.headers.get('content-type'),
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    );
+    const bytes = new Uint8Array(await download.arrayBuffer());
+    assert.equal(bytes.byteLength, exported.bytes);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), exported.sha256);
+    assert.equal(
+      (await fetch(downloadUrl, { headers: { [VIEWER_USER_HEADER]: user } })).status,
+      200,
+    );
+    const outPath = join(scratch, name);
+    await writeFile(outPath, bytes);
+    const checked = await checkPptx(outPath, { quickLook: false });
+    assert.equal(checked.valid, true, checked.issues.join('; '));
+    assert.equal(checked.slides, 1);
+  };
+  const actionUrl = new URL(
+    `${serverPath(`${VIEWER_PATHS.actions}export.run`, options.basePath)}?${new URLSearchParams({
+      deck: bundledDeck.id,
+    })}`,
+    running.url.origin,
+  );
+  const rawHttpReport = await releaseStep('Run packaged HTTP export.run', async () =>
+    responseJson(
+      await fetch(actionUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: running!.url.origin,
+          [VIEWER_USER_HEADER]: httpUser,
+        },
+        body: JSON.stringify({
+          format: 'pptx',
+          mode: 'native',
+          theme: ['light'],
+          slideIds: [slideId],
+        }),
+      }),
+    ),
+  );
+  await releaseStep('Download and validate packaged HTTP PPTX export', () =>
+    validateExportDownload(bundledDeck.id, httpUser, rawHttpReport, 'http-export.pptx'),
+  );
+  const mcpUrl = new URL(running.mcpUrl);
+  mcpUrl.searchParams.set('deck', bundledDeck.id);
   const mcp = new Client({ name: 'slides-package-smoke', version: '0' });
   await releaseStep('Connect to packaged MCP server', () =>
-    mcp.connect(new StreamableHTTPClientTransport(running!.mcpUrl)),
+    mcp.connect(
+      new StreamableHTTPClientTransport(mcpUrl, {
+        requestInit: { headers: { [VIEWER_USER_HEADER]: mcpUser } },
+      }),
+    ),
   );
   try {
     const tools = await releaseStep('Discover MCP tools', () => mcp.listTools());
     assert(tools.tools.some((tool) => tool.name === 'list_skills'));
+    assert(tools.tools.some((tool) => tool.name === 'deck_export'));
     const listed = await releaseStep('Call MCP list_skills', () =>
       mcp.callTool({ name: 'list_skills', arguments: {} }),
     );
     assert.notEqual(listed.isError, true);
     assert(JSON.stringify(listed).includes(skill.frontmatter.name));
+    const copied = await releaseStep('Create isolated target deck over MCP', () =>
+      mcp.callTool({
+        name: 'deck_copy',
+        arguments: {
+          id: bundledDeck.id,
+          name: 'Packaged MCP export target',
+          newId: 'mcp-export-target',
+          slideIds: [slideId],
+          baseRevision: bundledDeck.revision,
+        },
+      }),
+    );
+    assert.notEqual(copied.isError, true);
+    const mcpExport = await releaseStep('Call MCP deck_export on explicit targetDeck', () =>
+      mcp.callTool({
+        name: 'deck_export',
+        arguments: {
+          targetDeck: 'mcp-export-target',
+          format: 'pptx',
+          mode: 'native',
+          theme: ['light'],
+          slideIds: [slideId],
+        },
+      }),
+    );
+    assert.notEqual(mcpExport.isError, true);
+    await releaseStep('Download and validate packaged MCP PPTX export', () =>
+      validateExportDownload(
+        'mcp-export-target',
+        mcpUser,
+        mcpExport.structuredContent,
+        'mcp-export.pptx',
+      ),
+    );
   } finally {
     await mcp.close();
   }

@@ -74,7 +74,7 @@ import {
   THEME_IDS,
   THEMES,
 } from './deck.ts';
-import { exportCheckSchema, exportReportSchema } from './export.ts';
+import { exportBatchResultSchema, exportCheckSchema, exportReportSchema } from './export.ts';
 import { findingSchema } from './findings.ts';
 import { ALIGN_EDGES, ALIGN_TARGETS, DISTRIBUTE_AXES, ORDER_MOVES } from './freeform.ts';
 import { blockIdSchema, slugSchema } from './ids.ts';
@@ -2892,13 +2892,13 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'export.run': action({
     id: 'export.run',
     label: 'Export',
-    doc: 'Exports the deck to PPTX in flatten (perfect, pixel identical) or native (editable text) mode and returns the verified report.',
+    doc: 'Exports the deck to PPTX or PDF and returns an ExportReport. A hosted batch call returns batch progress or a stale-input result; merge returns the completed report.',
     group: 'export',
     mutates: false,
     transports: A,
     milestone: 'M2',
     input: exportRunInputSchema,
-    output: exportReportSchema,
+    output: z.union([exportReportSchema, exportBatchResultSchema]),
     cli: {
       omit: ['batch', 'merge'],
 

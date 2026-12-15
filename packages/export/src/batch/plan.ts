@@ -7,6 +7,9 @@
 // prune. It runs in Node and in a page (no node import: the hashes and the job id use Web
 // Crypto), so the Download dialog reads the types and the size from here while the server does
 // the work; apps/studio/src/server/export-batch.ts is the adapter around it.
+import type { z } from 'zod';
+
+import type { exportRunInputSchema } from '@turboslide/schema/actions';
 import type { DeckDocument, Slide } from '@turboslide/schema/deck';
 import { slideBlocks, slideOrder, unskippedSlideOrder } from '@turboslide/schema/deck';
 import type { ExportMode } from '@turboslide/schema/export';
@@ -60,23 +63,11 @@ export function batchSize(env: Readonly<Record<string, string | undefined>> = pr
 // The input and the plan
 
 /** export.run's input as a batched export takes it: PPTX only, `out`, `batch` and `merge` removed. */
-export type BatchExportInput = {
+export type BatchExportInput = Omit<
+  z.output<typeof exportRunInputSchema>,
+  'format' | 'out' | 'batch' | 'merge'
+> & {
   format: 'pptx';
-  mode?: ExportMode;
-  theme?: Theme[];
-  fonts?: 'exact' | 'standard';
-  headings?: 'raster';
-  rasterScale?: 'auto' | 2 | 3;
-  pictureScale?: 2 | 3;
-  excludeShareAlike?: boolean;
-  baseline?: 'libreoffice' | 'none';
-  verify?: boolean;
-  embedFonts?: boolean;
-  slideIds?: 'all' | string[];
-  includeSkipped?: boolean;
-  includeNotes?: boolean;
-  /** the svgBlip switch of docs/archive/rounds/VECTOR.md 4.6; false writes the PNG blip alone */
-  svgVector?: boolean;
 };
 
 /** One asset twin the play list references, with the sha256 of its file when the plan was made. */
@@ -234,7 +225,12 @@ export function jobIdNow(now: number = Date.now(), random?: string): string {
   return `b${now.toString(36)}-${suffix}`;
 }
 
-export const JOB_ID_PATTERN = /^[a-z0-9-]+$/;
+export const JOB_ID_PATTERN = /^[a-z0-9-]{1,80}$/;
+
+/** A job id: the batched form of plan.ts or the worker's; both are slugs of this shape. */
+export function isJobId(value: unknown): value is string {
+  return typeof value === 'string' && JOB_ID_PATTERN.test(value);
+}
 
 /** The start time a batched job id carries, or null for another job's id. */
 export function jobStartedAt(jobId: string): number | null {
