@@ -50,8 +50,9 @@ ignored. Use `--bump minor|major` for a larger increment or `--dry-run` to inspe
 Pending changes are committed before merging into updated `main`. Git checks merges for
 conflicts; conflicts, an unfinished operation or another worktree holding `main` stop the
 release before any new tag or publication.
-`release.yml` verifies the assets, publishes GitHub first, then uses npm trusted publishing
-with `id-token: write` and provenance. Retries compare the existing npm tarball's integrity;
+`release.yml` verifies the assets, publishes GitHub first, then publishes to npm with
+provenance, using `NPM_TOKEN` when present in the repository secrets or OIDC trusted
+publishing (`id-token: write`) when no token is configured. Retries compare the existing npm tarball's integrity;
 they never overwrite an npm version or move a release tag. npm publication accepts only the
 newest stable `vX.Y.Z` tag. Legacy and prerelease tags are GitHub-only. An existing version's
 matching integrity does not complete a release: the workflow also assigns `latest`, checks the
@@ -67,30 +68,21 @@ Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets 
 npm credentials. npm publication remains enabled by default. Once npm is configured,
 dispatch the same tag again with `publish_npm=true`; the workflow re-verifies the published
 GitHub assets without replacing them, then publishes or stages the exact lightweight tarball.
-`bootstrap_npm=true` requires `publish_npm=true` and explicitly uses the repository's
-`NPM_TOKEN` secret for a direct initial publish. It does not stage a version.
-Use `bun run release --bootstrap-npm` only when npm trusted publishing has not yet been
-configured for this package; the ordinary command uses OIDC. This opt-in also supplies the
-token for a required `latest` dist-tag correction. Remove the secret after OIDC is configured.
+`bootstrap_npm=true` requires `publish_npm=true` and fails fast if `NPM_TOKEN` is absent.
+Ordinary `bun run release` runs use `NPM_TOKEN` automatically when the repository secret is
+configured, and use OIDC trusted publishing once the secret is removed.
 
 The committed Bun workspace lockfile uses empty registry transport fields, preserving pinned
 versions and integrity hashes while honoring each installer's configured registry. Do not
 commit local mirror URLs. The runtime artifact's dependency lock is also registry-independent.
 
 Configure npm's GitHub trusted publisher with owner `reggie-db`, repository `dbx-slides`,
-workflow filename `release.yml`, no environment, and permission for direct `npm publish`.
-No long-lived npm token is used by
-the default OIDC path. Initial package creation/publication and passkey-protected npm account
-configuration require an authenticated maintainer. Do not store a bootstrap token in
-the repository or workflow; use the project's secret manager if one is needed temporarily.
-The explicit `bootstrap_npm=true` workflow input publishes the first version with
-`npm publish`, using the temporary `NPM_TOKEN` repository secret.
-The token needs package write access and permission to publish without an interactive
-2FA challenge. If npm rejects the token or requires interactive approval, the workflow
+workflow filename `release.yml`, no environment, and permission for direct `npm publish`, or
+provide a non-interactive publish token in the repository's `NPM_TOKEN` secret.
+If npm rejects the credentials or requires interactive approval, the workflow
 fails instead of silently staging a version.
-Bootstrap is off by default and is never an automatic fallback for failed OIDC authentication.
-Delete the GitHub secret and revoke the token afterward. Subsequent releases use direct
-trusted publishing without a token, unless the maintainer chooses staged releases instead.
+When OIDC trusted publishing is configured on npm, delete the `NPM_TOKEN` GitHub secret and
+revoke the token so subsequent releases authenticate with OIDC alone.
 
 ## Legacy application archive
 

@@ -13,7 +13,7 @@ on:
         type: boolean
         default: true
       bootstrap_npm:
-        description: Publish the first npm version using the temporary NPM_TOKEN secret
+        description: Retained for compatibility; publish_npm uses NPM_TOKEN when configured
         type: boolean
         default: false
 
@@ -125,20 +125,22 @@ jobs:
           revision="$(git rev-parse "refs/tags/$TAG^{commit}")"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/slides-packages" --pattern 'dbx-tools-slides-*.tgz*'
           bun scripts/slides-artifacts.ts --tag "$TAG" --revision "$revision" --dir "$RUNNER_TEMP/slides-packages"
-      - name: Publish with OIDC or bootstrap the initial package
+      - name: Publish to npm
         env:
           TAG: ${{ inputs.tag }}
           BOOTSTRAP_NPM: ${{ inputs.bootstrap_npm }}
-          NODE_AUTH_TOKEN: ${{ inputs.bootstrap_npm && secrets.NPM_TOKEN || '' }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          # Normal releases use OIDC only. Token bootstrap requires explicit dispatch.
+          # Use NPM_TOKEN when configured; otherwise npm uses OIDC trusted publishing.
           node -e "if (Number(process.versions.node.split('.')[0]) < 24) process.exit(1)"
-          if [ "$BOOTSTRAP_NPM" = true ]; then
-            test -n "$NODE_AUTH_TOKEN" || { echo 'Missing NPM_TOKEN bootstrap secret' >&2; exit 1; }
-            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npm-bootstrap.npmrc"
+          if [ "${NODE_AUTH_TOKEN:-}" != "" ]; then
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npm-publish.npmrc"
             printf '%s\n' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
             trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          elif [ "$BOOTSTRAP_NPM" = true ]; then
+            echo 'Missing NPM_TOKEN secret' >&2
+            exit 1
           fi
           version="${TAG#v}"
           client="$RUNNER_TEMP/slides-packages/dbx-tools-slides-$version.tgz"

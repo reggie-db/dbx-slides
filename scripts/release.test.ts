@@ -326,14 +326,10 @@ test('release workflow supports keyless GitHub publication and explicit npm boot
   const smoke = release.steps.find((step) => step.name === 'Check and smoke the exact packages')!;
   expect(smoke.run).toContain('bun scripts/smoke-slides-package.ts');
   expect(smoke.run).toContain('bunx publint@');
-  const publish = npm.steps.find(
-    (step) => step.name === 'Publish with OIDC or bootstrap the initial package',
-  )!;
-  expect(publish.env?.NODE_AUTH_TOKEN).toBe(
-    "${{ inputs.bootstrap_npm && secrets.NPM_TOKEN || '' }}",
-  );
+  const publish = npm.steps.find((step) => step.name === 'Publish to npm')!;
+  expect(publish.env?.NODE_AUTH_TOKEN).toBe('${{ secrets.NPM_TOKEN }}');
   expect(publish.run).not.toContain('npm stage publish');
-  expect(publish.run).toContain('Missing NPM_TOKEN bootstrap secret');
+  expect(publish.run).toContain('Missing NPM_TOKEN secret');
   expect(publish.run).toContain('npm publish "$client"');
   expect(publish.run).toContain('dist.integrity');
   expect(publish.run).toContain('npm dist-tag add "@dbx-tools/slides@$version" latest');
@@ -378,7 +374,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
 const command = path.basename(process.argv[1]);
-fs.appendFileSync(process.env.CALLS, command + ' ' + args.join(' ') + '\\n');
+const userconfig = process.env.NPM_CONFIG_USERCONFIG && fs.existsSync(process.env.NPM_CONFIG_USERCONFIG)
+  ? ' [' + fs.readFileSync(process.env.NPM_CONFIG_USERCONFIG, 'utf8').trim() + ']'
+  : '';
+fs.appendFileSync(process.env.CALLS, command + ' ' + args.join(' ') + userconfig + '\\n');
 const retried = fs.existsSync(process.env.CALLS + '.retried');
 if (command === 'npm' && args[0] === 'view') {
   if (args[2] === 'dist-tags.latest') {
@@ -432,7 +431,7 @@ if (command === 'npm' && args[0] === 'view') {
 }
 
 test('npm retry repairs latest without republishing identical package bytes', () => {
-  withNpmWorkflow('Publish with OIDC or bootstrap the initial package', {}, (code, calls) => {
+  withNpmWorkflow('Publish to npm', {}, (code, calls) => {
     expect(code).toBe(0);
     expect(calls).not.toContain('npm publish');
     expect(calls).toContain('npm dist-tag add @dbx-tools/slides@0.1.1 latest');
@@ -441,11 +440,12 @@ test('npm retry repairs latest without republishing identical package bytes', ()
 
 test('npm publishes a missing version then assigns latest', () => {
   withNpmWorkflow(
-    'Publish with OIDC or bootstrap the initial package',
-    { VIEW_ERROR: 'E404' },
+    'Publish to npm',
+    { VIEW_ERROR: 'E404', NODE_AUTH_TOKEN: 'npm-secret-token' },
     (code, calls) => {
       expect(code).toBe(0);
       expect(calls).toContain('--access public --tag latest --provenance');
+      expect(calls).toContain('//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}');
       expect(calls.indexOf('npm publish')).toBeLessThan(calls.indexOf('npm dist-tag add'));
     },
   );
@@ -453,7 +453,7 @@ test('npm publishes a missing version then assigns latest', () => {
 
 test('npm refuses integrity mismatches and registry errors without publishing or retagging', () => {
   for (const env of [{ INTEGRITY: 'sha512-mismatched' }, { VIEW_ERROR: 'E503' }]) {
-    withNpmWorkflow('Publish with OIDC or bootstrap the initial package', env, (code, calls) => {
+    withNpmWorkflow('Publish to npm', env, (code, calls) => {
       expect(code).not.toBe(0);
       expect(calls).not.toContain('npm publish');
       expect(calls).not.toContain('npm dist-tag add');
