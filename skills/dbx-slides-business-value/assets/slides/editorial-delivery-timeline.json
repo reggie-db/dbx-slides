@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "id": "editorial-delivery-timeline",
+  "title": "{{decision headline}}",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "section-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "accent",
+        "pos": { "x": 80, "y": 74, "w": 34, "h": 2 }
+      },
+      {
+        "id": "section",
+        "type": "text",
+        "text": "{{section}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 130, "y": 58, "w": 1300, "h": 32 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 54, "weight": 500, "tracking": -0.025, "leading": 1.08 },
+        "pos": { "x": 80, "y": 112, "w": 1440, "h": 120 }
+      },
+      {
+        "id": "subtitle",
+        "type": "text",
+        "text": "{{scope and qualification}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 242, "w": 1440, "h": 64 }
+      },
+      {
+        "id": "period-0-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 450, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-1",
+        "type": "text",
+        "text": "01",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 450, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-1-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 537.5, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-2",
+        "type": "text",
+        "text": "02",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 537.5, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-2-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 625, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-3",
+        "type": "text",
+        "text": "03",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 625, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-3-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 712.5, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-4",
+        "type": "text",
+        "text": "04",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 712.5, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-4-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 800, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-5",
+        "type": "text",
+        "text": "05",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 800, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-5-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 887.5, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-6",
+        "type": "text",
+        "text": "06",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 887.5, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-6-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 975, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-7",
+        "type": "text",
+        "text": "07",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 975, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-7-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 1062.5, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-8",
+        "type": "text",
+        "text": "08",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1062.5, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-8-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 1150, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-9",
+        "type": "text",
+        "text": "09",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1150, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-9-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 1237.5, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-10",
+        "type": "text",
+        "text": "10",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1237.5, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-10-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 1325, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-11",
+        "type": "text",
+        "text": "11",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1325, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-11-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 1412.5, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "period-12",
+        "type": "text",
+        "text": "12",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1412.5, "y": 330, "w": 87.5, "h": 32 }
+      },
+      {
+        "id": "period-12-rule",
+        "type": "rule",
+        "orientation": "vertical",
+        "color": "hair",
+        "pos": { "x": 1500, "y": 374, "w": 1, "h": 396 }
+      },
+      {
+        "id": "work-0-name",
+        "type": "text",
+        "text": "{{align}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 394, "w": 340, "h": 62 }
+      },
+      {
+        "id": "work-0-bar",
+        "type": "box",
+        "fill": "ink",
+        "strokeWidth": 0,
+        "padding": 0,
+        "pos": { "x": 450, "y": 398, "w": 175, "h": 42 }
+      },
+      {
+        "id": "work-0-gate",
+        "type": "text",
+        "text": "{{scope gate}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 19, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 464, "y": 402, "w": 147, "h": 34 }
+      },
+      {
+        "id": "work-1-name",
+        "type": "text",
+        "text": "{{build}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 468, "w": 340, "h": 62 }
+      },
+      {
+        "id": "work-1-bar",
+        "type": "box",
+        "fill": "accent",
+        "strokeWidth": 0,
+        "padding": 0,
+        "pos": { "x": 537.5, "y": 472, "w": 437.5, "h": 42 }
+      },
+      {
+        "id": "work-1-gate",
+        "type": "text",
+        "text": "{{first output}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 19, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 551.5, "y": 476, "w": 409.5, "h": 34 }
+      },
+      {
+        "id": "work-2-name",
+        "type": "text",
+        "text": "{{test}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 542, "w": 340, "h": 62 }
+      },
+      {
+        "id": "work-2-bar",
+        "type": "box",
+        "fill": "ink",
+        "strokeWidth": 0,
+        "padding": 0,
+        "pos": { "x": 975, "y": 546, "w": 262.5, "h": 42 }
+      },
+      {
+        "id": "work-2-gate",
+        "type": "text",
+        "text": "{{test results}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 19, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 989, "y": 550, "w": 234.5, "h": 34 }
+      },
+      {
+        "id": "work-3-name",
+        "type": "text",
+        "text": "{{decide}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 616, "w": 340, "h": 62 }
+      },
+      {
+        "id": "work-3-bar",
+        "type": "box",
+        "fill": "ink",
+        "strokeWidth": 0,
+        "padding": 0,
+        "pos": { "x": 1237.5, "y": 620, "w": 262.5, "h": 42 }
+      },
+      {
+        "id": "work-3-gate",
+        "type": "text",
+        "text": "{{decision}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 19, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1251.5, "y": 624, "w": 234.5, "h": 34 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 17, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 820, "w": 1320, "h": 46 }
+      }
+    ]
+  },
+  "notes": "{{source, period and evidence limits}}"
+}

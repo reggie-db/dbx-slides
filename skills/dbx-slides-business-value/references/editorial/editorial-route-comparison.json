@@ -1,0 +1,65 @@
+{
+  "id": "editorial-route-comparison",
+  "family": "use-case-matrix",
+  "name": "Route comparison",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "route-1-title", "slot": "main", "pointer": "/text", "text": "{{route name}}" },
+    {
+      "block": "route-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{trade-off and prerequisite}}"
+    },
+    { "block": "route-1-total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
+    {
+      "block": "route-1-ready",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{ready subset and evidence date}}"
+    },
+    { "block": "route-2-title", "slot": "main", "pointer": "/text", "text": "{{route name}}" },
+    {
+      "block": "route-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{trade-off and prerequisite}}"
+    },
+    { "block": "route-2-total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
+    {
+      "block": "route-2-ready",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{ready subset and evidence date}}"
+    },
+    { "block": "route-3-title", "slot": "main", "pointer": "/text", "text": "{{route name}}" },
+    {
+      "block": "route-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{trade-off and prerequisite}}"
+    },
+    { "block": "route-3-total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
+    {
+      "block": "route-3-ready",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{ready subset and evidence date}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Recompute total and ready-subset widths on the same scale. Ready must not exceed total. Preserve a true zero.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

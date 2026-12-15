@@ -1,7 +1,7 @@
 ---
 topic: databricks-sales-components
 status: settled
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Databricks sales components
@@ -19,12 +19,16 @@ core design patterns; derivative kit and scratch contributions are identified se
 Confidence is high in source-backed structure and native editability, moderate in the editorial
 ordering, and unmeasured for actual sales impact.
 
+Four editorial variants extend the existing families with ranked values, same-scale route
+comparisons, evidence/build gates and an inclusive-period delivery timeline. Their native
+resources, input cards and roadmap procedure are included in the installable skill.
+
 ## Use the result
 
 - [Ranked catalog and deduplication map](catalog.md)
-- [Installable component skill](../../../skills/business-value-slides/SKILL.md)
+- [Installable component skill](../../../skills/dbx-slides-business-value/SKILL.md)
 - [Native composition source and preview](../../../examples/databricks-sales-components/README.md)
-- [Agent authoring procedure](../../../skills/business-value-slides/references/authoring.md)
+- [Agent authoring procedure](../../../skills/dbx-slides-business-value/references/authoring.md)
 - [Branding/theme extension candidates](branding-gaps.md)
 - [Source coverage and exclusions](coverage.md)
 - [Verification and theme matrix](verification.md)

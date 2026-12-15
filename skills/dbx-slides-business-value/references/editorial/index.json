@@ -1,0 +1,30 @@
+[
+  {
+    "id": "editorial-ranked-value",
+    "family": "benchmark-chart",
+    "name": "Ranked value exhibit",
+    "card": "references/editorial/editorial-ranked-value.json",
+    "slide": "assets/slides/editorial-ranked-value.json"
+  },
+  {
+    "id": "editorial-route-comparison",
+    "family": "use-case-matrix",
+    "name": "Route comparison",
+    "card": "references/editorial/editorial-route-comparison.json",
+    "slide": "assets/slides/editorial-route-comparison.json"
+  },
+  {
+    "id": "editorial-evidence-lanes",
+    "family": "readiness-gate",
+    "name": "Evidence and build gates",
+    "card": "references/editorial/editorial-evidence-lanes.json",
+    "slide": "assets/slides/editorial-evidence-lanes.json"
+  },
+  {
+    "id": "editorial-delivery-timeline",
+    "family": "phased-plan",
+    "name": "Delivery timeline",
+    "card": "references/editorial/editorial-delivery-timeline.json",
+    "slide": "assets/slides/editorial-delivery-timeline.json"
+  }
+]

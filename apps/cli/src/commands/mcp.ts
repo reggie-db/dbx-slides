@@ -15,13 +15,11 @@
 // registered here, so not offered as tools: asset.*, material.capture and view.goto, whose handlers
 // land with their packages.
 import { existsSync, watch as fsWatch } from 'node:fs';
-import { delimiter, isAbsolute, join, resolve } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 import { createDispatcher } from '@turboslide/agent/dispatch';
 import type { ActionContext, Dispatcher } from '@turboslide/agent/dispatch';
 import { resolveTools } from '@turboslide/export/verify/libreoffice';
-import { sheetPaths } from '@turboslide/headless/sheet';
-import type { SheetMap } from '@turboslide/headless/sheet';
 import { countsBySlide, lintDeck, lintStatic } from '@turboslide/lint/run';
 import type { LintLayers } from '@turboslide/lint/run';
 import type { DeckSource } from '@turboslide/mcp/resources';
@@ -55,20 +53,26 @@ import {
 } from '@turboslide/theme/tokens';
 
 import { flagString, parseArgs } from '../args.ts';
+import { runActionCommand, slideIdsArgv } from '../action-command.ts';
 import type { Author, CommandContext } from '../context.ts';
 import {
   derivedDir,
   findDeckDir,
   loadDeck,
   readJson,
-  readRenderRecords,
   resolveOut,
   slideRows,
 } from '../deck-files.ts';
 import type { LoadedDeck } from '../deck-files.ts';
 import { lintLists } from '../deps/theme.ts';
 import { EXIT } from '../exit.ts';
-import type { Output } from '../output.ts';
+import {
+  latestRenderArtifact,
+  latestSheetArtifact,
+  registerRenderActions,
+  renderDir,
+  renderRecords,
+} from '../render-actions.ts';
 import { registerRecordActions } from '../record-actions.ts';
 import { readIndex } from '../records/comments.ts';
 import { registerBrandActions } from '../brand-actions.ts';
@@ -80,8 +84,6 @@ import { cliVersion } from './banner.ts';
 import { decksDirOfDeck, registerDeckActions } from './deck.ts';
 import { exportCommand } from './export.ts';
 import { judge } from './judge.ts';
-import { render } from './render.ts';
-import { sheet } from './sheet.ts';
 import { registerSlideImportAction } from './slide.ts';
 
 type Theme = 'light' | 'dark';
@@ -97,40 +99,6 @@ export type HandlerEnv = {
   author: Author;
   log: (line: string) => void;
 };
-
-type Command = (ctx: CommandContext) => Promise<number>;
-
-/** Runs an M1 command with its `--json` result captured and its human lines on stderr. */
-async function runCommand(
-  env: HandlerEnv,
-  command: Command,
-  argv: string[],
-): Promise<{ code: number; result: unknown }> {
-  let result: unknown;
-  const args = parseArgs(argv);
-  const out: Output = {
-    json: true,
-    human: env.log,
-    warn: env.log,
-    result: (value) => {
-      result = value;
-    },
-  };
-  const code = await command({
-    args,
-    out,
-    cwd: env.cwd,
-    env: env.processEnv,
-    author: env.author,
-    rest: args.positionals,
-    readStdin: async () => '',
-  });
-  return { code, result };
-}
-
-function idsArgv(slideIds: SlideIds): string[] {
-  return slideIds === 'all' ? ['all'] : [...slideIds];
-}
 
 /** True when `bin` is a path that exists or a command found in a PATH directory. */
 function executableExists(bin: string, processEnv: NodeJS.ProcessEnv): boolean {
@@ -189,14 +157,6 @@ function assetIdsOf(slide: Slide): Set<string> {
 function canvasRow(slide: Slide | undefined): { canvas?: boolean; objects?: number } {
   if (slide === undefined || !isCanvasSlide(slide)) return {};
   return { canvas: true, objects: canvasObjects(slide).length };
-}
-
-function renderDir(env: HandlerEnv): string {
-  return join(env.derived, 'render');
-}
-
-function renderRecords(env: HandlerEnv): RenderRecord[] {
-  return readRenderRecords(join(renderDir(env), 'render.json'));
 }
 
 function lintSlides(
@@ -337,86 +297,11 @@ function registerReadActions(dispatcher: Dispatcher, env: HandlerEnv): void {
     };
   });
 
-  dispatcher.register('render.slide', async (input) => {
-    const {
-      slideIds,
-      themes = ['light', 'dark'],
-      scale = 1,
-      out,
-    } = input as {
-      slideIds: SlideIds;
-      themes?: Theme[];
-      scale?: 1 | 2;
-      format?: 'png' | 'jpg';
-      out?: string;
-    };
-    const outDir = out === undefined ? renderDir(env) : resolveOut(env.cwd, out, renderDir(env));
-    const { result } = await runCommand(env, render, [
-      ...idsArgv(slideIds),
-      '--deck',
-      env.dir,
-      '--theme',
-      themes.join(','),
-      '--scale',
-      String(scale),
-      '--out',
-      outDir,
-    ]);
-    const records = Array.isArray(result) ? (result as RenderRecord[]) : [];
-    return {
-      records,
-      images: records.map((record) =>
-        isAbsolute(record.image) ? record.image : resolve(outDir, record.image),
-      ),
-    };
-  });
-
-  dispatcher.register('render.sheet', async (input) => {
-    const { slideIds, themes, cols, thumb, numbered, overlay, out } = input as {
-      slideIds: SlideIds;
-      themes?: Theme[];
-      cols?: number;
-      thumb?: number;
-      numbered?: boolean;
-      overlay?: 'lint' | 'plate';
-      out?: string;
-    };
-    const outDir = join(env.derived, 'sheet');
-    const argv = [
-      ...idsArgv(slideIds),
-      '--deck',
-      env.dir,
-      '--render',
-      renderDir(env),
-      '--out',
-      out === undefined ? outDir : resolveOut(env.cwd, out, outDir),
-    ];
-    if (themes !== undefined) argv.push('--theme', themes.join(','));
-    if (cols !== undefined) argv.push('--cols', String(cols));
-    if (thumb !== undefined) argv.push('--thumb', String(thumb));
-    if (numbered === false) argv.push('--numbered=false');
-    if (overlay !== undefined) argv.push('--overlay', overlay);
-    const { result } = await runCommand(env, sheet, argv);
-    const written =
-      (result as { sheets?: { theme: Theme; png: string; map: string }[] } | undefined)?.sheets ??
-      [];
-    const sheets = [];
-    for (const row of written) {
-      const map = readJson(row.map) as SheetMap;
-      sheets.push({
-        theme: row.theme,
-        image: row.png,
-        cells: map.cells.map((cell) => ({ slideId: cell.slideId, n: cell.n, box: cell.box })),
-      });
-    }
-    return { sheets };
-  });
-
   dispatcher.register('judge.bundle', async (input) => {
     const { slideIds, out } = input as { slideIds: SlideIds; out: string };
-    const { result } = await runCommand(env, judge, [
+    const { result } = await runActionCommand(env, judge, [
       'bundle',
-      ...idsArgv(slideIds),
+      ...slideIdsArgv(slideIds),
       '--deck',
       env.dir,
       '--render',
@@ -468,7 +353,7 @@ function registerReadActions(dispatcher: Dispatcher, env: HandlerEnv): void {
     const exportDir = join(env.derived, 'export');
     const argv = [
       format,
-      ...idsArgv(slideIds),
+      ...slideIdsArgv(slideIds),
       '--deck',
       env.dir,
       '--mode',
@@ -490,14 +375,14 @@ function registerReadActions(dispatcher: Dispatcher, env: HandlerEnv): void {
     if (verify) argv.push('--verify');
     // The command exits 1 when the report's `passed` is false; the tool returns the report either
     // way, because `passed` and `residual` are the result an agent reads.
-    const { result } = await runCommand(env, exportCommand, argv);
+    const { result } = await runActionCommand(env, exportCommand, argv);
     if (result === undefined) throw new Error('export.run: the export command produced no report');
     return result;
   });
 
   dispatcher.register('build.run', async (input) => {
     const { out, budgetMB = 16 } = input as { out: string; budgetMB?: number; quality?: number };
-    const { result } = await runCommand(env, build, [
+    const { result } = await runActionCommand(env, build, [
       '--deck',
       env.dir,
       '--out',
@@ -614,21 +499,8 @@ function fileDeckSource(env: HandlerEnv, deckId: string, dispatcher: Dispatcher)
         .filter((row) => row.kind !== 'missing')
         .map(({ id, n, title }) => ({ id, n, title })),
     slide: async (slideId) => loadDeck(env.dir).slides[slideId],
-    latestRender: async (slideId, theme) => {
-      const records = renderRecords(env).filter(
-        (record) => record.slideId === slideId && record.theme === theme,
-      );
-      const record = records[records.length - 1];
-      if (record === undefined) return undefined;
-      const image = isAbsolute(record.image) ? record.image : resolve(renderDir(env), record.image);
-      return existsSync(image) ? { image, record } : undefined;
-    },
-    latestSheet: async (theme) => {
-      const paths = sheetPaths(join(env.derived, 'sheet'), theme);
-      return existsSync(paths.png) && existsSync(paths.map)
-        ? { image: paths.png, map: paths.map }
-        : undefined;
-    },
+    latestRender: async (slideId, theme) => latestRenderArtifact(env, slideId, theme),
+    latestSheet: async (theme) => latestSheetArtifact(env, theme),
     theme: () => ({
       theme: 'general-translation',
       tokens: TOKENS,
@@ -656,6 +528,7 @@ function fileDeckSource(env: HandlerEnv, deckId: string, dispatcher: Dispatcher)
 export function createDeckDispatcher(env: HandlerEnv): Dispatcher {
   const dispatcher = createDispatcher();
   registerReadActions(dispatcher, env);
+  registerRenderActions(dispatcher, env);
   // the canvas measurers over this deck directory, one headless page per action call
   // (gslides-parity SPEC-2 1.3, 0.104)
   const slidesOf = (): Record<string, Slide> => loadDeck(env.dir).slides;

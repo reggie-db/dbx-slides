@@ -1,5 +1,47 @@
 # Verification and theme behavior
 
+## Editorial roadmap variants, 2026-12-11
+
+The current `skills/dbx-slides-business-value/` also contains four editorial variants of
+existing families: ranked values, route comparison, evidence/build gates and a numbered
+delivery timeline. The skill includes an index, exact input cards, native slide resources
+and a roadmap procedure. The resources contain no account facts or corporate artwork.
+`editorial.ts` owns their geometry; the existing generator writes their installable records.
+Quantitative boxes explicitly use zero padding so narrow marks retain their data scale.
+
+The focused suite passes 19 Bun tests and 7 MCP Vitest tests. Coverage includes copying the
+installed skill, discovering each variant through the native MCP skill tools, inserting
+all four through the native dispatcher/file store, and resolving every required block slot.
+Strict no-emit TypeScript checking includes the new sources and tests.
+
+A populated 19-slide roadmap using these variants was reviewed at presentation scale and
+refined through native writes to revision 92. A fresh Chromium run produced 38 records,
+covering both appearances. It reports no page errors, console errors or overflow. Rendered
+pixel lint, run from the render directory so screenshots resolve, reports no text overflow,
+contrast findings or severity-3 findings. It still reports palette/type/line/rail notices,
+missing license metadata on seven source brand assets, and the expected freeform/raster
+notices. The two numerical contradiction candidates compare different staffing commitments
+or staffing cadence with project duration. These results are not a zero-lint claim.
+
+The native PDF export gate passed for all 19 pages at 960 by 540 pt, with searchable vector
+text and geometry in bounds. The worst non-picture pixel difference from the web render was
+0.176%, below the gate's 0.5% failure threshold. This was not a pixel-perfect export or PPTX
+verification. Local target artifacts and diagnostics are under ignored
+`.turboslide/racetrac/`; distributable account-specific outputs are under `output/racetrac/`.
+No account content is installed with the reusable skill.
+
+The final native bundle passes `inspectBundle` with revision 92, 19 slides, seven assets and
+no validation issues. The inspection checks the manifest, entry digests, asset signatures and
+document schemas without unpacking over the authored deck. Scoped formatting and
+`git diff --check` pass. Project-docs lint still reports historical archive/path findings
+outside this research topic.
+
+This run does not replace the earlier library fixture/theme matrix with a new one. It verifies
+the populated target, resource/schema portability and native discovery/insertion paths. Native
+dbx-slides remains the composition and skill owner. Shared portable identity remains outside
+the component resources. No sibling repository, running consumer, release or deployment was
+changed.
+
 ## Current installable resources, 2026-12-09
 
 The installable library now lives at `skills/business-value-slides/`, with 30 component

@@ -39,6 +39,8 @@ verification tools and schemas rather than assuming every export or page tool ex
 - Read geometry, fonts, page errors and lint before looking at pixels; inspect the images too.
 - Review one lens at a time: layout, visual consistency and dark mode, copy and case,
   accuracy, completeness and art direction. Tie actionable findings to slide ids and blocks.
+- When branding changed, compare the saved kit, imported assets, loaded fonts, and rendered
+  appearances with the selected source package. A matching logo does not verify the palette or type.
 - Apply supported mechanical fixes (`turboslide fix <ids>`) only when edits are authorized; rerun verification at
   the new revision. An overflow or unresolved severity 3 finding remains a failure.
 

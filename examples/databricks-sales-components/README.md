@@ -28,6 +28,14 @@ Five optional [narrative recipes](../../skills/dbx-slides-business-value/referen
 order component IDs for common objective, evidence, architecture, delivery and outcome reviews.
 They do not add slide assets or a new action surface.
 
+Four [editorial variants](../../skills/dbx-slides-business-value/references/editorial/index.json)
+extend the existing families: ranked values, same-scale route comparisons, evidence and build
+gates, and an inclusive-period delivery timeline. Their native slides and input cards ship in
+the same skill. `editorial.ts` owns geometry and `editorial-resources.ts` derives their discovery
+records. They use semantic colors and inherit the target deck's kit. They add no account facts
+or brand assets. The [roadmap procedure](../../skills/dbx-slides-business-value/references/editorial/roadmap.md)
+covers source estimates, overlapping totals, readiness evidence and pilot decisions.
+
 ## Choose by the decision
 
 - Prove a result: `proof-scorecard`, `evidence-table`, `benchmark-chart`, `query-evidence`.
@@ -47,7 +55,7 @@ From the repository root, with its Bun dependencies installed:
 
 ```sh
 bun examples/databricks-sales-components/generate.ts
-bun test examples/databricks-sales-components/components.test.ts
+bun test examples/databricks-sales-components/components.test.ts examples/databricks-sales-components/editorial.test.ts
 bun apps/cli/src/main.ts validate --deck examples/databricks-sales-components/deck
 ```
 

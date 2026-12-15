@@ -15,6 +15,12 @@ import { registerDeckActions } from '@turboslide/cli/deck-actions';
 import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/deck-actions';
 import { derivedDir, loadDeck } from '@turboslide/cli/deck-files';
 import { lintLists } from '@turboslide/cli/deps/theme';
+import {
+  latestRenderArtifact,
+  latestSheetArtifact,
+  registerRenderActions,
+} from '@turboslide/cli/render-actions';
+import type { RenderActionEnv } from '@turboslide/cli/render-actions';
 import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
 import { exportPptx } from '@turboslide/export/export-pptx';
 import { exportPdf } from '@turboslide/export/pdf/build';
@@ -166,6 +172,7 @@ type ViewerDeck = { directory: string; title: string };
 type ViewerBackend = {
   store: DeckStore;
   dispatcher: ReturnType<typeof createDispatcher>;
+  renderEnv: RenderActionEnv;
 };
 type ViewerContext = {
   hosted: HostedDecks | null;
@@ -403,6 +410,15 @@ export async function startServer(options: ServerOptions) {
           });
           registerStoreActions(dispatcher, deps);
           registerDeckActions(dispatcher, { ...deps, decksDir });
+          const renderEnv: RenderActionEnv = {
+            dir: decks.get(id)!.directory,
+            derived: join(stateDir, 'mcp-derived', digest(identity.principalId), digest(id)),
+            cwd: process.cwd(),
+            processEnv: process.env,
+            author: { kind: 'agent', name: identity.user, runId: 'direct-server' },
+            log: (line) => console.log(`server: ${line}`),
+          };
+          registerRenderActions(dispatcher, renderEnv);
           registerExportAction(dispatcher, {
             directory: decks.get(id)!.directory,
             root: exportRoot(stateDir, identity, id),
@@ -486,7 +502,7 @@ export async function startServer(options: ServerOptions) {
               return mapStale(error);
             }
           });
-          return { store, dispatcher };
+          return { store, dispatcher, renderEnv };
         })();
         backends.set(id, cached);
       }
@@ -550,7 +566,7 @@ export async function startServer(options: ServerOptions) {
       await context.refreshDecks();
       const deckId = url.searchParams.get('deck') ?? selectedDeckId(context.decks, seedDeckId);
       if (!deckId || !context.decks.has(deckId)) throw new RangeError('Unknown presentation');
-      const { store, dispatcher } = await context.backend(deckId);
+      const { store, dispatcher, renderEnv } = await context.backend(deckId);
       const deck = context.decks.get(deckId)!;
       const document = async () => (await store.read()).document;
       const source: DeckSource = {
@@ -561,8 +577,8 @@ export async function startServer(options: ServerOptions) {
             section.slides.map(({ id, n, title }) => ({ id, n, title })),
           ),
         slide: async (id) => (await document()).slides[id],
-        latestRender: async () => undefined,
-        latestSheet: async () => undefined,
+        latestRender: async (slideId, theme) => latestRenderArtifact(renderEnv, slideId, theme),
+        latestSheet: async (theme) => latestSheetArtifact(renderEnv, theme),
         subscribe: (onChange) =>
           store.watch((event) => {
             const uris = [`deck://${deckId}/manifest`];

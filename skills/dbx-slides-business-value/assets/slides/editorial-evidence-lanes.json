@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "id": "editorial-evidence-lanes",
+  "title": "{{decision headline}}",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "section-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "accent",
+        "pos": { "x": 80, "y": 74, "w": 34, "h": 2 }
+      },
+      {
+        "id": "section",
+        "type": "text",
+        "text": "{{section}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 130, "y": 58, "w": 1300, "h": 32 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 54, "weight": 500, "tracking": -0.025, "leading": 1.08 },
+        "pos": { "x": 80, "y": 112, "w": 1440, "h": 120 }
+      },
+      {
+        "id": "subtitle",
+        "type": "text",
+        "text": "{{scope and qualification}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 242, "w": 1440, "h": 64 }
+      },
+      {
+        "id": "input-heading",
+        "type": "text",
+        "text": "Required input",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 332, "w": 320, "h": 32 }
+      },
+      {
+        "id": "observed-heading",
+        "type": "text",
+        "text": "Evidence on file",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 440, "y": 332, "w": 490, "h": 32 }
+      },
+      {
+        "id": "gate-heading",
+        "type": "text",
+        "text": "Required before build",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1010, "y": 332, "w": 510, "h": 32 }
+      },
+      {
+        "id": "evidence-0-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 80, "y": 376, "w": 1440, "h": 2 }
+      },
+      {
+        "id": "evidence-0-input",
+        "type": "text",
+        "text": "{{input}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 390, "w": 320, "h": 74 }
+      },
+      {
+        "id": "evidence-0-observed",
+        "type": "text",
+        "text": "{{observed evidence and date}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 440, "y": 390, "w": 490, "h": 88 }
+      },
+      {
+        "id": "evidence-0-gate",
+        "type": "text",
+        "text": "{{missing proof and accountable owner}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1010, "y": 390, "w": 510, "h": 88 }
+      },
+      {
+        "id": "evidence-1-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 80, "y": 476, "w": 1440, "h": 2 }
+      },
+      {
+        "id": "evidence-1-input",
+        "type": "text",
+        "text": "{{input}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 490, "w": 320, "h": 74 }
+      },
+      {
+        "id": "evidence-1-observed",
+        "type": "text",
+        "text": "{{observed evidence and date}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 440, "y": 490, "w": 490, "h": 88 }
+      },
+      {
+        "id": "evidence-1-gate",
+        "type": "text",
+        "text": "{{missing proof and accountable owner}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1010, "y": 490, "w": 510, "h": 88 }
+      },
+      {
+        "id": "evidence-2-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 80, "y": 576, "w": 1440, "h": 2 }
+      },
+      {
+        "id": "evidence-2-input",
+        "type": "text",
+        "text": "{{input}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 590, "w": 320, "h": 74 }
+      },
+      {
+        "id": "evidence-2-observed",
+        "type": "text",
+        "text": "{{observed evidence and date}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 440, "y": 590, "w": 490, "h": 88 }
+      },
+      {
+        "id": "evidence-2-gate",
+        "type": "text",
+        "text": "{{missing proof and accountable owner}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1010, "y": 590, "w": 510, "h": 88 }
+      },
+      {
+        "id": "evidence-3-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair",
+        "pos": { "x": 80, "y": 676, "w": 1440, "h": 2 }
+      },
+      {
+        "id": "evidence-3-input",
+        "type": "text",
+        "text": "{{input}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 690, "w": 320, "h": 74 }
+      },
+      {
+        "id": "evidence-3-observed",
+        "type": "text",
+        "text": "{{observed evidence and date}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 440, "y": 690, "w": 490, "h": 88 }
+      },
+      {
+        "id": "evidence-3-gate",
+        "type": "text",
+        "text": "{{missing proof and accountable owner}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1010, "y": 690, "w": 510, "h": 88 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 17, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 820, "w": 1320, "h": 46 }
+      }
+    ]
+  },
+  "notes": "{{source, period and evidence limits}}"
+}

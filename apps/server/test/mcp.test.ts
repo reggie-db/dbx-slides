@@ -83,6 +83,8 @@ test('exposes native MCP tools and resources over the mounted loopback listener'
   const { tools } = await client.listTools();
   expect(tools.length).toBeGreaterThan(30);
   expect(tools.some(({ name }) => name === 'list_skills')).toBe(true);
+  expect(tools.some(({ name }) => name === 'deck_render')).toBe(true);
+  expect(tools.some(({ name }) => name === 'deck_sheet')).toBe(true);
   const skills = await client.callTool({ name: 'list_skills', arguments: {} });
   expect(JSON.stringify(skills)).toContain('dbx-slides-business-value');
   expect(JSON.stringify(skills)).toContain('dbx-slides-authoring');
@@ -131,6 +133,46 @@ test('exposes native MCP tools and resources over the mounted loopback listener'
   });
   const slide = await client.readResource({ uri: 'deck://slides/thesis' });
   expect(slide.contents[0]).toMatchObject({ text: expect.stringContaining('"id": "thesis"') });
+});
+
+test('renders slides and contact sheets through the native MCP server', async () => {
+  const { url } = await fixture();
+  const { client } = await connect(url, 'alice');
+  const rendered = await client.callTool({
+    name: 'deck_render',
+    arguments: { slideIds: ['title'], themes: ['light'], scale: 1, format: 'png' },
+  });
+  expect(rendered.isError).toBeFalsy();
+  expect(rendered.structuredContent).toMatchObject({
+    records: [{ slideId: 'title', theme: 'light' }],
+  });
+  expect(rendered.content).toEqual(
+    expect.arrayContaining([expect.objectContaining({ type: 'image', mimeType: 'image/png' })]),
+  );
+
+  const renderResource = await client.readResource({ uri: 'deck://render/title/light' });
+  expect(renderResource.contents).toEqual(
+    expect.arrayContaining([expect.objectContaining({ mimeType: 'image/png' })]),
+  );
+
+  const sheet = await client.callTool({
+    name: 'deck_sheet',
+    arguments: { slideIds: ['title'], themes: ['light'], cols: 1, thumb: 320 },
+  });
+  expect(sheet.isError).toBeFalsy();
+  expect(sheet.structuredContent).toMatchObject({
+    sheets: [{ theme: 'light', cells: [{ slideId: 'title', n: 1 }] }],
+  });
+  expect(sheet.content).toEqual(
+    expect.arrayContaining([expect.objectContaining({ type: 'image', mimeType: 'image/png' })]),
+  );
+
+  const sheetResource = await client.readResource({ uri: 'deck://sheet/light' });
+  expect(sheetResource.contents).toEqual(
+    expect.arrayContaining([expect.objectContaining({ mimeType: 'image/png' })]),
+  );
+  const mapResource = await client.readResource({ uri: 'deck://sheet/light/map' });
+  expect(mapResource.contents[0]).toMatchObject({ text: expect.stringContaining('"title"') });
 });
 
 test('reports readiness after native MCP discovery and does not probe again after success', async () => {

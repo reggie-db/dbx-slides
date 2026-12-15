@@ -77,7 +77,7 @@ try {
   assert.equal((await stat(marker)).ino, inode);
   const runtime = JSON.parse(await readFile(join(first.root, 'package.json'), 'utf8'));
   assert.equal(runtime.name, SERVER_PACKAGE);
-  assert(!('playwright-core' in runtime.dependencies));
+  assert.equal(runtime.dependencies['playwright-core'], '1.62.1');
   assert(!(await Bun.file(join(first.root, 'apps/cli/run.mjs')).exists()));
   // Exercise an uncached release commit, not a warm developer machine's skill snapshot.
   const skillsCacheDir = join(scratch, 'skills');
@@ -116,6 +116,8 @@ try {
   try {
     const tools = await releaseStep('Discover MCP tools', () => mcp.listTools());
     assert(tools.tools.some((tool) => tool.name === 'list_skills'));
+    assert(tools.tools.some((tool) => tool.name === 'deck_render'));
+    assert(tools.tools.some((tool) => tool.name === 'deck_sheet'));
     const listed = await releaseStep('Call MCP list_skills', () =>
       mcp.callTool({ name: 'list_skills', arguments: {} }),
     );

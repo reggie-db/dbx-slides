@@ -21,6 +21,10 @@ examples use native names, not a host-specific alias.
    reuse an approved compatible package before requesting generation. Selection is not application.
 5. Use `dbx-slides-create` for native structure, `dbx-slides-presentation-design` for composition,
    and `dbx-slides-business-value` for objective, outcome, evidence and decision components.
+6. For rebuild, redesign, or make-it-beautiful requests, read all three selected entrypoints
+   before writing. Establish the source story and identity first, choose a small set of compatible
+   native component families, then render and revise the actual deck. Validation is the final gate,
+   not a substitute for visual review.
 
 ## Edit the actual target
 

@@ -1,0 +1,75 @@
+{
+  "id": "editorial-evidence-lanes",
+  "family": "readiness-gate",
+  "name": "Evidence and build gates",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "evidence-0-input", "slot": "main", "pointer": "/text", "text": "{{input}}" },
+    {
+      "block": "evidence-0-observed",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{observed evidence and date}}"
+    },
+    {
+      "block": "evidence-0-gate",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{missing proof and accountable owner}}"
+    },
+    { "block": "evidence-1-input", "slot": "main", "pointer": "/text", "text": "{{input}}" },
+    {
+      "block": "evidence-1-observed",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{observed evidence and date}}"
+    },
+    {
+      "block": "evidence-1-gate",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{missing proof and accountable owner}}"
+    },
+    { "block": "evidence-2-input", "slot": "main", "pointer": "/text", "text": "{{input}}" },
+    {
+      "block": "evidence-2-observed",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{observed evidence and date}}"
+    },
+    {
+      "block": "evidence-2-gate",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{missing proof and accountable owner}}"
+    },
+    { "block": "evidence-3-input", "slot": "main", "pointer": "/text", "text": "{{input}}" },
+    {
+      "block": "evidence-3-observed",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{observed evidence and date}}"
+    },
+    {
+      "block": "evidence-3-gate",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{missing proof and accountable owner}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Distinguish discovery, inspected metadata, successful reads and current operational acceptance. An access denial is principal-specific.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

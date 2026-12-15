@@ -1,0 +1,48 @@
+{
+  "id": "editorial-ranked-value",
+  "family": "benchmark-chart",
+  "name": "Ranked value exhibit",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "unit", "slot": "main", "pointer": "/text", "text": "{{unit and period}}" },
+    { "block": "value-1-label", "slot": "main", "pointer": "/text", "text": "{{option 1}}" },
+    {
+      "block": "value-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{dependency or scope}}"
+    },
+    { "block": "value-1-amount", "slot": "main", "pointer": "/text", "text": "{{value and unit}}" },
+    { "block": "value-2-label", "slot": "main", "pointer": "/text", "text": "{{option 2}}" },
+    {
+      "block": "value-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{dependency or scope}}"
+    },
+    { "block": "value-2-amount", "slot": "main", "pointer": "/text", "text": "{{value and unit}}" },
+    { "block": "value-3-label", "slot": "main", "pointer": "/text", "text": "{{option 3}}" },
+    {
+      "block": "value-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{dependency or scope}}"
+    },
+    { "block": "value-3-amount", "slot": "main", "pointer": "/text", "text": "{{value and unit}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Recompute every bar from approved values on one zero-based scale.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

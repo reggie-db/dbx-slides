@@ -1,0 +1,31 @@
+{
+  "id": "editorial-delivery-timeline",
+  "family": "phased-plan",
+  "name": "Delivery timeline",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "work-0-name", "slot": "main", "pointer": "/text", "text": "{{align}}" },
+    { "block": "work-0-gate", "slot": "main", "pointer": "/text", "text": "{{scope gate}}" },
+    { "block": "work-1-name", "slot": "main", "pointer": "/text", "text": "{{build}}" },
+    { "block": "work-1-gate", "slot": "main", "pointer": "/text", "text": "{{first output}}" },
+    { "block": "work-2-name", "slot": "main", "pointer": "/text", "text": "{{test}}" },
+    { "block": "work-2-gate", "slot": "main", "pointer": "/text", "text": "{{test results}}" },
+    { "block": "work-3-name", "slot": "main", "pointer": "/text", "text": "{{decide}}" },
+    { "block": "work-3-gate", "slot": "main", "pointer": "/text", "text": "{{decision}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Replace inclusive start/end periods and recompute bars. Source the plan horizon, milestones and gate labels.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

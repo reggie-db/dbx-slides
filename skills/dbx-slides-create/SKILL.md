@@ -16,6 +16,8 @@ Use `dbx-slides-authoring` for explicit targeting and ordered multi-slide writes
   do not apply its logo, colors or visual identity to another deck.
 - Select a compatible template or `dbx-slides-business-value` component before composing
   geometry from scratch. Preserve the current deck theme and any approved brand kit.
+- For a redesign, do not default to the Simple theme or arbitrary freeform geometry. Read the
+  presentation-design layouts and selected business-value component resources first.
 - Give slides stable slug ids; address blocks by `slideId#blockId` and fields by JSON pointer.
   Preserve ids, required fields, existing assets and unrelated `ext` metadata when revising.
 - Keep text, images, charts, tables and diagrams editable as supported native blocks. Use

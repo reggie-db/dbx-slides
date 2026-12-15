@@ -6,6 +6,7 @@ import { validateDocument } from '../../packages/schema/src/validate.ts';
 import { componentDocument, DBX_TOOLS_BRAND } from './components.ts';
 import catalog from './catalog.json' with { type: 'json' };
 import { COMPONENT_SKILL_URL, componentCard, componentIndex, componentSlots } from './resources.ts';
+import { editorialCards, editorialIndex, editorialResources } from './editorial-resources.ts';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const formatOptions = (await resolveConfig(root)) ?? {};
@@ -25,10 +26,22 @@ async function json(path: string | URL, value: unknown): Promise<void> {
 
 await mkdir(`${root}deck/slides`, { recursive: true });
 await mkdir(`${root}brands`, { recursive: true });
-for (const path of ['assets/slides/', 'assets/brands/', 'references/components/']) {
+for (const path of [
+  'assets/slides/',
+  'assets/brands/',
+  'references/components/',
+  'references/editorial/',
+]) {
   await mkdir(new URL(path, COMPONENT_SKILL_URL), { recursive: true });
 }
 await json(new URL('references/catalog.json', COMPONENT_SKILL_URL), componentIndex());
+await json(new URL('references/editorial/index.json', COMPONENT_SKILL_URL), editorialIndex());
+for (const { slide } of editorialResources()) {
+  await json(new URL(`assets/slides/${slide.id}.json`, COMPONENT_SKILL_URL), slide);
+}
+for (const card of editorialCards()) {
+  await json(new URL(`references/editorial/${card.id}.json`, COMPONENT_SKILL_URL), card);
+}
 await json('deck/deck.json', document.deck);
 for (const slide of Object.values(document.slides)) {
   await json(`deck/slides/${slide.id}.json`, slide);

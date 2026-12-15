@@ -19,6 +19,12 @@ Design the message and reading order before styling the slide. Keep the result e
    reducing type size or adding another panel.
 4. Use freeform positioning only when the composition cannot be expressed by a shared layout.
    Keep the deck's grid, measures, spacing, and recurring metadata aligned.
+5. For a full-deck redesign, define three to five recurring composition families before
+   authoring. Vary the family when the information relationship changes, not on every slide and not
+   by repeating a card grid. Use the business-value editorial variants for ranked value, route
+   comparison, evidence gates, and delivery timelines.
+6. Treat a reference deck as art direction, not a source of identity or facts. Reuse its hierarchy,
+   density, contrast, exhibit balance, and pacing only after the target brand and evidence are known.
 
 ## Preserve meaning and editability
 
@@ -39,6 +45,9 @@ Design the message and reading order before styling the slide. Keep the result e
   and the requested export. Inspect every supported appearance.
 - Review by lens: composition, visual consistency, copy, factual accuracy, completeness, then art
   direction. Tie each finding to a slide and object and propose a concrete correction.
+- Render a representative cover, dense evidence slide, quantitative slide, timeline, and closing
+  before finishing the whole deck. Correct the visual system, then render every completed slide in
+  both appearances and revise any slide that is weak at presentation scale.
 - Keep known limitations explicit. Do not hide them by shrinking copy, flattening content, or
   adding decoration.
 

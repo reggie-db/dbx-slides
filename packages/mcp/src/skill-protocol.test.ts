@@ -86,7 +86,16 @@ it('composes skill resources with deck resources and offers progressive read-onl
   }
   const listed = await connected.callTool({ name: 'list_skills', arguments: {} });
   expect(JSON.stringify(listed)).not.toContain('sha256:');
-  expect(JSON.stringify(listed)).toContain('dbx-slides-authoring');
+  for (const name of [
+    'dbx-slides-api',
+    'dbx-slides-authoring',
+    'dbx-slides-create',
+    'dbx-slides-presentation-design',
+    'dbx-slides-business-value',
+    'dbx-slides-verify',
+  ]) {
+    expect(JSON.stringify(listed)).toContain(name);
+  }
   expect(JSON.stringify(listed)).not.toContain('turboslide-studio');
   for (const name of ['turboslide-studio', 'turboslide-api', 'business-value-slides']) {
     expect((await connected.callTool({ name: 'get_skill', arguments: { name } })).isError).toBe(
@@ -107,6 +116,37 @@ it('composes skill resources with deck resources and offers progressive read-onl
     arguments: { name: 'dbx-slides-business-value', path: 'references/catalog.json' },
   });
   expect(file.isError).not.toBe(true);
+  const portableBrand = await connected.callTool({
+    name: 'read_skill_file',
+    arguments: {
+      name: 'dbx-slides-business-value',
+      path: 'references/portable-brand.md',
+    },
+  });
+  expect(portableBrand.isError).not.toBe(true);
+  expect(JSON.stringify(portableBrand)).toContain('brand.set');
+  expect(JSON.stringify(portableBrand)).toContain('/colors/light/primary');
+  const editorial = await connected.callTool({
+    name: 'read_skill_file',
+    arguments: { name: 'dbx-slides-business-value', path: 'references/editorial/index.json' },
+  });
+  expect(editorial.isError).not.toBe(true);
+  for (const id of [
+    'editorial-ranked-value',
+    'editorial-route-comparison',
+    'editorial-evidence-lanes',
+    'editorial-delivery-timeline',
+  ]) {
+    expect(JSON.stringify(editorial)).toContain(id);
+    for (const path of [`references/editorial/${id}.json`, `assets/slides/${id}.json`]) {
+      const resource = await connected.callTool({
+        name: 'read_skill_file',
+        arguments: { name: 'dbx-slides-business-value', path },
+      });
+      expect(resource.isError).not.toBe(true);
+      expect(JSON.stringify(resource)).toContain(id);
+    }
+  }
   for (const path of [
     '../SKILL.md',
     '/etc/passwd',

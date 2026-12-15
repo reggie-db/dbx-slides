@@ -44,11 +44,11 @@ export const DBX_TOOLS_BRAND: BrandKit = {
   lexicon: ['dbx-tools'],
 };
 
-function pos(x: number, y: number, w: number, h: number, group?: string): Position {
+export function pos(x: number, y: number, w: number, h: number, group?: string): Position {
   return { x, y, w, h, ...(group ? { group } : {}) };
 }
 
-function text(
+export function text(
   id: string,
   value: string,
   box: Position,
@@ -71,7 +71,7 @@ function plate(id: string, box: Position, fill: Color = 'plate'): Block {
   return { id, type: 'box', fill, stroke: 'hair', radius: 8, pos: box };
 }
 
-function rule(id: string, x: number, y: number, w: number, color: Color = 'hair'): Block {
+export function rule(id: string, x: number, y: number, w: number, color: Color = 'hair'): Block {
   return {
     id,
     type: 'rule',
