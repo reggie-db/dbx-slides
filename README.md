@@ -100,9 +100,10 @@ bun run release
 The command fetches origin's tags and `main`, commits non-ignored changes, updates `main`
 and merges the current branch when Git can merge it cleanly. It increments the latest stable
 semantic tag with a patch bump, creates an annotated tag, reuses a verified uploaded or local
-asset or builds locally, pushes `main` and the tag, stages the draft asset, dispatches one
-workflow and waits for GitHub and npm publication.
-Release logs name each build, smoke-test, upload and publication stage, report its elapsed
+asset or builds locally, pushes `main` and the tag, stages the draft asset, and dispatches one
+publication workflow. The command returns after dispatch; check the GitHub Actions run for the
+GitHub and npm publication results.
+Release logs name each build, smoke-test, upload and dispatch stage, report its elapsed
 time, and print a heartbeat every 15 seconds while an asynchronous stage is pending.
 The package smoke explicitly identifies the cold commit-pinned GitHub skills fetch.
 Application asset uploads start only after local validation; upload logs include file sizes.
@@ -129,7 +130,7 @@ bun run release --bump minor
 | `--no-branch`         | Require `main`                                                          |
 | `--no-push`           | Stop after the local tag and archive preparation                        |
 | `--no-dispatch`       | Stop with the pushed draft and verified asset staged                    |
-| `--no-wait`           | Return after workflow dispatch                                          |
+| `--no-wait`           | Accepted for compatibility; the command never waits after dispatch      |
 | `--repo <owner/repo>` | Select the repository                                                   |
 | `--out <directory>`   | Select the local archive directory                                      |
 | `--dry-run`           | Inspect the next tag without changing source or release state           |

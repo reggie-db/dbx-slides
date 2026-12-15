@@ -1,9 +1,8 @@
 ---
-status: active
+status: done
 created: 2026-12-15
-specs:
-  - ../pptx.md
-  - ../../packages/slides/README.md
+specs: [docs/pptx.md, packages/slides/README.md]
+closed: 2026-12-15
 ---
 
 # Register `export.run` in the embedded child server
@@ -30,12 +29,13 @@ against the deck directory.
 
 ## Outcome
 
-`export.run` is registered in the embedded server's dispatcher and packaged into
-`@dbx-tools/slides-server` with `playwright-core`, shared batch/merge orchestration
-(`@turboslide/export/batch/jobs`), and the `ExportReport | ExportBatchResult`
-action output contract. Server integration tests, focused batch/MCP tests, and
-`bun run smoke:server` pass. The packaged launcher/server smoke in
-`scripts/smoke-slides-package.ts` gates publication; release validation is in progress.
+Released in v0.1.2 (GitHub and npm `latest`). `export.run` is registered in the embedded
+server's dispatcher over HTTP and MCP, with batch and merge handled by the shared engine
+(`@turboslide/export/batch/jobs`) that Studio now uses too. The action output is
+`ExportReport | ExportBatchResult`, `playwright-core` ships in the embedded runtime, and exported
+files stay downloadable until their job expires. Verified by `apps/server/test/exports.test.ts`,
+`packages/export/src/batch/jobs.test.ts`, `bun run check:server`, `bun run smoke:server` and the
+packaged launcher/server smoke, which exports a PPTX over HTTP and MCP from the installed runtime.
 
 ## Notes
 

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import {
   assertNpmReleaseTag,
   assertReleaseCheckout,
+  dispatchPublication,
   integrateReleaseBranch,
   latestReleaseTag,
   nextReleaseTag,
@@ -89,6 +90,43 @@ describe('release progress', () => {
       expect.stringMatching(/Failed: Upload application \([\d.]+s\)/),
     );
   });
+});
+
+test('publication dispatch returns without waiting and reports unconfirmed publication', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'slides-dispatch-test-'));
+  const log = spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    const executable = join(directory, 'gh');
+    const calls = join(directory, 'calls');
+    writeFileSync(
+      executable,
+      '#!/bin/sh\nprintf "%s\\n" "$*" >> "$DISPATCH_TEST_CALLS"\n[ "$1" = workflow ] && [ "$2" = run ]\n',
+    );
+    chmodSync(executable, 0o755);
+    const env = {
+      ...process.env,
+      PATH: `${directory}:${process.env.PATH ?? ''}`,
+      DISPATCH_TEST_CALLS: calls,
+    };
+    await dispatchPublication('example/slides', 'v1.2.3', { cwd: directory, env });
+    await dispatchPublication('example/slides', 'v1.2.3', {
+      cwd: directory,
+      env,
+      bootstrapNpm: true,
+    });
+    expect(readFileSync(calls, 'utf8').trim().split('\n')).toEqual([
+      'workflow run release.yml --repo example/slides --ref main -f tag=v1.2.3',
+      'workflow run release.yml --repo example/slides --ref main -f tag=v1.2.3 -f bootstrap_npm=true',
+    ]);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('publication are not yet confirmed'));
+    writeFileSync(executable, '#!/bin/sh\nexit 7\n');
+    await expect(
+      dispatchPublication('example/slides', 'v1.2.3', { cwd: directory, env }),
+    ).rejects.toThrow(/Dispatch publication workflow.*failed \(exit 7\)/);
+  } finally {
+    log.mockRestore();
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('the first semantic release starts at 0.1.0 without inheriting legacy versions', () => {

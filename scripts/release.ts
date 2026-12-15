@@ -140,6 +140,33 @@ async function assertReleaseBranch(): Promise<string> {
   return branch;
 }
 
+export async function dispatchPublication(
+  repo: string,
+  tag: string,
+  options: { bootstrapNpm?: boolean; cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<void> {
+  await runReleaseCommand(
+    `Dispatch publication workflow for ${tag}`,
+    [
+      'gh',
+      'workflow',
+      'run',
+      'release.yml',
+      '--repo',
+      repo,
+      '--ref',
+      'main',
+      '-f',
+      `tag=${tag}`,
+      ...(options.bootstrapNpm ? ['-f', 'bootstrap_npm=true'] : []),
+    ],
+    { cwd: options.cwd ?? root, env: options.env },
+  );
+  console.log(
+    `Publication was dispatched for ${tag}; GitHub and npm publication are not yet confirmed. Check https://github.com/${repo}/actions/workflows/release.yml`,
+  );
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     args: Bun.argv.slice(2),
@@ -165,7 +192,7 @@ async function main(): Promise<void> {
     console.log(`Usage: bun run release [options]
 
 Default: commit changes, merge cleanly into updated main, bump the latest stable tag
-(or start at v0.1.0), build assets, push, dispatch release once, and wait for publication.
+(or start at v0.1.0), build assets, push, and dispatch publication once without waiting.
 
   --bump patch|minor|major    Version component (default: patch)
   --tag <tag>                 Exact new annotated tag
@@ -175,7 +202,7 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
   --no-branch                 Require main instead of switching/merging
   --no-push                   Stop after local tag and optional build
   --no-dispatch               Stop after staging draft assets
-  --no-wait                   Return after workflow dispatch
+  --no-wait                   Accepted for compatibility; dispatch never waits
   --bootstrap-npm             Explicitly use NPM_TOKEN for npm publication
   --repo <owner/repo>         Repository (default: reggie-db/dbx-slides)
   --out <directory>           Local archive directory (default: release-out)
@@ -396,57 +423,7 @@ Default: commit changes, merge cleanly into updated main, bump the latest stable
     console.log(`Draft ${tag} is ready; dispatch release.yml to finish`);
     return;
   }
-  const before = new Date().toISOString();
-  await runReleaseCommand(
-    `Dispatch publication workflow for ${tag}`,
-    [
-      'gh',
-      'workflow',
-      'run',
-      'release.yml',
-      '--repo',
-      values.repo,
-      '--ref',
-      'main',
-      '-f',
-      `tag=${tag}`,
-      ...(values['bootstrap-npm'] ? ['-f', 'bootstrap_npm=true'] : []),
-    ],
-    { cwd: root },
-  );
-  if (values['no-wait']) return;
-  let runId = '';
-  console.error(`[release] Waiting for GitHub to register the publication workflow for ${tag}`);
-  for (let attempt = 0; attempt < 20 && !runId; attempt += 1) {
-    await Bun.sleep(1_000);
-    runId = run(
-      [
-        'gh',
-        'run',
-        'list',
-        '--repo',
-        values.repo,
-        '--workflow',
-        'release.yml',
-        '--event',
-        'workflow_dispatch',
-        '--limit',
-        '20',
-        '--json',
-        'databaseId,createdAt,displayTitle',
-        '--jq',
-        `[.[] | select(.createdAt >= "${before}" and .displayTitle == "Release ${tag}")][0].databaseId // empty`,
-      ],
-      { capture: true },
-    );
-  }
-  if (!runId) throw new Error('Release workflow did not start');
-  await runReleaseCommand(
-    `Wait for GitHub verification and publication (run ${runId})`,
-    ['gh', 'run', 'watch', runId, '--repo', values.repo, '--exit-status'],
-    { cwd: root },
-  );
-  run(['gh', 'release', 'view', tag, '--repo', values.repo, '--json', 'url', '--jq', '.url']);
+  await dispatchPublication(values.repo, tag, { bootstrapNpm: values['bootstrap-npm'] });
 }
 
 if (import.meta.main) await main();
