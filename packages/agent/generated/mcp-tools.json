@@ -25650,7 +25650,7 @@
           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
         },
         "slideIds": {
-          "description": "Copy these slides only, in deck order; every slide when absent",
+          "description": "Copy these slides only, in deck order; every slide when absent; a skipped slide is missing to a caller without readSkipped",
           "minItems": 1,
           "type": "array",
           "items": {
@@ -25659,12 +25659,18 @@
           }
         },
         "removeNotes": {
-          "description": "Leave the speaker notes out of the copy",
+          "description": "Leave the speaker notes out of the copy; a caller without exportNotes gets none either way",
           "type": "boolean"
         },
         "copyComments": {
           "description": "Carry the comment threads into the copy with their ids; off by default",
           "type": "boolean"
+        },
+        "atRevision": {
+          "description": "Copy the deck as it was at this revision, a version from version.list; the current document when absent; it needs the history capability, as version.list does",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "baseRevision": {
           "type": "integer",
@@ -33318,28 +33324,6 @@
             }
           ]
         },
-        "advance": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "schedule": {
           "type": "object",
           "properties": {
@@ -33458,7 +33442,6 @@
         "slideId",
         "effects",
         "transition",
-        "advance",
         "schedule",
         "dangling",
         "revision"
@@ -42410,29 +42393,6 @@
               ],
               "additionalProperties": false
             },
-            "advance": {
-              "title": "Advance",
-              "x-inspector": {
-                "label": "Advance",
-                "control": "json",
-                "group": "Slide",
-                "help": "Moves to the next slide this many milliseconds after the last step; a click advances when absent."
-              },
-              "description": "Moves to the next slide this many milliseconds after the last step; a click advances when absent.",
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
             "ext": {
               "type": "object",
               "propertyNames": {
@@ -43322,29 +43282,6 @@
               ],
               "additionalProperties": false
             },
-            "advance": {
-              "title": "Advance",
-              "x-inspector": {
-                "label": "Advance",
-                "control": "json",
-                "group": "Slide",
-                "help": "Moves to the next slide this many milliseconds after the last step; a click advances when absent."
-              },
-              "description": "Moves to the next slide this many milliseconds after the last step; a click advances when absent.",
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
             "ext": {
               "type": "object",
               "propertyNames": {
@@ -44227,29 +44164,6 @@
               ],
               "additionalProperties": false
             },
-            "advance": {
-              "title": "Advance",
-              "x-inspector": {
-                "label": "Advance",
-                "control": "json",
-                "group": "Slide",
-                "help": "Moves to the next slide this many milliseconds after the last step; a click advances when absent."
-              },
-              "description": "Moves to the next slide this many milliseconds after the last step; a click advances when absent.",
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
             "ext": {
               "type": "object",
               "propertyNames": {
@@ -45118,29 +45032,6 @@
               "required": [
                 "name",
                 "durationMs"
-              ],
-              "additionalProperties": false
-            },
-            "advance": {
-              "title": "Advance",
-              "x-inspector": {
-                "label": "Advance",
-                "control": "json",
-                "group": "Slide",
-                "help": "Moves to the next slide this many milliseconds after the last step; a click advances when absent."
-              },
-              "description": "Moves to the next slide this many milliseconds after the last step; a click advances when absent.",
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
               ],
               "additionalProperties": false
             },
@@ -46042,29 +45933,6 @@
               "required": [
                 "name",
                 "durationMs"
-              ],
-              "additionalProperties": false
-            },
-            "advance": {
-              "title": "Advance",
-              "x-inspector": {
-                "label": "Advance",
-                "control": "json",
-                "group": "Slide",
-                "help": "Moves to the next slide this many milliseconds after the last step; a click advances when absent."
-              },
-              "description": "Moves to the next slide this many milliseconds after the last step; a click advances when absent.",
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
               ],
               "additionalProperties": false
             },
@@ -47600,29 +47468,6 @@
               ],
               "additionalProperties": false
             },
-            "advance": {
-              "title": "Advance",
-              "x-inspector": {
-                "label": "Advance",
-                "control": "json",
-                "group": "Slide",
-                "help": "Moves to the next slide this many milliseconds after the last step; a click advances when absent."
-              },
-              "description": "Moves to the next slide this many milliseconds after the last step; a click advances when absent.",
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
             "ext": {
               "type": "object",
               "propertyNames": {
@@ -47983,101 +47828,6 @@
           "additionalProperties": false
         }
       ]
-    },
-    "SlideAdvanceInput": {
-      "$id": "#/$defs/SlideAdvanceInput",
-      "type": "object",
-      "properties": {
-        "slideIds": {
-          "description": "The slides; the deck’s advance when absent",
-          "minItems": 1,
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          }
-        },
-        "advance": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "baseRevision": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The revision the caller read; a stale value is rejected with 409"
-        }
-      },
-      "required": [
-        "advance",
-        "baseRevision"
-      ],
-      "additionalProperties": false
-    },
-    "SlideAdvanceOutput": {
-      "$id": "#/$defs/SlideAdvanceOutput",
-      "type": "object",
-      "properties": {
-        "slideIds": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          },
-          "description": "The slides written; empty for the deck"
-        },
-        "advance": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "afterMs": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 600000,
-                  "description": "Milliseconds after the last step ends"
-                }
-              },
-              "required": [
-                "afterMs"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "revision": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "slideIds",
-        "advance",
-        "revision"
-      ],
-      "additionalProperties": false
     },
     "SlideApplyLayoutInput": {
       "$id": "#/$defs/SlideApplyLayoutInput",
@@ -52821,6 +52571,44 @@
             "$ref": "#/$defs/Mutation"
           }
         },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slideId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "blockId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "The block, or a slide field: heading or lead on a title slide, big on a statement slide"
+              },
+              "path": {
+                "type": "string",
+                "description": "The run as the sheet tags it (data-run): the Text pointer inside the block, such as /text or /items/0/text, and /text for a slide field"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "insert",
+                  "delete",
+                  "replace"
+                ],
+                "description": "insert when the run only gained characters, delete when it only lost some, replace when it did both or only its marks changed"
+              }
+            },
+            "required": [
+              "slideId",
+              "blockId",
+              "path",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The runs of blocks and slide fields both revisions hold whose words or marks differ between them"
+        },
         "byAuthor": {
           "type": "array",
           "items": {
@@ -52888,6 +52676,7 @@
         "from",
         "to",
         "mutations",
+        "runs",
         "byAuthor"
       ],
       "additionalProperties": false
@@ -54015,7 +53804,7 @@
     {
       "name": "deck_copy",
       "action": "deck.copy",
-      "description": "Copies a deck under a new id with a new title, every slide or the named ones, with or without the speaker notes, at revision 0 with an empty version log; the output names the new deck.",
+      "description": "Copies a deck under a new id with a new title, as it is now or as it was at an earlier revision of its version log, every slide or the named ones, with or without the speaker notes, at revision 0 with an empty version log; the output names the new deck. A copy carries only what the caller may download: no speaker notes without the exportNotes capability (a viewer, a commenter) and no skipped slides without readSkipped (a viewer).",
       "inputSchema": {
         "$id": "#/$defs/DeckCopyInput",
         "type": "object",
@@ -54036,7 +53825,7 @@
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           },
           "slideIds": {
-            "description": "Copy these slides only, in deck order; every slide when absent",
+            "description": "Copy these slides only, in deck order; every slide when absent; a skipped slide is missing to a caller without readSkipped",
             "minItems": 1,
             "type": "array",
             "items": {
@@ -54045,12 +53834,18 @@
             }
           },
           "removeNotes": {
-            "description": "Leave the speaker notes out of the copy",
+            "description": "Leave the speaker notes out of the copy; a caller without exportNotes gets none either way",
             "type": "boolean"
           },
           "copyComments": {
             "description": "Carry the comment threads into the copy with their ids; off by default",
             "type": "boolean"
+          },
+          "atRevision": {
+            "description": "Copy the deck as it was at this revision, a version from version.list; the current document when absent; it needs the history capability, as version.list does",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "baseRevision": {
             "type": "integer",
@@ -72773,7 +72568,7 @@
     {
       "name": "deck_list_animations",
       "action": "motion.list",
-      "description": "A slide's effects in play order, its transition and timed advance as they resolve (the slide's, else the deck's), and the rehearsal schedule: each effect's step, start and end in ms since the slide appeared, with every click at the end of the previous step; the step count and the length. An effect whose block is gone is listed under dangling and skipped by the schedule.",
+      "description": "A slide's effects in play order, its transition as it resolves (the slide's, else the deck's), and the rehearsal schedule: each effect's step, start and end in ms since the slide appeared, with every click at the end of the previous step; the step count and the length. An effect whose block is gone is listed under dangling and skipped by the schedule.",
       "inputSchema": {
         "$id": "#/$defs/MotionListInput",
         "type": "object",
@@ -73135,28 +72930,6 @@
               }
             ]
           },
-          "advance": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "afterMs": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 600000,
-                    "description": "Milliseconds after the last step ends"
-                  }
-                },
-                "required": [
-                  "afterMs"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "schedule": {
             "type": "object",
             "properties": {
@@ -73275,7 +73048,6 @@
           "slideId",
           "effects",
           "transition",
-          "advance",
           "schedule",
           "dangling",
           "revision"
@@ -75192,129 +74964,6 @@
       },
       "annotations": {
         "title": "Transition",
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false
-      },
-      "_meta": {
-        "turboslide.dev/approval-scope": "deck-edit"
-      },
-      "milestone": "P1",
-      "returnsImages": false
-    },
-    {
-      "name": "deck_set_advance",
-      "action": "slide.advance",
-      "description": "Sets the timed advance in one write: the slideshow moves to the next slide afterMs after the last step of the slide ends, on the named slides or as the deck’s default when no slide ids are given. null removes it, and a click advances.",
-      "inputSchema": {
-        "$id": "#/$defs/SlideAdvanceInput",
-        "type": "object",
-        "properties": {
-          "slideIds": {
-            "description": "The slides; the deck’s advance when absent",
-            "minItems": 1,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-            }
-          },
-          "advance": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "afterMs": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 600000,
-                    "description": "Milliseconds after the last step ends"
-                  }
-                },
-                "required": [
-                  "afterMs"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "baseRevision": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The revision the caller read; a stale value is rejected with 409"
-          },
-          "targetDeck": {
-            "description": "Deck id to read or edit for this call, including the deckId returned by deck_create. Does not change the session default. Omit to use the bound deck.",
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "advance",
-          "baseRevision"
-        ],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "$id": "#/$defs/SlideAdvanceOutput",
-        "type": "object",
-        "properties": {
-          "slideIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-            },
-            "description": "The slides written; empty for the deck"
-          },
-          "advance": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "afterMs": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 600000,
-                    "description": "Milliseconds after the last step ends"
-                  }
-                },
-                "required": [
-                  "afterMs"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "slideIds",
-          "advance",
-          "revision"
-        ],
-        "additionalProperties": false
-      },
-      "annotations": {
-        "title": "Advance",
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false
@@ -87632,7 +87281,7 @@
     {
       "name": "deck_version_diff",
       "action": "version.diff",
-      "description": "The mutations between two revisions grouped by touched block and by author, the data behind Show changes; from omitted with staged is the last named version, to defaults to the current revision.",
+      "description": "The mutations between two revisions grouped by touched block and by author, and the text runs whose words or marks changed, the data behind Show changes; from omitted with staged is the last named version, to defaults to the current revision.",
       "inputSchema": {
         "$id": "#/$defs/VersionDiffInput",
         "type": "object",
@@ -87684,6 +87333,44 @@
             "items": {
               "$ref": "#/$defs/Mutation"
             }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slideId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "blockId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "The block, or a slide field: heading or lead on a title slide, big on a statement slide"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "The run as the sheet tags it (data-run): the Text pointer inside the block, such as /text or /items/0/text, and /text for a slide field"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "insert",
+                    "delete",
+                    "replace"
+                  ],
+                  "description": "insert when the run only gained characters, delete when it only lost some, replace when it did both or only its marks changed"
+                }
+              },
+              "required": [
+                "slideId",
+                "blockId",
+                "path",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The runs of blocks and slide fields both revisions hold whose words or marks differ between them"
           },
           "byAuthor": {
             "type": "array",
@@ -87752,6 +87439,7 @@
           "from",
           "to",
           "mutations",
+          "runs",
           "byAuthor"
         ],
         "additionalProperties": false

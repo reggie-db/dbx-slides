@@ -5,6 +5,9 @@
 // tier. TanStack Start's compiler is not in the test, so `createServerFn` is a plain builder here
 // (the validator, then the handler) and `getRequest` answers the request of the call. Three
 // browsers: the owner, an invited editor while Editors Can Share is off, and an invited viewer.
+// Then the editor's Make a copy at a version through the same dispatcher, and the viewer's, which
+// it refuses; the last describe adds a commenter and copies the deck as each of the four, every
+// copy without what its copier may not download.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -80,8 +83,9 @@ const { bindAuthorize, boundDecide } = await import('./authorize');
 const { COPY_COMMENTS_REFUSAL, createWithRecord, loadAccessRecord, readStoredAccess, writeAccess } =
   await import('./access');
 const { deckDispatcher } = await import('./actions');
+const { runDeckAction } = await import('./agent-actions');
 const decks = await import('./decks');
-const { flushRoom } = await import('./room');
+const { closeRoom, flushRoom } = await import('./room');
 const { setSecurityLogSink } = await import('./log');
 const { createStoredDeck, openDeckStore } = await import('./root');
 const { standInFor } = await import('./stand-ins');
@@ -368,5 +372,233 @@ describe('the record a publish answers (HR-SD#1d sweep, deck.publish and deck.un
       id: DECK,
       baseRevision: await recordRevision(),
     });
+  });
+});
+
+describe("Make a copy at a version (gslides-parity SPEC-3 5.7, deck.copy's atRevision)", () => {
+  const EARLIER = 'General Translation';
+  const CURRENT = 'General Translation beta';
+  /** the revision at which the first slide's heading reads EARLIER, and the head (CURRENT) */
+  let earlier = 0;
+  let head = 0;
+
+  /** The first slide's heading in a deck of the file store; the copy keeps the slide ids. */
+  async function headingOf(deckId: string): Promise<string> {
+    const { document } = await (await openDeckStore(deckId)).read();
+    return (document.slides[slideId] as { heading?: string } | undefined)?.heading ?? '';
+  }
+
+  /** One deck.copy through the deck's dispatcher, as the editor's Make a copy dialog sends it. */
+  async function copyAs(who: Browser, name: string, atRevision?: number): Promise<string> {
+    const made = (await dispatchAs(who, 'deck.copy', {
+      id: DECK,
+      name,
+      ...(atRevision === undefined ? {} : { atRevision }),
+      baseRevision: head,
+    })) as { deckId: string; revision: number };
+    expect(made.revision).toBe(0);
+    return made.deckId;
+  }
+
+  beforeAll(async () => {
+    // two writes of the first slide's heading, the shape of versions-by-author.spec.ts; the copy
+    // takes its title from the name, so the deck title the setup wrote cannot tell versions apart
+    const store = await openDeckStore(DECK);
+    for (const value of [EARLIER, CURRENT]) {
+      const outcome = await store.write({
+        baseRevision: (await store.read()).document.deck.revision,
+        author: authorOf(people.owner),
+        mutations: [{ op: 'slide.set', slideId, path: '/heading', value }],
+      });
+      expect(outcome.ok).toBe(true);
+    }
+    head = (await store.read()).document.deck.revision;
+    earlier = head - 1;
+  }, 120_000);
+
+  it('copies the version the dialog names, and the current document without one', async () => {
+    expect(await headingOf(await copyAs(people.owner, 'Copy at a version', earlier))).toBe(EARLIER);
+    // an editor copies the same version: the copy is a read of the deck's own log
+    expect(await headingOf(await copyAs(people.editor, 'Editor copy at a version', earlier))).toBe(
+      EARLIER,
+    );
+    expect(await headingOf(await copyAs(people.owner, 'Copy as it is now'))).toBe(CURRENT);
+    expect(await headingOf(await copyAs(people.owner, 'Copy at the newest', head))).toBe(CURRENT);
+    // the source is untouched by every copy
+    expect(await headingOf(DECK)).toBe(CURRENT);
+    expect((await (await openDeckStore(DECK)).read()).document.deck.revision).toBe(head);
+  });
+
+  it('refuses the viewer a copy at a version, and copies the deck as it is now', async () => {
+    // Viewers Can Download is on by default, so the viewer holds `copy`; a copy at a revision
+    // answers the document of an earlier version, which version.list and version.diff refuse
+    // the viewer (`history`, an editor's)
+    const refused = await copyAs(people.viewer, 'Viewer copy at a version', earlier).catch(
+      (error: unknown) => error,
+    );
+    if (typeof refused === 'string') {
+      // what the copy carried before: the heading the owner replaced
+      expect(await headingOf(refused)).not.toBe(EARLIER);
+    }
+    expect(refused).toMatchObject({
+      name: 'DeniedError',
+      status: 403,
+      body: { error: 'forbidden', capability: 'history' },
+    });
+    // refused before the copy's record is written: no deck and no record
+    expect(existsSync(join(root, 'decks', 'viewer-copy-at-a-version', 'deck.json'))).toBe(false);
+    expect(await readStoredAccess('viewer-copy-at-a-version')).toBeNull();
+    // the copy as it is now stays the viewer's
+    expect(await headingOf(await copyAs(people.viewer, 'Viewer copy as it is now'))).toBe(CURRENT);
+  });
+
+  it('refuses a revision the log does not reach, and leaves no deck and no record', async () => {
+    await expect(copyAs(people.owner, 'Beyond the log', head + 5)).rejects.toThrow(
+      `Revision ${head + 5} is not in the version log`,
+    );
+    // the record written before the copy is removed again (createWithRecord); the state folder it
+    // sat in does not take the id (deckFolderTaken), so the same name copies at once
+    expect(existsSync(join(root, 'decks', 'beyond-the-log', 'deck.json'))).toBe(false);
+    expect(await readStoredAccess('beyond-the-log')).toBeNull();
+    expect(await headingOf(await copyAs(people.owner, 'Beyond the log', earlier))).toBe(EARLIER);
+  });
+});
+
+// What a copy carries for its copier (docs/security.md "A copy carries what its copier may
+// download"; access.ts copyShapeFor): SPEC-3 6.3 keeps the notes from a reader below editor and
+// the skipped slides from a reader below commenter, and a viewer or a commenter holds `copy` under
+// viewersCanDownload (on by default). The copier owns the copy and reads all of it there, so the
+// copy leaves out what the copier may not download, as export.run does: the notes without
+// exportNotes, the skipped slides without readSkipped.
+describe('Make a copy carries only what the copier may download: the notes, the skipped slides', () => {
+  const NOTES = 'Speaker notes 6611, for the editors';
+  const HELD = 'held-back';
+  const commenter: Browser = { id: '', cookie: '', name: 'Cora' };
+  type Facts = { notes: string | undefined; held: boolean };
+
+  /** What a browser's editor read of a deck carries: the first slide's notes, the skipped slide. */
+  async function readAs(who: Browser, deckId: string): Promise<Facts> {
+    const deck = await as(who, () => write.readEditorDeck({ deckId }));
+    if (deck === null) throw new Error(`${who.name} reads no deck ${deckId}`);
+    const { slides } = deck.document;
+    return { notes: slides[slideId]?.notes, held: slides[HELD] !== undefined };
+  }
+
+  /** The same two facts in the file store, before any reader's shaping. */
+  async function storedFacts(deckId: string): Promise<Facts> {
+    const { slides } = (await (await openDeckStore(deckId)).read()).document;
+    return { notes: slides[slideId]?.notes, held: slides[HELD] !== undefined };
+  }
+
+  /** The source's revision, the base every copy names. */
+  async function head(): Promise<number> {
+    return (await (await openDeckStore(DECK)).read()).document.deck.revision;
+  }
+
+  /** /decks' Make a copy: the window's copyStoredDeck. */
+  async function copyFromDecks(who: Browser, name: string, more: object = {}): Promise<string> {
+    return (await as(who, () => decks.copyStoredDeck({ deckId: DECK, name, ...more }))).deckId;
+  }
+
+  /** The editor's File > Make a copy: the window's runDeckAction, `copy` decided on both decks. */
+  async function copyFromEditor(who: Browser, name: string, more: object = {}): Promise<string> {
+    const input = { id: DECK, name, baseRevision: await head(), ...more };
+    const made = (await as(who, () =>
+      runDeckAction({ deckId: DECK, action: 'deck.copy', input, author: authorOf(who) }),
+    )) as { deckId: string };
+    return made.deckId;
+  }
+
+  /** The agent transports' handler: deck.copy on the deck's dispatcher with the caller's request. */
+  async function copyFromAgent(who: Browser, name: string): Promise<string> {
+    const input = { id: DECK, name, baseRevision: await head() };
+    return ((await dispatchAs(who, 'deck.copy', input)) as { deckId: string }).deckId;
+  }
+
+  beforeAll(async () => {
+    // the editor's read answers the room's live document on the memory tier, and the describes
+    // above wrote the store directly; a closed room loads the store's head at the next read
+    await closeRoom(DECK);
+    // the owner writes notes on the first slide and adds a second slide, skipped
+    const store = await openDeckStore(DECK);
+    const { document } = await store.read();
+    const first = document.slides[slideId];
+    const sectionId = document.deck.sections[0]?.id;
+    if (first === undefined || sectionId === undefined) throw new Error('no first slide');
+    const outcome = await store.write({
+      baseRevision: document.deck.revision,
+      author: authorOf(people.owner),
+      mutations: [
+        { op: 'slide.set', slideId, path: '/notes', value: NOTES },
+        {
+          op: 'slide.insert',
+          sectionId,
+          after: slideId,
+          slide: { ...first, id: HELD, skip: true },
+        },
+      ],
+    });
+    expect(outcome.ok).toBe(true);
+    // a fourth browser, invited by the owner as a commenter
+    const minted = await ensurePrincipal(new Request(`${ORIGIN}/edit/${DECK}`), runtime.secret);
+    if (minted === null || minted.setCookie === undefined) throw new Error('no browser cookie');
+    commenter.id = minted.principal.id;
+    commenter.cookie = minted.setCookie.split(';')[0] ?? '';
+    const stored = await readStoredAccess(DECK);
+    if (stored === null) throw new Error('the deck has no record');
+    await writeAccess(
+      DECK,
+      {
+        ...stored.record,
+        grants: [...stored.record.grants, grant(commenter.id, 'commenter', people.owner.id)],
+        revision: stored.record.revision + 1,
+      },
+      stored.etag,
+    );
+  }, 120_000);
+
+  it('reads the source by role: the owner both, the commenter the skipped slide, the viewer neither', async () => {
+    expect(await readAs(people.owner, DECK)).toEqual({ notes: NOTES, held: true });
+    expect(await readAs(commenter, DECK)).toEqual({ notes: undefined, held: true });
+    expect(await readAs(people.viewer, DECK)).toEqual({ notes: undefined, held: false });
+  });
+
+  it("leaves both out of a viewer's copy, from /decks and from the editor, whatever the input asks", async () => {
+    const viewerCopies = [
+      await copyFromDecks(people.viewer, 'Viewer copy from decks'),
+      await copyFromEditor(people.viewer, 'Viewer copy from the editor', { removeNotes: false }),
+    ];
+    for (const deckId of viewerCopies) {
+      expect(await storedFacts(deckId)).toEqual({ notes: undefined, held: false });
+      expect(await readAs(people.viewer, deckId)).toEqual({ notes: undefined, held: false });
+      // the viewer owns the copy, which is why the copy itself leaves them out
+      expect((await readStoredAccess(deckId))?.record.owner).toBe(people.viewer.id);
+    }
+    // a skipped slide the viewer names is missing to the viewer, as a slide that does not exist is
+    await expect(
+      copyFromDecks(people.viewer, 'Viewer names the skipped slide', { slideIds: [HELD] }),
+    ).rejects.toThrow(`No slide "${HELD}" in ${DECK}`);
+  });
+
+  it("leaves the notes out of a commenter's copy and keeps the skipped slide", async () => {
+    const deckId = await copyFromAgent(commenter, 'Commenter copy');
+    expect(await storedFacts(deckId)).toEqual({ notes: undefined, held: true });
+    expect(await readAs(commenter, deckId)).toEqual({ notes: undefined, held: true });
+  });
+
+  it("keeps both in the owner's and an editor's copies; Remove speaker notes still removes them", async () => {
+    expect(await storedFacts(await copyFromDecks(people.owner, 'Owner copy'))).toEqual({
+      notes: NOTES,
+      held: true,
+    });
+    expect(await storedFacts(await copyFromEditor(people.editor, 'Editor copy'))).toEqual({
+      notes: NOTES,
+      held: true,
+    });
+    expect(
+      await storedFacts(
+        await copyFromEditor(people.editor, 'Editor copy without notes', { removeNotes: true }),
+      ),
+    ).toEqual({ notes: undefined, held: true });
   });
 });

@@ -444,6 +444,128 @@ describe('copy, trash, restore and remove (gslides-parity SPEC 7.5)', () => {
     ).toThrow(RangeError);
   });
 
+  it('copies the deck as it was at an earlier revision of its log, and as it is without atRevision', async () => {
+    // from-tiny holds one record (the note above); a second moves the title's heading
+    const source = openFileStore({ dir: join(decksDir, 'from-tiny') });
+    const noted = (await source.read()).document.deck.revision;
+    const moved = await source.write({
+      baseRevision: noted,
+      author: { kind: 'human', name: 'kevin' },
+      mutations: [{ op: 'slide.set', slideId: 'title', path: '/heading', value: 'Tiny beta' }],
+    });
+    expect(moved.ok).toBe(true);
+    const current = noted + 1;
+    const copy = (name: string, atRevision?: number) =>
+      copyDeck(
+        decksDir,
+        { id: 'from-tiny', name, ...(atRevision === undefined ? {} : { atRevision }) },
+        { now: () => NOW },
+      );
+    const read = async (dir: string) => (await openFileStore({ dir }).read()).document;
+
+    const atNote = copy('At the note', noted);
+    expect(atNote).toMatchObject({ revision: 0, counts: { slides: 2, sections: 1 } });
+    const atNoteDoc = await read(atNote.dir);
+    expect(atNoteDoc.slides.title).toMatchObject({ heading: 'Tiny' });
+    expect(atNoteDoc.slides.thesis?.notes).toBe('Say it slowly.');
+    expect(atNoteDoc.deck).toMatchObject({ id: 'at-the-note', revision: 0, createdAt: NOW });
+    expect(existsSync(join(atNote.dir, 'versions'))).toBe(false);
+    expect(existsSync(join(atNote.dir, 'assets', 'photo.jpg'))).toBe(true);
+
+    // the base of the first record: the deck before any write, with no note
+    const atStart = await read(copy('At the start', noted - 1).dir);
+    expect(atStart.slides.title).toMatchObject({ heading: 'Tiny' });
+    expect(atStart.slides.thesis).not.toHaveProperty('notes');
+
+    // the current revision named, or none at all: the current document
+    expect((await read(copy('At the head', current).dir)).slides.title).toMatchObject({
+      heading: 'Tiny beta',
+    });
+    expect((await read(copy('As it is').dir)).slides.title).toMatchObject({
+      heading: 'Tiny beta',
+    });
+
+    // the slides named are read from the document at the revision
+    const thesisOnly = copyDeck(decksDir, {
+      id: 'from-tiny',
+      name: 'Thesis at the start',
+      slideIds: ['thesis'],
+      atRevision: noted - 1,
+    });
+    expect(Object.keys((await read(thesisOnly.dir)).slides)).toEqual(['thesis']);
+
+    // a revision the log does not reach; the source is untouched throughout
+    expect(() => copy('Beyond the log', current + 3)).toThrow(
+      new RangeError(
+        `Revision ${current + 3} is not in the version log (the deck is at ${current}; the log covers ${noted - 1} to ${current})`,
+      ),
+    );
+    expect((await read(join(decksDir, 'from-tiny'))).deck.revision).toBe(current);
+  });
+
+  it('copies the document the caller read at atRevision (the blob tier reads it through its store)', async () => {
+    const source = openFileStore({ dir: join(decksDir, 'from-tiny') });
+    const earlier = await source.documentAtRevision(0);
+    const title = earlier.slides.title;
+    if (title?.kind !== 'title') throw new Error('from-tiny lost its title slide');
+    const read = {
+      ...earlier,
+      slides: { ...earlier.slides, title: { ...title, heading: 'Read' } },
+    };
+    const result = copyDeck(
+      decksDir,
+      { id: 'from-tiny', name: 'Read by the store', atRevision: 0 },
+      { now: () => NOW, documentAtRevision: read },
+    );
+    const copied = (await openFileStore({ dir: result.dir }).read()).document;
+    expect(copied.slides.title).toMatchObject({ heading: 'Read' });
+  });
+
+  it('leaves the skipped slides out with removeSkipped, as if the deck had none', async () => {
+    // a source of its own, so from-tiny's log stays as the tests above read it
+    const source = copyDeck(decksDir, { id: 'from-tiny', name: 'Skip source' }, { now: () => NOW });
+    const store = openFileStore({ dir: source.dir });
+    const skip = async (slideId: string) => {
+      const outcome = await store.write({
+        baseRevision: (await store.read()).document.deck.revision,
+        author: { kind: 'human', name: 'kevin' },
+        mutations: [{ op: 'slide.set', slideId, path: '/skip', value: true }],
+      });
+      expect(outcome.ok).toBe(true);
+    };
+    const read = async (dir: string) => (await openFileStore({ dir }).read()).document;
+    await skip('thesis');
+
+    const shown = copyDeck(
+      decksDir,
+      { id: 'skip-source', name: 'Shown slides', removeSkipped: true },
+      { now: () => NOW },
+    );
+    expect(shown.counts).toEqual({ slides: 1, sections: 1, assets: 0 });
+    const shownDoc = await read(shown.dir);
+    expect(Object.keys(shownDoc.slides)).toEqual(['title']);
+    expect(shownDoc.deck.sections).toEqual([{ id: 'one', name: 'One', slideIds: ['title'] }]);
+    // without it the skipped slide travels, as before
+    expect(
+      (await read(copyDeck(decksDir, { id: 'skip-source', name: 'Whole' }).dir)).slides.thesis,
+    ).toMatchObject({ skip: true });
+    // a named skipped slide is refused as a missing one is
+    expect(() =>
+      copyDeck(decksDir, {
+        id: 'skip-source',
+        name: 'Named skipped',
+        slideIds: ['thesis'],
+        removeSkipped: true,
+      }),
+    ).toThrow(new RangeError('No slide "thesis" in skip-source'));
+    // a deck whose every slide is skipped leaves nothing to copy
+    await skip('title');
+    expect(() =>
+      copyDeck(decksDir, { id: 'skip-source', name: 'Nothing shown', removeSkipped: true }),
+    ).toThrow(new TypeError('deck.copy: the selection leaves no slide'));
+    expect(existsSync(join(decksDir, 'nothing-shown'))).toBe(false);
+  });
+
   it('moves a deck to the trash and back without touching the revision, and the list hides it', async () => {
     const before = listDeckHeads(decksDir).map((head) => head.id);
     expect(before).toContain('copy-of-tiny');

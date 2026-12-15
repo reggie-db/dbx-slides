@@ -86,7 +86,6 @@ import {
   motionMove,
   motionRemove,
   motionSet,
-  slideSetAdvance,
   slideSetTransition,
   slideToCanvas,
   slideUpdate,
@@ -152,7 +151,6 @@ import type {
   MotionMoveInput,
   MotionRemoveInput,
   MotionSetInput,
-  SlideAdvanceInput,
   SlideTransitionInput,
   SlideToCanvasInput,
   SlideUpdateInput,
@@ -3364,7 +3362,7 @@ export function createEditorController(init: {
     }
     draftInFlight = false;
     if (payload === null) {
-      const failure = new TypeError('The deck was created but could not be read back');
+      const failure = new TypeError('Turboslide made the presentation but couldn’t read it back');
       rejectDraftQueue(failure);
       throw failure;
     }
@@ -3568,13 +3566,13 @@ export function createEditorController(init: {
   const failureSentence = (id: ServerSideWindowAction, reason: string): string => {
     switch (id) {
       case 'asset.add':
-        return `The picture could not be uploaded: ${reason}`;
+        return `The picture didn’t upload: ${reason}`;
       case 'asset.dither':
-        return `The dither could not be made: ${reason}`;
+        return `Turboslide couldn’t make the dither: ${reason}`;
       case 'material.capture':
         return `The capture did not finish: ${reason}`;
       case 'logo.insert':
-        return `The logo could not be added: ${reason}`;
+        return `Turboslide couldn’t add the logo: ${reason}`;
       default:
         return `The change did not go through: ${reason}`;
     }
@@ -4321,8 +4319,8 @@ export function createEditorController(init: {
   on<DeckGuidesInput>('deck.guides', (input) =>
     deckGuides(storeDeps('deck.guides'), context, input),
   );
-  /* the slide clock (HTML-SLIDES-DESIGN 2.4): the effect writes, the transition and the advance,
-     each one commit and one history entry, as every other store action on this transport */
+  /* the slide clock (HTML-SLIDES-DESIGN 2.4): the effect writes and the transition, each one
+     commit and one history entry, as every other store action on this transport */
   on<MotionListInput>('motion.list', (input) => motionList(storeDeps('motion.list'), input));
   on<MotionAddInput>('motion.add', (input) => motionAdd(storeDeps('motion.add'), context, input));
   on<MotionSetInput>('motion.set', (input) => motionSet(storeDeps('motion.set'), context, input));
@@ -4334,9 +4332,6 @@ export function createEditorController(init: {
   );
   on<SlideTransitionInput>('slide.transition', (input) =>
     slideSetTransition(storeDeps('slide.transition'), context, input),
-  );
-  on<SlideAdvanceInput>('slide.advance', (input) =>
-    slideSetAdvance(storeDeps('slide.advance'), context, input),
   );
   on<SlideSetBackgroundInput>('slide.setBackground', (input) =>
     slideSetBackground(storeDeps('slide.setBackground'), context, input),
@@ -5020,7 +5015,7 @@ export function createEditorController(init: {
       const slideIds = slideOrder(latest().document).slice(0, GRID_WARM_TILES);
       backend.warmThumbnails({ data: { deckId, theme, slideIds } }).catch((error: unknown) => {
         warmed.delete(theme);
-        say(`The thumbnails could not be drawn: ${errorMessage(error)}`);
+        say(`Turboslide couldn’t draw the thumbnails: ${errorMessage(error)}`);
       });
     },
     async downloadArtifact(run, file) {

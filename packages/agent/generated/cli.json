@@ -304,7 +304,7 @@
     },
     {
       "action": "deck.copy",
-      "usage": "turboslide deck copy <id> --name <name> --id <newId> --slides <slideIds> --remove-notes --copy-comments",
+      "usage": "turboslide deck copy <id> --name <name> --id <newId> --slides <slideIds> --remove-notes --copy-comments --at-revision <atRevision>",
       "command": [
         "deck",
         "copy"
@@ -332,14 +332,14 @@
           "flag": "--slides",
           "type": "string[]",
           "required": false,
-          "description": "Copy these slides only, in deck order; every slide when absent"
+          "description": "Copy these slides only, in deck order; every slide when absent; a skipped slide is missing to a caller without readSkipped"
         },
         {
           "key": "removeNotes",
           "flag": "--remove-notes",
           "type": "boolean",
           "required": false,
-          "description": "Leave the speaker notes out of the copy"
+          "description": "Leave the speaker notes out of the copy; a caller without exportNotes gets none either way"
         },
         {
           "key": "copyComments",
@@ -349,6 +349,13 @@
           "description": "Carry the comment threads into the copy with their ids; off by default"
         },
         {
+          "key": "atRevision",
+          "flag": "--at-revision",
+          "type": "integer",
+          "required": false,
+          "description": "Copy the deck as it was at this revision, a version from version.list; the current document when absent; it needs the history capability, as version.list does"
+        },
+        {
           "key": "baseRevision",
           "flag": "--base-revision",
           "type": "integer",
@@ -356,11 +363,7 @@
           "description": "The revision of the source deck the caller read; a stale value is rejected with 409"
         }
       ],
-      "custom": [
-        {
-          "flag": "--copy-comments"
-        }
-      ],
+      "custom": [],
       "mutates": true,
       "milestone": "GS1"
     },
@@ -5197,40 +5200,6 @@
           "key": "transition",
           "flag": "--transition",
           "type": "{ name, durationMs } | null",
-          "required": true
-        },
-        {
-          "key": "baseRevision",
-          "flag": "--base-revision",
-          "type": "integer",
-          "required": true,
-          "description": "The revision the caller read; a stale value is rejected with 409"
-        }
-      ],
-      "custom": [],
-      "mutates": true,
-      "milestone": "P1"
-    },
-    {
-      "action": "slide.advance",
-      "usage": "turboslide slide advance <seconds>|off [--slides <slideIds>]",
-      "command": [
-        "slide",
-        "advance"
-      ],
-      "positionals": [],
-      "options": [
-        {
-          "key": "slideIds",
-          "flag": "--slide-ids",
-          "type": "string[]",
-          "required": false,
-          "description": "The slides; the deck’s advance when absent"
-        },
-        {
-          "key": "advance",
-          "flag": "--advance",
-          "type": "{ afterMs } | null",
           "required": true
         },
         {
