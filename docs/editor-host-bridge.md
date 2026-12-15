@@ -5,11 +5,20 @@ iframe. The parent and iframe must share an origin. No SSE connection, server-si
 additional authentication token is required. HTTP actions remain the document write API.
 
 `--disable-file-actions` (`DBX_SLIDES_DISABLE_FILE_ACTIONS=true`) lets the parent own
-presentation selection, title and inbound file intake. The editor keeps its menus for editing,
-native autosave, undo, exports and Import slides from existing presentations. The Upload tab
-of Import slides is absent. File paste, file drop and file-picker activation are blocked;
+presentation selection, title and inbound file intake. The editor keeps editing, native autosave,
+undo and available exports. Unsupported operations such as Import slides are hidden regardless of
+this option. File paste, file drop and file-picker activation are blocked;
 ordinary text and native slide/object clipboard operations remain available. This setting
 does not disable HTTP actions or bundle upload endpoints.
+
+The embedded editor hides menu commands whose direct-server handlers are unavailable, including
+Import slides. JPEG and PNG downloads are also hidden because the render action returns filesystem
+paths rather than browser download URLs. The PowerPoint menu downloads in editable-text mode by
+default; Download options still offers Pictures mode. Editable mode retains some graphics as images.
+Web page download builds a standalone HTML file in a caller- and deck-scoped export directory;
+its HTTP and MCP `build.run` input still requires `out`, but this server does not write to that
+caller-supplied path. The result path is valid only through the scoped export download endpoint.
+The server supports `includeNotes`, `includeSkipped` and `budgetMB` and rejects `quality`.
 
 ## Events
 

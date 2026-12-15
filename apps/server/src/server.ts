@@ -16,6 +16,7 @@ import {
 import { errorResponse, refuse } from '@turboslide/agent/http/errors';
 import { outlineOf, registerReadActions } from '@turboslide/agent/http/readers';
 import { inlineAssets } from '@turboslide/cli/assets';
+import { buildRunAnswer, buildStandaloneFile } from '@turboslide/cli/commands/build';
 import { registerDeckActions } from '@turboslide/cli/deck-actions';
 import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/deck-actions';
 import { derivedDir, loadDeck } from '@turboslide/cli/deck-files';
@@ -72,7 +73,8 @@ import { escapeText } from '@turboslide/render/html';
 import { loadPurifierFor } from '@turboslide/render/sanitize/html';
 import { renderStandalone, themeBootScript } from '@turboslide/render/standalone';
 import { loadThemeBundle } from '@turboslide/render/theme-node';
-import { exportRunInputSchema } from '@turboslide/schema/actions';
+import { ACTIONS, buildRunInputSchema, exportRunInputSchema } from '@turboslide/schema/actions';
+import type { ActionId } from '@turboslide/schema/actions';
 import { deckAppearance } from '@turboslide/schema/deck';
 import { ConflictError } from '@turboslide/schema/errors';
 import { FONT_IDS, isFontId } from '@turboslide/schema/fonts';
@@ -301,6 +303,13 @@ function registerExportAction(
   });
 }
 
+/** The HTTP actions this server has no handler for; the editor hides the menu rows that run them. */
+export function unavailableActions(dispatcher: { has: (id: ActionId) => boolean }): ActionId[] {
+  return (Object.keys(ACTIONS) as ActionId[]).filter(
+    (id) => ACTIONS[id].transports.includes('http') && !dispatcher.has(id),
+  );
+}
+
 function exportedFile(root: string, requested: string): { file: string; type: string } {
   if (!existsSync(root) || !existsSync(requested)) throw new RangeError('Unknown export file');
   const realRoot = realpathSync(root);
@@ -326,7 +335,9 @@ function exportedFile(root: string, requested: string): { file: string; type: st
         ? 'application/pdf'
         : extension === 'zip'
           ? 'application/zip'
-          : null;
+          : extension === 'html'
+            ? 'text/html; charset=utf-8'
+            : null;
   if (type === null) throw new RangeError('Unknown export file');
   return { file: realFile, type };
 }
@@ -476,6 +487,28 @@ export async function startServer(options: ServerOptions) {
             store,
             exports,
             ensureAssets,
+          });
+          // The file lands in this caller's export root, never at the client's `out`, and is
+          // fetched through the export file route like a PowerPoint file.
+          dispatcher.register('build.run', async (raw) => {
+            const input = buildRunInputSchema.parse(raw);
+            if (input.quality !== undefined) {
+              throw new TypeError(
+                'Custom HTML build quality is not supported by the direct server',
+              );
+            }
+            pruneExportRoot(root);
+            await ensureAssets();
+            const document = (await store.read()).document;
+            const built = await buildStandaloneFile(decks.get(id)!.directory, document, {
+              out: join(root, randomUUID(), `${id}.html`),
+              budgetMB: input.budgetMB ?? 16,
+              includeSkipped: input.includeSkipped,
+              includeNotes: input.includeNotes,
+              runtime,
+              chromeHtml: standaloneChromeHtml(document.deck.title),
+            });
+            return buildRunAnswer(built);
           });
           dispatcher.register('deck.create', async (input) => {
             const given = input as Omit<CreateDeckInput, 'from'> & {
@@ -849,6 +882,10 @@ export async function startServer(options: ServerOptions) {
               ...headers,
               'Content-Type': selected.type,
               'Content-Disposition': `attachment; filename="${basename(selected.file)}"`,
+              // A standalone deck is a download; it never runs as a page on this origin.
+              ...(selected.type.startsWith('text/html')
+                ? { 'Content-Security-Policy': 'sandbox', 'X-Content-Type-Options': 'nosniff' }
+                : {}),
             },
           });
         } catch (error) {
@@ -1084,9 +1121,10 @@ export async function startServer(options: ServerOptions) {
             html = await renderViewer(deck.directory, basePath);
           } else {
             const current = loadDeck(deck.directory).deck;
+            const { dispatcher } = await context.backend(id);
             html = page(
               current.title,
-              `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}" data-disable-file-actions="${options.disableFileActions === true}"></div>`,
+              `${bundle.sprite}<div id="root" data-user="${escapeText(identity.user)}" data-disable-file-actions="${options.disableFileActions === true}" data-unavailable-actions="${escapeText(unavailableActions(dispatcher).join(' '))}"></div>`,
               serverPath(VIEWER_PATHS.editorScript, basePath),
               serverPath(VIEWER_PATHS.editorCss, basePath),
               `<base href="${serverPath('/', basePath)}"><script>${themeBootScript(deckAppearance(current))}</script><link rel="stylesheet" href="${serverPath(VIEWER_PATHS.themeCss, basePath)}">`,

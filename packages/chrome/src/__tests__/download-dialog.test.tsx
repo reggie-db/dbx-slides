@@ -116,11 +116,20 @@ function host(
 
 function mount(
   format: 'pptx' | 'pdf',
-  { options = false, document = doc }: { options?: boolean; document?: DeckDocument } = {},
+  {
+    options = false,
+    document = doc,
+    defaultPptxMode,
+  }: {
+    options?: boolean;
+    document?: DeckDocument;
+    defaultPptxMode?: 'native' | 'flatten';
+  } = {},
 ) {
   const dispatch = vi.fn(() => Promise.resolve({}));
   const say = vi.fn<EditorShellState['say']>();
   const state = host(dispatch as unknown as EditorShellInput['dispatch'], document, say);
+  if (defaultPptxMode) state.input.export = { ...state.input.export, defaultPptxMode };
   const view = render(
     <EditorShellContext value={state}>
       <DownloadDialog format={format} options={options} />
@@ -164,6 +173,21 @@ describe('the one click downloads (product round)', () => {
     const [, input] = dispatch.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(input.format).toBe('pptx');
     expect(input.mode).toBe('flatten');
+  });
+
+  it('uses the host default for the direct PowerPoint download and options dialog', () => {
+    const direct = mount('pptx', { defaultPptxMode: 'native' });
+    const [, request] = direct.dispatch.mock.calls[0] as unknown as [string, { mode: string }];
+    expect(request.mode).toBe('native');
+    direct.view.unmount();
+    const options = mount('pptx', { defaultPptxMode: 'native', options: true });
+    expect(options.control('dialog.download.mode.native')?.getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    fireEvent.click(options.control('dialog.download.mode.flatten')!);
+    expect(options.control('dialog.download.mode.flatten')?.getAttribute('aria-checked')).toBe(
+      'true',
+    );
   });
 
   it('opens the dialog for a deck with a table, Editable text preselected under the table sentence', () => {
@@ -226,7 +250,7 @@ describe('the PowerPoint modes by one name', () => {
     );
     expect(view.container.textContent).not.toMatch(/\bPerfect\b/);
     expect(itemById('file.download.pptx').doc).toBe(
-      `${DIALOGS.download.perfect} by default, or ${DIALOGS.download.editable}`,
+      `${DIALOGS.download.perfect} or ${DIALOGS.download.editable}; choose in Download options`,
     );
     expect(DIALOGS.download.perfect).toBe('Pictures');
   });

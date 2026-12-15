@@ -1236,6 +1236,26 @@ function action(spec: ActionSpec): ActionSpec {
   return spec;
 }
 
+/** The build.run contract shared by the action table and native server adapters. */
+export const buildRunInputSchema = z.strictObject({
+  out: z.string(),
+  budgetMB: z.number().positive().optional().describe('Defaults to 16'),
+  quality: z.number().int().min(1).max(100).optional(),
+  includeSkipped: z
+    .boolean()
+    .optional()
+    .describe('Build the skipped slides too; left out by default'),
+  includeNotes: z.boolean().optional().describe('Carry the speaker notes into the file'),
+});
+
+export const buildRunOutputSchema = z.strictObject({
+  path: z.string(),
+  bytes: z.number().int().nonnegative(),
+  assertions: z.array(
+    z.strictObject({ name: z.string(), passed: z.boolean(), detail: z.string() }),
+  ),
+});
+
 /** The export.run input shared by the action table and native server adapters. */
 export const exportRunInputSchema = z.strictObject({
   format: z.enum(['pptx', 'pdf']),
@@ -2976,23 +2996,8 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
     mutates: false,
     transports: A,
     milestone: 'M1',
-    input: z.strictObject({
-      out: z.string(),
-      budgetMB: z.number().positive().optional().describe('Defaults to 16'),
-      quality: z.number().int().min(1).max(100).optional(),
-      includeSkipped: z
-        .boolean()
-        .optional()
-        .describe('Build the skipped slides too; left out by default'),
-      includeNotes: z.boolean().optional().describe('Carry the speaker notes into the file'),
-    }),
-    output: z.strictObject({
-      path: z.string(),
-      bytes: z.number().int().nonnegative(),
-      assertions: z.array(
-        z.strictObject({ name: z.string(), passed: z.boolean(), detail: z.string() }),
-      ),
-    }),
+    input: buildRunInputSchema,
+    output: buildRunOutputSchema,
     cli: { usage: 'turboslide build --out <out> --budget <budgetMB>' },
     mcp: 'deck_build',
     example: { out: 'public/brand-deck.html', budgetMB: 16 },

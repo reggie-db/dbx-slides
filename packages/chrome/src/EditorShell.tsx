@@ -98,6 +98,7 @@ import { detectPlatform } from './menus/keys';
 import type { KeyBinding } from './menus/keys';
 import { evaluate, findItem, isEnabled, isPresent, itemById, resolveEffect } from './menus/model';
 import type { MenuId, MenuItem, MenuSetting, Platform } from './menus/model';
+import { unavailableItemIds } from './menus/requirements';
 import { CANVAS_NOTICES, PANELS, REFUSALS, SNACKBARS, TAB_ONLY } from './menus/strings';
 import type { TailControl } from './menus/toolbar-tails';
 import { Palette } from './Palette';
@@ -735,7 +736,10 @@ export function EditorShell({
       effectiveSettings,
       platform,
     );
-    return chrome === 'embedded' ? { ...context, hiddenItems: EMBEDDED_HIDDEN_ITEMS } : context;
+    const unavailable =
+      input.unavailableActions === undefined ? [] : unavailableItemIds(input.unavailableActions);
+    const hiddenItems = [...(chrome === 'embedded' ? EMBEDDED_HIDDEN_ITEMS : []), ...unavailable];
+    return hiddenItems.length === 0 ? context : { ...context, hiddenItems };
   }, [input, effectiveSettings, platform, regroup, chrome]);
 
   /* an editor whose presentation lives in the tab alone (docs/SITE.md D10): a snackbar that

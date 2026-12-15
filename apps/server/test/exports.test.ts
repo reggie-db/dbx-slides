@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { BATCH_SIZE_VARIABLE, JOB_MAX_AGE_MS } from '@turboslide/export/batch/plan';
 import { checkPptx } from '@turboslide/export/check';
+import { buildRunOutputSchema } from '@turboslide/schema/actions';
 import { exportBatchResultSchema, exportReportSchema } from '@turboslide/schema/export';
 import { workedDocument } from '@turboslide/schema/fixtures';
 import { startServer } from '../src/server.ts';
@@ -108,6 +109,29 @@ test('export.run is implemented and rejects malformed or unsupported operations 
   expect(await invalid.json()).toMatchObject({
     error: { code: 'unknown_field', pointer: '/unknown' },
   });
+});
+
+test('build.run writes a scoped standalone HTML download, not the requested server path', async () => {
+  const route = `${VIEWER_PATHS.actions}build.run?deck=export-deck`;
+  expect(await (await request(route)).json()).toMatchObject({ implemented: true });
+  const requested = join(root, 'outside.html');
+  const response = await request(route, { out: requested, includeNotes: true });
+  const raw: unknown = await response.json();
+  expect(response.status, JSON.stringify(raw)).toBe(200);
+  const built = buildRunOutputSchema.parse(raw);
+  expect(built.path).not.toBe(requested);
+  expect(built.assertions.every((assertion) => assertion.passed)).toBe(true);
+  const path = exportDownloadPath('export-deck', built.path);
+  expect((await request(path, undefined, 'another-user')).status).toBe(404);
+  const download = await request(path);
+  expect(download.status).toBe(200);
+  expect(download.headers.get('content-type')).toContain('text/html');
+  expect(download.headers.get('content-security-policy')).toBe('sandbox');
+  const html = await download.text();
+  expect(html).toContain('<!doctype html>');
+  expect(html).toContain('id="ts-notes"');
+  expect(html).toContain('data-slide="title"');
+  expect(html).toContain('data:font/');
 });
 
 test('batch jobs are scoped, reject incomplete merges, and cancel without reviving parts', async () => {

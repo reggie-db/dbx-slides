@@ -1064,7 +1064,7 @@ const FILE: Menu = {
       [
         now('file.download.pptx', 'Microsoft PowerPoint (.pptx)', dialog('Download'), {
           /* the dialog's own mode names (strings.ts DIALOGS.download) */
-          doc: `${DIALOGS.download.perfect} by default, or ${DIALOGS.download.editable}`,
+          doc: `${DIALOGS.download.perfect} or ${DIALOGS.download.editable}; choose in Download options`,
         }),
         later('file.download.odp', 'ODP Document (.odp)', DOWNLOAD_FORMATS),
         now('file.download.pdf', 'PDF Document (.pdf)', dialog('Download'), {

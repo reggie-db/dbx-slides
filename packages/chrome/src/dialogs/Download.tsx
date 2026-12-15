@@ -23,8 +23,8 @@ import { tipProps } from '../Tooltip';
  * File > Download > PDF Document starts the download at once from the menu row, with no dialog:
  * the snackbar reads the progress ("Preparing your PDF, slide 3 of 6") and then the saved name
  * with a Details action, and this component draws nothing while it runs. File > Download >
- * Microsoft PowerPoint (.pptx) does the same in the Perfect mode when the deck holds no table and
- * no chart; when it holds either the row opens the dialog with Editable text preselected and one
+ * Microsoft PowerPoint (.pptx) does the same in the host's default mode, or Perfect when none is
+ * specified, when the deck holds no table or chart; otherwise it opens the dialog with Editable text preselected and one
  * sentence above the modes saying why (the Perfect mode writes a table and a chart as a picture,
  * audit-seller 11). The row Download options (`options`) opens the whole dialog: the Perfect and
  * Editable text pair with one sentence under each, Include speaker notes (off), Include skipped
@@ -248,7 +248,8 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
      download at once, so a PDF with the skipped slides in it needs a way to the checkbox); the
      two rows fix it */
   const [format, setFormat] = useState<'pptx' | 'pdf'>(rowFormat);
-  const [mode, setMode] = useState<ExportMode>(hasTableOrChart ? 'native' : 'flatten');
+  const defaultMode = input.export?.defaultPptxMode ?? 'flatten';
+  const [mode, setMode] = useState<ExportMode>(hasTableOrChart ? 'native' : defaultMode);
   const [notes, setNotes] = useState(false);
   const [skipped, setSkipped] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark' | 'both'>(
@@ -310,11 +311,18 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
         ...(isParked('export.svg.vector', settings) ? { svgVector: false } : {}),
         verify: false,
       })
-      .then(() => {
+      .then((result) => {
         if (started.current !== null)
           recordSecondsPerSlide(format, Date.now() - started.current, slides);
         setState('done');
-        announceSaved(savedName(chosen));
+        const actualName =
+          result &&
+          typeof result === 'object' &&
+          'name' in result &&
+          typeof result.name === 'string'
+            ? result.name
+            : savedName(chosen);
+        announceSaved(actualName);
         /* the dialog closes itself when the file is saved (rank 8); the direct path drew none */
         shell.closeDialog();
       })
@@ -337,7 +345,7 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
     if (!direct) return;
     shell.say(DOWNLOAD_WORDS.preparing(format));
     run({
-      mode: 'flatten',
+      mode: defaultMode,
       theme: deckAppearance(input.document.deck),
       notes,
       skipped,

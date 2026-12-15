@@ -102,6 +102,7 @@
     "./menus/context": "./src/menus/context.ts",
     "./menus/chords": "./src/menus/chords.ts",
     "./menus/model": "./src/menus/model.ts",
+    "./menus/requirements": "./src/menus/requirements.ts",
     "./parked-controls": "./src/parked-controls.ts",
     "./menus/strings": "./src/menus/strings.ts",
     "./menus/page-words": "./src/menus/page-words.ts",

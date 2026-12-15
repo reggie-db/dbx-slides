@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { expect } from '@playwright/test';
 
+import { checkPptx } from '@turboslide/export/check';
 import { launchBrowser } from '@turboslide/headless/launch';
 import { workedDocument } from '@turboslide/schema/fixtures';
 import { startServer } from './src/server.ts';
@@ -249,6 +250,7 @@ try {
   await page.locator('[data-control="menubar.file"]').click();
   await expect(page.locator('[data-control="menu.file.open"]')).toBeVisible();
   await expect(page.locator('[data-control="menu.file.rename"]')).toBeVisible();
+  await expect(page.locator('[data-control="menu.file.importSlides"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await page.locator('[data-control="menubar.view"]').click();
@@ -284,14 +286,35 @@ try {
 
   await page.locator('[data-control="menubar.file"]').click();
   await page.getByRole('menuitem', { name: 'Download', exact: true }).hover();
-  const [powerPoint] = await Promise.all([
+  await page.getByRole('menuitem', { name: 'More formats', exact: true }).hover();
+  const [htmlDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Web page (.html)', exact: true }).click(),
+  ]);
+  assert.equal(htmlDownload.suggestedFilename(), 'second presentation.html');
+  const htmlPath = join(root, 'downloaded.html');
+  await htmlDownload.saveAs(htmlPath);
+  assert((await readFile(htmlPath, 'utf8')).includes('data-slide="title"'));
+  await expect(page.getByRole('status')).toContainText('Saved second presentation.html');
+
+  await page.locator('[data-control="menubar.file"]').click();
+  await page.getByRole('menuitem', { name: 'Download', exact: true }).hover();
+  const [powerPoint, exportRequest] = await Promise.all([
     page.waitForEvent('download', { timeout: 240_000 }),
+    page.waitForRequest((request) => request.url().includes(`${VIEWER_PATHS.actions}export.run`)),
     page.getByRole('menuitem', { name: 'Microsoft PowerPoint (.pptx)', exact: true }).click(),
   ]);
+  assert.equal(exportRequest.postDataJSON().mode, 'native');
   assert.equal(powerPoint.suggestedFilename(), 'second presentation.pptx');
   const powerPointPath = join(root, 'downloaded.pptx');
   await powerPoint.saveAs(powerPointPath);
-  assert.deepEqual((await readFile(powerPointPath)).subarray(0, 2), Buffer.from('PK'));
+  const checkedPptx = await checkPptx(powerPointPath, { quickLook: false });
+  assert.equal(checkedPptx.valid, true, JSON.stringify(checkedPptx.issues));
+  assert.equal(checkedPptx.slides, 2);
+  assert(
+    checkedPptx.shapes >= checkedPptx.slides * 4,
+    `expected editable shapes, got ${checkedPptx.shapes} across ${checkedPptx.slides} slides`,
+  );
   await expect(page.getByRole('status')).toContainText('Saved second presentation.pptx');
 
   const [slideshow] = await Promise.all([
@@ -355,10 +378,8 @@ try {
       }),
       'the hidden Open shortcut must not invoke the browser file picker',
     );
-    await frame.locator('[data-control="menu.file.importSlides"]').click();
-    await expect(frame.locator('[data-control="dialog.importSlides.tab"]')).toHaveCount(0);
-    await expect(frame.locator('[data-control="dialog.importSlides.deck.second"]')).toBeVisible();
-    await frame.getByRole('button', { name: 'Close' }).first().click();
+    await expect(frame.locator('[data-control="menu.file.importSlides"]')).toHaveCount(0);
+    await frame.locator('[data-control="menubar.file"]').click();
     await frame.locator('[data-control="menubar.insert"]').click();
     await expect(frame.locator('[data-menu-item="insert.image.upload"]')).toHaveCount(0);
     await expect(frame.locator('[data-menu-item="insert.textBox"]')).toBeVisible();

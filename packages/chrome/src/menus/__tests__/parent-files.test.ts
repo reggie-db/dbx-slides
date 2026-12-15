@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MENU_CONTEXT, isPresent, itemById } from '../model.ts';
+import { unavailableItemIds } from '../requirements.ts';
 
 describe('parent-managed file controls', () => {
   const context = {
@@ -33,5 +34,21 @@ describe('parent-managed file controls', () => {
       );
     }
     expect(isPresent(itemById('file.open'), { ...context, disableFileActions: false })).toBe(true);
+  });
+});
+
+describe('host-unavailable actions', () => {
+  it('lists the rows that run a missing action, and the dialog rows that need it', () => {
+    const ids = unavailableItemIds(['build.run', 'slide.import']);
+    expect(ids).toEqual(expect.arrayContaining(['file.download.html', 'file.importSlides']));
+    expect(ids).not.toContain('file.download.pptx');
+    expect(ids).not.toContain('file.download.zip');
+  });
+
+  it('hides a row whose action the host lacks, and keeps the rest of the menu', () => {
+    const hidden = unavailableItemIds(['build.run']);
+    const context = { ...DEFAULT_MENU_CONTEXT, hiddenItems: hidden };
+    expect(isPresent(itemById('file.download.html'), context)).toBe(false);
+    expect(isPresent(itemById('file.download.zip'), context)).toBe(true);
   });
 });

@@ -22,6 +22,7 @@
     "./render-actions": "./src/render-actions.ts",
     "./records/*": "./src/records/*.ts",
     "./commands/deck": "./src/commands/deck.ts",
+    "./commands/build": "./src/commands/build.ts",
     "./package.json": "./package.json",
     "./deck-actions": "./src/deck-actions.ts"
   },

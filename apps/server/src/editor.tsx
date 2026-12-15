@@ -15,7 +15,7 @@ import { measureForCanvas } from '@turboslide/viewer/canvas-measure';
 import { cellPointer } from '@turboslide/viewer/Selection';
 import type { Selection } from '@turboslide/viewer/Selection';
 import { readTheme, useTheme } from '@turboslide/viewer/theme';
-import { ACTIONS } from '@turboslide/schema/actions';
+import { ACTIONS, buildRunOutputSchema, isActionId } from '@turboslide/schema/actions';
 import type { ActionId } from '@turboslide/schema/actions';
 import { CONVERSION_IDS, toCanvas } from '@turboslide/schema/canvas';
 import type { DeckDocument, Slide } from '@turboslide/schema/deck';
@@ -51,6 +51,11 @@ const routePath = (route: string): string => serverPath(route, basePath);
 const deckId = params.get('deck')!;
 const user = root.dataset.user;
 const disableFileActions = root.dataset.disableFileActions === 'true';
+// render.slide returns filesystem paths here; the editor has no browser download adapter for it.
+const unavailableActions: ActionId[] = [
+  ...(root.dataset.unavailableActions ?? '').split(' ').filter(isActionId),
+  'render.slide',
+];
 if (user === undefined) throw new Error('The editor identity is missing');
 const initialSlide = Math.max(1, Number.parseInt(params.get('slide') ?? '1', 10) || 1);
 const query = new URLSearchParams({ deck: deckId });
@@ -236,7 +241,15 @@ function App() {
     async (id: ActionId, input: unknown, recordHistory: boolean) => {
       if (
         disableFileActions &&
-        ['asset.add', 'deck.create', 'deck.fork', 'deck.rename', 'deck.trash'].includes(id)
+        [
+          'asset.add',
+          'deck.create',
+          'deck.copy',
+          'deck.rename',
+          'deck.trash',
+          'deck.restore',
+          'deck.remove',
+        ].includes(id)
       )
         throw new Error('File actions are managed by the parent');
       if (!input || typeof input !== 'object' || Array.isArray(input))
@@ -302,6 +315,18 @@ function App() {
             ),
           );
         }
+        if (prepared.id === 'build.run') {
+          const built = buildRunOutputSchema.parse(result);
+          const failures = built.assertions.filter((assertion) => !assertion.passed);
+          if (failures.length > 0) {
+            throw new Error(failures.map((assertion) => assertion.detail).join('; '));
+          }
+          const name = fileNameOf(before.deck.title, before.deck.id, 'html');
+          await downloadFromPage(exportDownloadPath(before.deck.id, built.path, user, basePath), {
+            name,
+          });
+          result = { ...built, name };
+        }
         if (prepared.id === 'export.run') {
           const report = exportReportSchema.parse(result);
           const path =
@@ -311,9 +336,13 @@ function App() {
           const name = path.endsWith('.zip')
             ? fileNameOf(before.deck.title, before.deck.id, 'zip')
             : fileNameOf(before.deck.title, before.deck.id, report.format);
-          await downloadFromPage(exportDownloadPath(before.deck.id, path, user, basePath), {
-            name,
-          });
+          const saved = await downloadFromPage(
+            exportDownloadPath(before.deck.id, path, user, basePath),
+            {
+              name,
+            },
+          );
+          result = { ...report, name: saved?.name ?? name };
         }
         const after = await refresh();
         if (recordHistory) {
@@ -560,6 +589,8 @@ function App() {
 
   const editor: EditorShellInput = {
     disableFileActions,
+    unavailableActions,
+    export: { defaultPptxMode: 'native' },
     notice: failure
       ? {
           message: { id: 0, text: failure },

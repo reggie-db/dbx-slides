@@ -7,7 +7,7 @@ import { fontFileDataUri } from '@turboslide/fonts/catalog-node';
 import { renderDeck } from '@turboslide/render/deck';
 import type { RenderedDeck, ThemeBundle } from '@turboslide/render/deck';
 import { renderStandalone } from '@turboslide/render/standalone';
-import type { StandaloneResult } from '@turboslide/render/standalone';
+import type { StandaloneBuild, StandaloneResult } from '@turboslide/render/standalone';
 import { loadThemeBundle } from '@turboslide/render/theme-node';
 
 import type { LoadedDeck } from '../deck-files.ts';
@@ -58,14 +58,17 @@ export function renderThemeDocument(
 
 /** The standalone file (SPEC 5.2 renderStandalone: build-deck.mjs as a function). */
 export function renderStandaloneFile(
-  loaded: LoadedDeck,
+  loaded: Pick<LoadedDeck, 'deck' | 'slides'>,
   assetUris: Record<string, string>,
-  options: { budgetMB: number; title?: string },
+  options: Pick<
+    StandaloneBuild,
+    'budgetMB' | 'title' | 'includeSkipped' | 'includeNotes' | 'runtime' | 'chromeHtml'
+  >,
 ): StandaloneResult {
   return renderStandalone(loaded.deck, Object.values(loaded.slides), {
     bundle: themeBundle(),
     assetUris,
-    budgetMB: options.budgetMB,
-    title: options.title,
+    ...options,
+    fontSrc: (id, file) => fontFileDataUri(id, file.file),
   });
 }

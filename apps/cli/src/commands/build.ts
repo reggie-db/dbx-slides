@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import { loadPurifierFor } from '@turboslide/render/sanitize/html';
+import type { DeckDocument } from '@turboslide/schema/deck';
 
 import { flagNumber, flagString } from '../args.ts';
 import { inlineAssets } from '../assets.ts';
@@ -14,36 +15,71 @@ import { renderStandaloneFile } from '../deps/render.ts';
 import { EXIT } from '../exit.ts';
 import { formatBytes } from '../output.ts';
 
-export async function build(ctx: CommandContext): Promise<number> {
-  const dir = findDeckDir(ctx.cwd, flagString(ctx.args, 'deck'), ctx.env);
-  const loaded = loadDeck(dir);
+/** The standalone file of one document, written to `out`, with the facts `build` prints. */
+export async function buildStandaloneFile(
+  dir: string,
+  document: DeckDocument,
+  options: Parameters<typeof renderStandaloneFile>[2] & { out: string },
+) {
   // the standalone file carries no CSP: DOMPurify sanitizes its markup (docs/html-layers.md 3)
-  await loadPurifierFor(loaded.deck, Object.values(loaded.slides));
-  const budgetMB = flagNumber(ctx.args, 'budget', 16);
-  const out = resolveOut(ctx.cwd, flagString(ctx.args, 'out'), `${loaded.deck.id}.html`);
-  const assets = await inlineAssets(dir, loaded.deck.assets);
-  for (const f of assets.failed) ctx.out.warn(`build: asset ${f.path}: ${f.error}`);
-  const built = renderStandaloneFile(loaded, assets.uris, { budgetMB });
+  await loadPurifierFor(document.deck, Object.values(document.slides));
+  const assets = await inlineAssets(dir, document.deck.assets);
+  const { out, ...renderOptions } = options;
+  const built = renderStandaloneFile(document, assets.uris, renderOptions);
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, built.html, 'utf8');
-  const ok = !built.overBudget && built.missing.length === 0 && assets.failed.length === 0;
-  ctx.out.result({
+  return {
     path: out,
     bytes: built.bytes,
     budgetBytes: built.budgetBytes,
-    ok,
+    ok: !built.overBudget && built.missing.length === 0 && assets.failed.length === 0,
     overBudget: built.overBudget,
-    revision: loaded.deck.revision,
+    revision: document.deck.revision,
     slides: built.slides.length,
-    sections: loaded.deck.sections.length,
+    sections: document.deck.sections.length,
     inlining: built.inlining,
     assets: assets.inlined.map(({ path, rule, bytes }) => ({ path, rule, bytes })),
     missing: built.missing,
     failed: assets.failed,
     warnings: built.warnings,
-  });
+  };
+}
+
+export type StandaloneBuild = Awaited<ReturnType<typeof buildStandaloneFile>>;
+
+/** The `build.run` output (packages/schema/src/actions.ts) of one build. */
+export function buildRunAnswer(built: StandaloneBuild) {
+  return {
+    path: built.path,
+    bytes: built.bytes,
+    assertions: [
+      {
+        name: 'budget',
+        passed: !built.overBudget,
+        detail: `${built.bytes} of ${built.budgetBytes} bytes`,
+      },
+      {
+        name: 'assets',
+        passed: built.missing.length === 0 && built.failed.length === 0,
+        detail:
+          built.missing.length + built.failed.length === 0
+            ? 'every asset inlined'
+            : `${built.missing.length} missing, ${built.failed.length} failed`,
+      },
+    ],
+  };
+}
+
+export async function build(ctx: CommandContext): Promise<number> {
+  const dir = findDeckDir(ctx.cwd, flagString(ctx.args, 'deck'), ctx.env);
+  const loaded = loadDeck(dir);
+  const budgetMB = flagNumber(ctx.args, 'budget', 16);
+  const out = resolveOut(ctx.cwd, flagString(ctx.args, 'out'), `${loaded.deck.id}.html`);
+  const built = await buildStandaloneFile(dir, loaded, { out, budgetMB });
+  for (const f of built.failed) ctx.out.warn(`build: asset ${f.path}: ${f.error}`);
+  ctx.out.result(built);
   ctx.out.human(
-    `build: ${out} ${formatBytes(built.bytes)} of ${formatBytes(built.budgetBytes)} budget, ${built.slides.length} slides, revision ${loaded.deck.revision}`,
+    `build: ${out} ${formatBytes(built.bytes)} of ${formatBytes(built.budgetBytes)} budget, ${built.slides} slides, revision ${loaded.deck.revision}`,
   );
   for (const [rule, row] of Object.entries(built.inlining)) {
     if (row.count > 0) ctx.out.human(`  ${rule}: ${row.count} twin(s), ${formatBytes(row.bytes)}`);
@@ -53,5 +89,5 @@ export async function build(ctx: CommandContext): Promise<number> {
   if (built.overBudget) {
     ctx.out.warn(`build: over budget by ${formatBytes(built.bytes - built.budgetBytes)}`);
   }
-  return ok ? EXIT.ok : EXIT.findings;
+  return built.ok ? EXIT.ok : EXIT.findings;
 }

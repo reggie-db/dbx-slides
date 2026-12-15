@@ -1,6 +1,7 @@
 import type { AnchorHTMLAttributes, ComponentType, ReactNode } from 'react';
 
 import type { MarkSpec } from '@turboslide/identity/marks';
+import type { ActionId } from '@turboslide/schema/actions';
 import type { Asset } from '@turboslide/schema/assets';
 import { vectorOf } from '@turboslide/schema/assets';
 import type { DefaultKit } from '@turboslide/schema/brand';
@@ -19,6 +20,7 @@ import { slideKindOf } from '@turboslide/schema/canvas';
 import { CATALOG, blockTextPaths } from '@turboslide/schema/catalog';
 import type { Color } from '@turboslide/schema/color';
 import type { Deck, DeckDocument, DeckGuides, Slide } from '@turboslide/schema/deck';
+import type { ExportMode } from '@turboslide/schema/export';
 import { deckAppearance, sectionOfSlide, slideBlocks, slideOrder } from '@turboslide/schema/deck';
 import type { Finding } from '@turboslide/schema/findings';
 import { sortByZ } from '@turboslide/schema/freeform';
@@ -734,6 +736,12 @@ export type EditorExport = {
   onClearRun?: () => void;
   /** the Details link of the finished Download dialog: shows the report card */
   onShowReport?: () => void;
+  /**
+   * The PowerPoint mode File > Download > Microsoft PowerPoint runs and Download options
+   * preselects; Perfect (`flatten`) when absent. A deck with a table or a chart still opens the
+   * dialog with Editable text preselected.
+   */
+  defaultPptxMode?: ExportMode;
 };
 
 /** A row of the Open and Import slides dialogs: `deck.list`'s head. */
@@ -766,6 +774,11 @@ export type EditorChrome = 'full' | 'embedded' | 'formatting';
 export type EditorShellInput = {
   /** The parent owns file selection, naming and inbound file intake. HTTP APIs are unaffected. */
   disableFileActions?: boolean;
+  /**
+   * Actions the host has no handler for. The rows that run them, and the dialog rows that need
+   * them (menus/requirements.ts), are hidden. Absent: every row the context allows is drawn.
+   */
+  unavailableActions?: readonly ActionId[];
   deckId: string;
   document: DeckDocument;
   /** the current slide; the shell's active item follows it */

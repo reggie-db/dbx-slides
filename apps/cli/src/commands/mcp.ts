@@ -79,7 +79,8 @@ import { registerBrandActions } from '../brand-actions.ts';
 import { canvasCounts, registerStoreActions } from '../store-actions.ts';
 import { recordDeps } from '../write.ts';
 import { headlessCanvasMeasurer, headlessFitMeasurer } from '../deps/canvas.ts';
-import { build } from './build.ts';
+import { build, buildRunAnswer } from './build.ts';
+import type { StandaloneBuild } from './build.ts';
 import { cliVersion } from './banner.ts';
 import { decksDirOfDeck, registerDeckActions } from './deck.ts';
 import { exportCommand } from './export.ts';
@@ -390,33 +391,7 @@ function registerReadActions(dispatcher: Dispatcher, env: HandlerEnv): void {
       '--budget',
       String(budgetMB),
     ]);
-    const built = result as {
-      path: string;
-      bytes: number;
-      budgetBytes: number;
-      overBudget: boolean;
-      missing: string[];
-      failed: { path: string; error: string }[];
-    };
-    return {
-      path: built.path,
-      bytes: built.bytes,
-      assertions: [
-        {
-          name: 'budget',
-          passed: !built.overBudget,
-          detail: `${built.bytes} of ${built.budgetBytes} bytes`,
-        },
-        {
-          name: 'assets',
-          passed: built.missing.length === 0 && built.failed.length === 0,
-          detail:
-            built.missing.length + built.failed.length === 0
-              ? 'every asset inlined'
-              : `${built.missing.length} missing, ${built.failed.length} failed`,
-        },
-      ],
-    };
+    return buildRunAnswer(result as StandaloneBuild);
   });
 }
 
