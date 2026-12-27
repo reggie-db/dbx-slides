@@ -122,7 +122,9 @@ import { usePtShell } from './shell-context';
 import type { ShellState } from './shell-context';
 import type { FilmstripHandle } from './Sidebar';
 import { Snackbar } from './Snackbar';
-import type { SnackbarAction, SnackbarState } from './Snackbar';
+import { ExportCard } from './ExportCard';
+import type { NoticeAction } from './notice';
+import type { SnackbarState } from './Snackbar';
 import { ThemesPanel } from './ThemesPanel';
 import { TitleRow } from './TitleRow';
 import { ToolbarHead } from './ToolbarHead';
@@ -455,7 +457,7 @@ function pictureKindOf(input: { format?: string }): 'jpg' | 'png' {
 /**
  * The window event Move to trash raises when the trash write is refused after the page has left
  * for /decks (docs/archive/rounds/POLISH.md item 81); the home page shows the sentence and keeps the card
- * (apps/studio/src/routes/-recent.ts TRASH_REFUSED_EVENT spells the same name).
+ * (apps/studio/src/page-parts/recent.ts TRASH_REFUSED_EVENT spells the same name).
  */
 const TRASH_REFUSED_EVENT = 'turboslide:trash-refused';
 
@@ -629,6 +631,11 @@ export function EditorShell({
   const onSettingsRef = useRef(input.onSettingsChange);
   onSettingsRef.current = input.onSettingsChange;
   useEffect(() => {
+    /* the first commit's value is the defaults, before the mount effect above reads the browser's
+       stored set; published, a reader of describe() in the render between saw Advanced tools off
+       on a page that keeps it on (surface.advanced.remembered on the Next port, whose hydration
+       leaves that render long enough to read) */
+    if (settings === DEFAULT_SETTINGS) return;
     onSettingsRef.current?.(settings);
   }, [settings]);
 
@@ -746,9 +753,17 @@ export function EditorShell({
   /* an editor whose presentation lives in the tab alone (docs/SITE.md D10): a snackbar that
      carries the tab's sentence carries its button too, whichever path said it */
   const say = useCallback(
-    (text: string, action?: SnackbarAction) => {
+    (text: string, action?: NoticeAction) => {
       const snack = tabSnack(inputRef.current.tabOnly, text, action);
       snackbar.show(snack.text, snack.action);
+    },
+    [snackbar],
+  );
+  /* a refusal stays on screen until it is dismissed or replaced (docs/REBUILD.md G7) */
+  const fail = useCallback(
+    (text: string) => {
+      const snack = tabSnack(inputRef.current.tabOnly, text);
+      snackbar.fail(snack.text, snack.action);
     },
     [snackbar],
   );
@@ -805,7 +820,17 @@ export function EditorShell({
   );
   const closeDialog = useCallback(() => setDialog(null), []);
 
-  const openLayoutGrid = useCallback((request: LayoutGridRequest) => setLayoutGrid(request), []);
+  /* a press on the key that holds the grid open closes it (docs/REBUILD.md G8), as a menu's
+     trigger does; any other key opens the grid there */
+  const openLayoutGrid = useCallback(
+    (request: LayoutGridRequest) =>
+      setLayoutGrid((open) =>
+        open !== null && open.anchor === request.anchor && open.purpose === request.purpose
+          ? null
+          : request,
+      ),
+    [],
+  );
   const closeLayoutGrid = useCallback(() => setLayoutGrid(null), []);
 
   const navigate = useCallback((path: string, newTab?: boolean) => {
@@ -919,7 +944,7 @@ export function EditorShell({
       /* a batch plan is one write per input, in order (Slide > Delete slide on several cards,
          docs/FOCUS.md rank 22); the snackbar's Undo takes every write back */
       const inputs = plan.batch ?? [plan.input];
-      const undoAction: SnackbarAction | undefined =
+      const undoAction: NoticeAction | undefined =
         plan.undo && current.history?.undo
           ? {
               label: SNACKBARS.undo,
@@ -946,7 +971,7 @@ export function EditorShell({
            landing is written and the page navigates before the write answers (the blob tier
            took 12 s to answer it, and the editor stood for those seconds); the trash stamp lands
            behind the page, and a refusal reaches the list as its snackbar through the window
-           event the home page listens for (routes/-recent.ts TRASH_REFUSED_EVENT) */
+           event the home page listens for (page-parts/recent.ts TRASH_REFUSED_EVENT) */
         writeTrashedMarker(current);
         navigate('/decks');
         dispatchAll().catch((error: unknown) => {
@@ -1033,7 +1058,7 @@ export function EditorShell({
             plan.action === 'build.run'
           ) {
             console.error(`turboslide download: ${plan.action} was refused`, error);
-            say(
+            fail(
               DOWNLOAD_WORDS.notMade(
                 plan.action === 'render.slide'
                   ? pictureKindOf(plan.input as { format?: string })
@@ -1044,10 +1069,10 @@ export function EditorShell({
             );
             return;
           }
-          say(errorText(error));
+          fail(errorText(error));
         });
     },
-    [facts, navigate, openDialog, runBuilt, say, setSetting],
+    [facts, fail, navigate, openDialog, runBuilt, say, setSetting],
   );
 
   /** Zoom in and Zoom out step the ladder of SPEC-2 0.81 from the effective zoom. */
@@ -2864,21 +2889,10 @@ export function EditorShell({
             }}
             onNotice={say}
           />
+          <ExportCard />
         </>
       ) : null}
-      <Snackbar
-        {...(input.notice ?? { message: snackbar.message, onDismiss: snackbar.dismiss })}
-        onDismiss={
-          input.notice === undefined
-            ? snackbar.dismiss
-            : input.notice.onDismiss === undefined
-              ? undefined
-              : () => {
-                  snackbar.dismiss();
-                  input.notice?.onDismiss?.();
-                }
-        }
-      />
+      <Snackbar notice={input.notice} />
       {applicationChrome ? (
         <AnnouncerRegion
           on={effectiveSettings.announce === true}

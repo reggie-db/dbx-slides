@@ -65,7 +65,7 @@
   border: 1px solid var(--pt-edge);
   background: var(--pt-paper);
   overflow: hidden;
-  transition: border-color var(--pt-dur-fast) var(--pt-ease-out);
+  transition: border-color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-card:hover .ts-card-frame,
@@ -154,6 +154,12 @@
   opacity: 0.4;
 }
 
+/* while a card is dragged the others make room on the spring (docs/REBUILD.md 2.4 E5): each card
+   moves to its place in the dropped order, the dragged card faded at the place it would land */
+.ts-film[data-reorder] > .ts-card {
+  transition: transform var(--pt-dur-spring) var(--pt-spring);
+}
+
 .ts-card[data-drop]::after {
   content: '';
   position: absolute;
@@ -172,10 +178,10 @@
   bottom: -7px;
 }
 
-/* a refused position (the opener rule, SPEC 4.1): the card shakes for 200 ms (--pt-dur-enter) */
+/* a refused position (the opener rule, SPEC 4.1): the card shakes over --pt-dur-in */
 .ts-card.is-refused,
 .ts-film-section.is-refused {
-  animation: ts-shake var(--pt-dur-enter) var(--pt-ease-out) both;
+  animation: ts-shake var(--pt-dur-in) var(--pt-ease) both;
 }
 
 @keyframes ts-shake {

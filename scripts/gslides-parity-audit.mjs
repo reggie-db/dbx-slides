@@ -15,8 +15,8 @@
 //   2. Every menu of the bar, the title row and the Slideshow arrow: a `now` row is present by
 //      `data-menu-item`, carries the model's label, key text and `aria-keyshortcuts`, and is
 //      enabled exactly when its predicate says so in the audited state; a `later` row is present,
-//      `aria-disabled`, and its tooltip sentence (`.pt-tip-doc`, the Tooltip primitive prints the
-//      name first) starts with "Not available in Turboslide yet"; an `omit` row is absent by id and
+//      `aria-disabled`, and its tooltip sentence (the row's `aria-description`, docs/REBUILD.md
+//      decision 5) starts with "Not available in Turboslide yet"; an `omit` row is absent by id and
 //      by label; a context-only row is not drawn in the bar. Every row carries the tooltip
 //      primitive (`data-tip`).
 //   3. Every enabled `now` row is activated on the scratch deck and its declared effect is
@@ -213,6 +213,9 @@ const PHOTOGRAPH = { pattern: 'bayer8', black: 120, white: 230, gamma: 0.9 };
 let collaborator = null;
 /** whether the studio's auth routes answer on this base (the Sign in row's predicate, 7.3, 7.5) */
 let signInAvailableCache = null;
+/** A share link that has not reached its deck: the link itself, or the page it opens in. */
+const opening = (url) => url.includes('/s/') || new URL(url).pathname === '/open';
+
 async function signInAvailable(page) {
   if (signInAvailableCache !== null) return signInAvailableCache;
   signInAvailableCache = await page
@@ -553,7 +556,8 @@ async function openSubmenuRow(page, level, rowId) {
   /* the submenu renders as the row's next sibling inside its group; a sibling row's open submenu
      must not count (measured: the previous container's plate satisfied a level-wide selector) */
   const child = `${selector} ~ [role="menu"], ${selector} ~ .ts-menu.is-dynamic`;
-  /* the pointer opens a submenu after 120 ms (Menu.tsx SUBMENU_HOVER_MS); a click on a row whose
+  /* the pointer opens a submenu at once, and a row crossed on the way to an open submenu waits
+     200 ms before it acts (packages/chrome/src/menu-aim.ts AIM_HOLD_MS); a click on a row whose
      submenu is open closes it again, so the click is only for a row the hover did not open */
   await page.hover(selector);
   /* a busy page (the preview right after a write) renders the plate late; wait for it before a
@@ -656,7 +660,8 @@ async function tooltipDocOf(page, rowSelector, name) {
       if (!tip || tip.hidden) return null;
       const shown = tip.querySelector('.pt-tip-name')?.textContent ?? '';
       if (wanted !== undefined && shown !== wanted) return null;
-      return { name: shown, doc: tip.querySelector('.pt-tip-doc')?.textContent ?? '' };
+      const anchor = [...document.querySelectorAll('[data-tip]:hover')].at(-1);
+      return { name: shown, doc: anchor?.getAttribute('aria-description') ?? '' };
     }, name);
   let doc = await waitFor(read, { timeout: 2000 });
   if (doc && doc.doc === '') {
@@ -5202,8 +5207,11 @@ function runTooltipAudit(urls) {
 async function checkTitleSlots(page, path, tag) {
   const section = `titleRow:${tag}`;
   await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+  // the row's first paint is when it becomes visible: a streamed page attaches the row inside a
+  // hidden boundary until its reveal runs, at zero width, so an attached read measured every slot
+  // as moved on a cold server while nothing moved on screen (docs/rebuild/lane-1.md)
   await page
-    .waitForSelector('[data-control="title.row"]', { timeout: 120_000, state: 'attached' })
+    .waitForSelector('[data-control="title.row"]', { timeout: 120_000, state: 'visible' })
     .catch(() => null);
   const measure = () =>
     page.evaluate((ids) => {
@@ -5835,7 +5843,7 @@ async function roleStates(page, browser, deckId, tag) {
   const viewer = await viewerContext.newPage();
   try {
     await viewer.goto(viewerLink.url, { waitUntil: 'domcontentloaded' });
-    const landed = await waitFor(async () => (viewer.url().includes('/s/') ? null : viewer.url()), {
+    const landed = await waitFor(async () => (opening(viewer.url()) ? null : viewer.url()), {
       timeout: 15_000,
     });
     const landedPath = landed ? new URL(landed).pathname : viewer.url();
@@ -5966,7 +5974,7 @@ async function roleStates(page, browser, deckId, tag) {
     try {
       await commenter.goto(commenterLink.url, { waitUntil: 'domcontentloaded' });
       const landed = await waitFor(
-        async () => (commenter.url().includes('/s/') ? null : commenter.url()),
+        async () => (opening(commenter.url()) ? null : commenter.url()),
         { timeout: 15_000 },
       );
       const landedPath = landed ? new URL(landed).pathname : commenter.url();

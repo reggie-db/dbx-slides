@@ -169,6 +169,11 @@ export type BlobClient = {
     pathname: string,
     options?: BlobCallOptions,
   ) => Promise<{ entry: BlobEntry; bytes: Uint8Array } | null>;
+  /**
+   * whether a read of `pathname` never meets the CDN (a private store): asking for a path that is
+   * not there then leaves no cached miss behind, so a body may be read beside its head
+   */
+  uncached?: (pathname: string) => Promise<boolean>;
   /** every blob under a prefix, every page */
   list: (prefix: string, options?: BlobCallOptions) => Promise<BlobEntry[]>;
   /** the folders directly under a prefix, each with its trailing slash */
@@ -182,6 +187,9 @@ export type BlobClient = {
   /** removes what exists; a missing pathname is not an error */
   del: (pathnames: ReadonlyArray<string>, options?: BlobCallOptions) => Promise<void>;
 };
+
+/** The calls that reach the store. */
+export type BlobOp = Exclude<keyof BlobClient, 'uncached'>;
 
 export class BlobExistsError extends Error {
   readonly pathname: string;
@@ -895,9 +903,9 @@ export const DOCUMENT_PUT_MAX_BYTES = 256 * 1024;
 export const BLOB_DOCUMENT_WRITE_TIMEOUT_MS = 20_000;
 
 export class BlobTimeoutError extends Error {
-  readonly op: keyof BlobClient;
+  readonly op: BlobOp;
   readonly pathname: string;
-  constructor(op: keyof BlobClient, pathname: string, ms: number) {
+  constructor(op: BlobOp, pathname: string, ms: number) {
     super(`The Blob store did not answer ${op} ${pathname} within ${Math.round(ms / 1000)} s`);
     this.name = 'BlobTimeoutError';
     this.op = op;
@@ -1124,7 +1132,7 @@ export function boundedBlobClient(client: BlobClient, deadlines: BlobDeadlines =
   if ((client as Bounded)[BOUNDED] === true) return client;
   const readMs = deadlines.readMs ?? BLOB_READ_TIMEOUT_MS;
   const bound = <T>(
-    op: keyof BlobClient,
+    op: BlobOp,
     pathname: string,
     ms: number,
     own: AbortSignal | undefined,
@@ -1203,6 +1211,7 @@ export function boundedBlobClient(client: BlobClient, deadlines: BlobDeadlines =
       bound('del', pathnames[0] ?? '', readMs, options?.signal, (signal) =>
         client.del(pathnames, { ...options, signal }),
       ),
+    ...(client.uncached === undefined ? {} : { uncached: client.uncached }),
   };
   wrapped[BOUNDED] = true;
   return wrapped;
@@ -1477,6 +1486,10 @@ export function openBlobStore(options: BlobStoreOptions): BlobStore {
     // is caught by the caller's own check or the next tick
     const deckHead = knownHead === undefined ? await client.head(`${prefix}deck.json`) : knownHead;
     const next: Manifest = { files: {} };
+    // the comments need nothing the rest of the pull reads; step 1d takes the answer
+    const commentsIndex = `${COMMENTS_DIR}/${INDEX_FILE}`;
+    const commentsHead = deckHead === null ? null : client.head(`${prefix}${commentsIndex}`);
+    commentsHead?.catch(() => undefined);
     const fetchBody = async (
       relative: string,
     ): Promise<{ bytes: Uint8Array; version: string } | null> => {
@@ -1643,15 +1656,14 @@ export function openBlobStore(options: BlobStoreOptions): BlobStore {
      * pull makes the store's version.
      */
     const syncSidecar = async (): Promise<void> => {
-      const indexRelative = `${COMMENTS_DIR}/${INDEX_FILE}`;
       const local = (): string[] =>
         localDocuments(dir).filter((relative) => relative.startsWith(`${COMMENTS_DIR}/`));
-      const indexHead = await client.head(`${prefix}${indexRelative}`);
+      const indexHead = await commentsHead;
       if (indexHead === null) {
         for (const relative of local()) rmSync(pathOf(relative), { force: true });
         return;
       }
-      if (manifest.files[indexRelative] !== indexHead.version || !existsSync(pathOf(indexRelative)))
+      if (manifest.files[commentsIndex] !== indexHead.version || !existsSync(pathOf(commentsIndex)))
         await pullSidecar(client, deckId, dir);
       for (const relative of local())
         next.files[relative] = quotedMd5(new Uint8Array(readFileSync(pathOf(relative))));
@@ -1849,13 +1861,15 @@ export function openBlobStore(options: BlobStoreOptions): BlobStore {
       if (!(await pullAssetCatalog(deck.bytes))) unproven.add(ASSET_CATALOG_FILE);
       await eachLimit(manifestSlideIds(deck.bytes), 8, async (id) => {
         const relative = `slides/${id}.json`;
-        const body = await fetchBody(relative);
+        const [body, head] = await Promise.all([
+          fetchBody(relative),
+          client.head(`${prefix}${relative}`),
+        ]);
         if (body === null) {
           unproven.add(id);
           return;
         }
         writeAtomic(pathOf(relative), body.bytes);
-        const head = await client.head(`${prefix}${relative}`);
         if (head === null || head.version !== quotedMd5(body.bytes)) unproven.add(id);
       });
       result = replayOnto(loadDeckDirCached(dir).document, unproven);
@@ -1882,8 +1896,10 @@ export function openBlobStore(options: BlobStoreOptions): BlobStore {
         }
         await eachLimit(manifestSlideIds(deck.bytes), 8, async (id) => {
           const relative = `slides/${id}.json`;
-          const body = await fetchBody(relative);
-          const head = await client.head(`${prefix}${relative}`);
+          const [body, head] = await Promise.all([
+            fetchBody(relative),
+            client.head(`${prefix}${relative}`),
+          ]);
           if (body === null || head === null) {
             lagging += 1;
             return;
@@ -2842,6 +2858,9 @@ export function deckHeadOf(deckId: string, bytes: Uint8Array): DeckHead | null {
  */
 export { HOSTED_POLL_MS };
 
+/** How many documents a collection's `view` keeps in memory. */
+const VIEWED_DOCUMENTS_MAX = 8;
+
 /** The Blob backend: the overlay as a mirror, one BlobStore per deck, the seed uploaded once. */
 export function blobDecks(options: HostedOptions): HostedDecks {
   if (options.blob === null) {
@@ -2907,6 +2926,9 @@ export function blobDecks(options: HostedOptions): HostedDecks {
     }
     return store;
   };
+
+  /** The newest documents `view` read, by deck, under the manifest etag each was proven from. */
+  const viewed = new Map<string, { version: string; document: DeckDocument }>();
 
   /** The twin files a deck's manifest names, relative to the deck folder (`assets/<file>`). */
   const twinNames = (deckId: string): string[] => {
@@ -3290,6 +3312,36 @@ export function blobDecks(options: HostedOptions): HostedDecks {
       }
       if (!state.present) throw new RangeError(`No deck ${deckId} in the Blob store`);
       return store;
+    },
+    async view(deckId) {
+      if (!SLUG_PATTERN.test(deckId)) return null;
+      if (readManifest(join(decksDir, deckId)).files['deck.json'] !== undefined) return null;
+      const c = await client();
+      const head = await c.head(`${deckPrefix(deckId)}deck.json`);
+      const key = head === null ? null : etagMd5(head.version);
+      if (head === null || key === null) {
+        viewed.delete(deckId);
+        return null;
+      }
+      const kept = viewed.get(deckId);
+      if (kept?.version === head.version) return structuredClone(kept.document);
+      viewed.delete(deckId);
+      const pathname = `${deckPrefix(deckId)}${snapshotPath(key)}`;
+      const stored = await c.get(pathname);
+      if (stored === null) return null;
+      let document: DeckDocument;
+      try {
+        document = parseSnapshot(stored.bytes, pathname);
+      } catch {
+        return null;
+      }
+      // the key is the head's etag, so the object is the current document when its manifest
+      // hashes to it (the proof `pull` takes)
+      if (!manifestKeyMatches(document.deck, key)) return null;
+      viewed.set(deckId, { version: head.version, document });
+      const oldest = viewed.keys().next().value;
+      if (viewed.size > VIEWED_DOCUMENTS_MAX && oldest !== undefined) viewed.delete(oldest);
+      return structuredClone(document);
     },
     async create(input) {
       await ready();

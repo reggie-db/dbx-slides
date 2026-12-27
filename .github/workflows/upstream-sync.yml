@@ -3,6 +3,7 @@ name: upstream sync
 on:
   schedule:
     - cron: '17 13 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -84,7 +85,20 @@ jobs:
         run: |
           set -euo pipefail
           branch="automation/upstream-sync"
-          sha="${{ steps.upstream.outputs.sha }}"
+          upstream_sha="${{ steps.upstream.outputs.sha }}"
+          sha="$upstream_sha"
+          # GITHUB_TOKEN may not move a branch to commits that change workflow files (HTTP 403).
+          # The branch then holds one empty commit on main, so the pull request still opens.
+          if git diff --quiet "HEAD...${upstream_sha}" -- .github/workflows; then
+            echo "tracking=false" >> "$GITHUB_OUTPUT"
+          else
+            sha="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/git/commits" \
+              -f message="Track upstream ${upstream_sha}" \
+              -f tree="$(git rev-parse 'HEAD^{tree}')" \
+              -f "parents[]=$(git rev-parse HEAD)" \
+              --jq .sha)"
+            echo "tracking=true" >> "$GITHUB_OUTPUT"
+          fi
           if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" >/dev/null 2>&1; then
             gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" \
               -f sha="$sha" \
@@ -122,6 +136,15 @@ jobs:
 
           This workflow never merges the pull request or writes to main.
           EOF
+          if [ "${{ steps.branch.outputs.tracking }}" = "true" ]; then
+            cat >> "$body_file" <<EOF
+
+          **This pull request has no upstream changes in it. Do not merge it as the update.**
+          Upstream changed files under .github/workflows, which the workflow token may not push.
+          Merge ${{ steps.upstream.outputs.sha }} into a topic branch from main and open a pull
+          request from that branch.
+          EOF
+          fi
           number="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head "$branch" \
             --json number --jq '.[0].number // empty')"
           if [ -n "$number" ]; then

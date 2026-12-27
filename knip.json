@@ -7,7 +7,7 @@
     "packages/native/wasm/**",
     "apps/realtime-worker/worker-configuration.d.ts"
   ],
-  "ignoreBinaries": ["du", "openssl", "pdftotext", "pgrep", "vercel"],
+  "ignoreBinaries": ["du", "openssl", "pdftotext", "pgrep", "uptime", "vercel"],
   "workspaces": {
     ".": {
       "entry": [
@@ -23,18 +23,20 @@
     },
     "apps/studio": {
       "entry": [
-        "src/routes/**/*.{ts,tsx}",
-        "src/router.tsx",
-        "src/start.ts",
+        "src/app/**/{page,layout,route,not-found,error,loading,default}.{ts,tsx}",
+        "src/pages/**/*.tsx",
+        "src/proxy.ts",
+        "src/instrumentation.ts",
         "src/workers/*.ts",
-        "vite.config.ts",
-        "vite.deploy.config.ts",
-        "vite.no-watch.config.ts",
+        "next.config.ts",
+        "source.config.ts",
         "vitest.config.ts",
         "e2e/**/*.{ts,mts}",
-        "src/**/*.test.{ts,tsx}"
+        "src/**/*.test.{ts,tsx}",
+        "scripts/*.mjs",
+        "src/components/site/site-entry.ts"
       ],
-      "project": ["src/**/*.{ts,tsx}", "e2e/**/*.{ts,mts}", "*.config.ts"],
+      "project": ["src/**/*.{ts,tsx}", "e2e/**/*.{ts,mts}", "*.config.ts", "scripts/*.mjs"],
       "ignoreDependencies": ["@paper-design/shaders"]
     },
     "apps/cli": {

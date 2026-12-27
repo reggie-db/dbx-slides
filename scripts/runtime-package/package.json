@@ -8,7 +8,7 @@
     "start": "bun apps/server/run.mjs"
   },
   "dependencies": {
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "jsdom": "26.1.0",
     "playwright-core": "1.62.1",
     "skills": "^1"

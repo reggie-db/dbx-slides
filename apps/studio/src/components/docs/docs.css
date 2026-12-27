@@ -1,14 +1,15 @@
 /* The docs at /docs in the Workbench reference (docs/SITE.md section 6; the direction Kevin picked
-   on 2026-10-14, design-r2/bench/docs.html and article.html), linked in the head of routes/docs.tsx
-   after the site stylesheet (components/site/site.css), so the docs draw on the site's root
-   `.ts-site`, its type scale, its bar and its footer. Every selector here starts at the docs' root
-   `.ts-docs` (routes/-home-css.test.ts), so no rule reaches another page. Three columns across the
-   1280 px column, 224, 720 and 208 px, 64 px apart; at 1024 to 1279 px the on this page column
-   leaves and its tools move under the article; at 1023 px and under one column with the Contents
-   disclosure. Colours are the generated --pt- tokens; corners on the ladder (0 for structure,
-   rows, tables and code panels; 4 px key chips and the code panel's Copy; 6 px buttons, the search
-   field and the Copy Page menu; 8 px the search window); no shadow with a blur or an offset; colour
-   transitions of 120 ms on hover alone, none under reduced motion. */
+   on 2026-10-14, design-r2/bench/docs.html and article.html), imported by the docs layout
+   (app/(chrome)/docs/layout.tsx) after the site stylesheet (components/site/site.css), so the docs
+   draw on the site's root `.ts-site`, its type scale, its bar and its footer. Every selector here
+   starts at the docs' root `.ts-docs` (components/site/site-css.test.ts), so no rule reaches
+   another page. Three columns across the 1280 px column, 224, 720 and 208 px, 64 px apart; at
+   1024 to 1279 px the on this page column leaves and its tools move under the article; at 1023 px
+   and under one column with the Contents disclosure. Colours are the generated --pt- tokens;
+   corners on the ladder (0 for structure, rows, tables and code panels; 4 px key chips and the
+   code panel's Copy; 6 px buttons, the search field and the Copy Page menu; 8 px the search
+   window); no shadow with a blur or an offset; colour transitions of 120 ms on hover alone, none
+   under reduced motion. */
 
 /* the docs keep the 1280 px reading column inside the site's wider page */
 .ts-docs {
@@ -43,8 +44,8 @@
   line-height: 20px;
   cursor: pointer;
   transition:
-    border-color 120ms ease-out,
-    color 120ms ease-out;
+    border-color var(--pt-dur-tint) var(--pt-ease),
+    color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-search:hover {
@@ -129,7 +130,7 @@
   line-height: 20px;
   color: var(--pt-ink-2);
   text-decoration: none;
-  transition: color 120ms ease-out;
+  transition: color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-nav-link:hover {
@@ -272,7 +273,7 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   text-decoration-color: var(--pt-field);
-  transition: text-decoration-color 120ms ease-out;
+  transition: text-decoration-color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-body-text a:hover {
@@ -311,7 +312,7 @@
   letter-spacing: 0;
   color: var(--pt-titanium);
   text-decoration: none;
-  transition: color 120ms ease-out;
+  transition: color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-anchor::before {
@@ -401,8 +402,8 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out;
+    background-color var(--pt-dur-tint) var(--pt-ease),
+    color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-code-copy:hover {
@@ -680,7 +681,7 @@
   line-height: 20px;
   font-weight: 500;
   cursor: pointer;
-  transition: color 120ms ease-out;
+  transition: color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-tab:hover,
@@ -752,6 +753,15 @@
   font-weight: 400;
 }
 
+/* The docs miss is one prerendered shell for every address that names no page (proxy.ts), so its
+   three rows fill after hydration (DocsMiss.tsx). Its list keeps the height of three of the
+   tallest rows a page's description makes, so the fill never moves the footer: a description
+   wraps to at most three lines beside the title column (measured over every page, 2026-12-15),
+   three under the title to 390 px and four below. */
+.ts-docs .ts-docs-body-text [data-control='docs.miss.list'] {
+  min-height: calc(1px + 3 * (24px + 3 * 20px + 1px));
+}
+
 /* the action reference's counts: one sentence in small text */
 .ts-docs .ts-docs-counts {
   margin: 0 0 24px;
@@ -806,7 +816,7 @@
   /* an action's id breaks after its group's dot (a <wbr>, DocsArticle.tsx), any other word too
      long for the column inside it */
   overflow-wrap: break-word;
-  transition: color 120ms ease-out;
+  transition: color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-toc li[data-depth='2'] a::before {
@@ -858,7 +868,7 @@
   gap: 8px;
   color: var(--pt-ink-2);
   text-decoration: none;
-  transition: color 120ms ease-out;
+  transition: color var(--pt-dur-tint) var(--pt-ease);
 }
 
 .ts-docs .ts-docs-tool:hover {
@@ -1260,6 +1270,10 @@
     gap: 12px;
   }
 
+  .ts-docs .ts-docs-body-text [data-control='docs.miss.list'] {
+    min-height: calc(1px + 3 * (24px + 20px + 2px + 3 * 20px + 1px));
+  }
+
   .ts-docs .site-bar-act {
     margin-left: 0;
   }
@@ -1349,6 +1363,13 @@
 @media (max-width: 359px) {
   .ts-docs .ts-docs-crumb {
     display: none;
+  }
+}
+
+/* under 390 px a page's description wraps to four lines under its title in the miss's rows */
+@media (max-width: 389px) {
+  .ts-docs .ts-docs-body-text [data-control='docs.miss.list'] {
+    min-height: calc(1px + 3 * (24px + 20px + 2px + 4 * 20px + 1px));
   }
 }
 

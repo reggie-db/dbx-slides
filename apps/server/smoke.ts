@@ -282,7 +282,8 @@ try {
     page.getByRole('menuitem', { name: 'Turboslide file (.zip)', exact: true }).click(),
   ]);
   assert.equal(bundle.suggestedFilename(), 'second presentation.zip');
-  await expect(page.getByRole('status')).toContainText('Saved second presentation.zip');
+  const notice = page.locator('[data-control="snackbar"]');
+  await expect(notice).toContainText('Saved second presentation.zip');
 
   await page.locator('[data-control="menubar.file"]').click();
   await page.getByRole('menuitem', { name: 'Download', exact: true }).hover();
@@ -295,7 +296,7 @@ try {
   const htmlPath = join(root, 'downloaded.html');
   await htmlDownload.saveAs(htmlPath);
   assert((await readFile(htmlPath, 'utf8')).includes('data-slide="title"'));
-  await expect(page.getByRole('status')).toContainText('Saved second presentation.html');
+  await expect(notice).toContainText('Saved second presentation.html');
 
   await page.locator('[data-control="menubar.file"]').click();
   await page.getByRole('menuitem', { name: 'Download', exact: true }).hover();
@@ -315,7 +316,10 @@ try {
     checkedPptx.shapes >= checkedPptx.slides * 4,
     `expected editable shapes, got ${checkedPptx.shapes} across ${checkedPptx.slides} slides`,
   );
-  await expect(page.getByRole('status')).toContainText('Saved second presentation.pptx');
+  // a PowerPoint or PDF download reports on the export card, not the notice (ExportCard.tsx)
+  const exportCard = page.locator('[data-control="export.card"]');
+  await expect(exportCard).toContainText('second presentation.pptx');
+  await expect(exportCard).toHaveAttribute('data-state', 'saved');
 
   const [slideshow] = await Promise.all([
     page.waitForEvent('popup'),

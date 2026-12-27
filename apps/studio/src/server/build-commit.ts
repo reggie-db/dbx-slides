@@ -24,17 +24,17 @@ export function buildCommit(
 }
 
 /**
- * The Vite `define` of both configs (vite.config.ts, vite.deploy.config.ts) for the site footer's
- * build line (components/site/build.ts): the build's commit at seven characters, or null, read
- * once when the build starts.
+ * The build time values next.config.ts writes into the bundle: the site footer's commit at seven
+ * characters (components/site/build.ts) and the full pin of the MCP skills (app/mcp/route.ts),
+ * which needs an immutable commit even when the deployment variables are build only. Empty when
+ * the build carries none.
  */
-export function buildDefine(
+export function buildStamps(
   env: Readonly<Record<string, string | undefined>> = process.env,
-): Record<string, string> {
+): Record<'TURBOSLIDE_BUILD_STAMP' | 'TURBOSLIDE_BUILD_SKILLS_COMMIT', string> {
   const commit = buildCommit(env);
   return {
-    __TURBOSLIDE_BUILD__: JSON.stringify(commit?.slice(0, 7) ?? null),
-    // MCP skills need an immutable pin even when deployment variables are build-only.
-    __TURBOSLIDE_BUILD_COMMIT__: JSON.stringify(commit?.length === 40 ? commit : null),
+    TURBOSLIDE_BUILD_STAMP: commit?.slice(0, 7) ?? '',
+    TURBOSLIDE_BUILD_SKILLS_COMMIT: commit?.length === 40 ? commit : '',
   };
 }

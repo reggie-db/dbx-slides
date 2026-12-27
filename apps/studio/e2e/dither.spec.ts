@@ -14,9 +14,11 @@ import type { BrowserContext, Page } from '@playwright/test';
 // file). Runs against the builder's own dev server on the tmp store with the memory channel
 // (`PLAYWRIGHT_BASE_URL=http://localhost:4334`); nothing is seeded, /new creates the deck on the
 // first write. The budget numbers are written to .turboslide/b5-dither-budget.json for
-// build-3/b5.md. While the Format options panel has no Dither section on the merged tree (the
-// `case 'dither'` of FormatOptions.tsx is B6's), the slider steps drive the same runtime through
-// the viewer's `previewDither` from the dev server's module graph and the report says so.
+// build-3/b5.md. The slider steps drive the Format options Dither section
+// (packages/chrome/src/inspector/dither.tsx), a parked section drawn while Tools > Advanced tools
+// is on (docs/FOCUS.md 3.2; `format-sections.ts`), so the row turns the switch on through the
+// product and back off; the page serves no source module to import, so a panel without the
+// section fails the row with that reason.
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const ROSETTA = join(ROOT, 'decks', 'gt-brand', 'assets', 'ref-rosetta.jpg');
@@ -109,6 +111,22 @@ async function openBackgroundDialog(page: Page): Promise<void> {
   await page.click('[data-control="menubar.slide"]');
   await page.click('[data-menu-item="slide.changeBackground"]');
   await page.waitForSelector('[data-control="dialog.background"]', { timeout: 10_000 });
+}
+
+/** Tools > Advanced tools through the product's own row, read back from describe().state. */
+async function setAdvancedTools(page: Page, on: boolean): Promise<void> {
+  const read = () =>
+    page.evaluate(
+      () =>
+        (window.turboslide!.studio.describe().state as { settings?: Record<string, unknown> })
+          .settings?.['advancedTools'] === true,
+    );
+  if ((await read()) === on) return;
+  await page.locator('[data-control="menubar.tools"]').click();
+  await page.locator('[data-control="menu.tools.advancedTools"]').click();
+  await expect.poll(read, { timeout: 5000 }).toBe(on);
+  if ((await page.locator('#ts-menu-tools').count()) > 0) await page.keyboard.press('Escape');
+  await expect(page.locator('#ts-menu-tools')).toHaveCount(0);
 }
 
 async function installFrameLog(page: Page): Promise<void> {
@@ -252,58 +270,32 @@ test.describe.serial('the dither pipeline in the editor', () => {
         '.pt-stagewrap .picture[data-dither-state="live"] canvas.picture-dither:not([hidden])',
       ),
     ).toHaveCount(1, { timeout: 30_000 });
-    // the Format options Dither section when the panel carries it, else the runtime the slider drives
+    // the Format options Dither section, a parked section (docs/FOCUS.md 3.2): the switch on first
+    await setAdvancedTools(page, true);
     await openBackgroundDialog(page);
     await page.click('[data-control="dialog.background.formatOptions"]');
     await page.waitForTimeout(600);
     const slider = page.locator('[data-control="formatOptions.dither.black.slider"]');
-    const viaSlider = (await slider.count()) > 0;
+    await expect(slider, 'the Format options panel carries the Dither section').toHaveCount(1, {
+      timeout: 10_000,
+    });
     const before = await page.evaluate(() => window.__b5Frames?.length ?? 0);
-    if (viaSlider) {
-      for (let i = 0; i < 200; i += 1) {
-        const control =
-          i % 2 === 0
-            ? 'formatOptions.dither.black.slider'
-            : 'formatOptions.dither.strength.slider';
-        const value = i % 2 === 0 ? String(20 + (i % 100)) : String(30 + (i % 70));
-        await page.evaluate(
-          ([id, v]) => {
-            const el = document.querySelector(`[data-control="${id}"]`) as HTMLInputElement;
-            const setter = Object.getOwnPropertyDescriptor(
-              HTMLInputElement.prototype,
-              'value',
-            )?.set;
-            setter?.call(el, v);
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-          },
-          [control, value] as const,
-        );
-        await page.waitForTimeout(8);
-      }
-      await page
-        .locator('[data-control="formatOptions.dither.black.slider"]')
-        .dispatchEvent('pointerup');
-    } else {
+    for (let i = 0; i < 200; i += 1) {
+      const control =
+        i % 2 === 0 ? 'formatOptions.dither.black.slider' : 'formatOptions.dither.strength.slider';
+      const value = i % 2 === 0 ? String(20 + (i % 100)) : String(30 + (i % 70));
       await page.evaluate(
-        async ([root, id]) => {
-          const mod = (await import(
-            /* @vite-ignore */ `/@fs${root}/packages/viewer/src/dither.ts`
-          )) as {
-            previewDither: (blockId: string, dither: Record<string, unknown> | null) => boolean;
-          };
-          for (let i = 0; i < 200; i += 1) {
-            const dither =
-              i % 2 === 0
-                ? { pattern: 'bayer8', black: 20 + (i % 100) }
-                : { pattern: 'bayer8', strength: (30 + (i % 70)) / 100 };
-            mod.previewDither(id, dither);
-            await new Promise((r) => setTimeout(r, 8));
-          }
-          mod.previewDither(id, null);
+        ([id, v]) => {
+          const el = document.querySelector(`[data-control="${id}"]`) as HTMLInputElement;
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          setter?.call(el, v);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
         },
-        [ROOT, blockId] as const,
+        [control, value] as const,
       );
+      await page.waitForTimeout(8);
     }
+    await slider.dispatchEvent('pointerup');
     await expect
       .poll(() => page.evaluate(() => window.__b5Frames?.length ?? 0), { timeout: 60_000 })
       .toBeGreaterThan(before + 20);
@@ -316,7 +308,7 @@ test.describe.serial('the dither pipeline in the editor', () => {
     const hostMs = frames.map((f) => f.hostMs);
     const summary = {
       date: new Date().toISOString(),
-      path: viaSlider ? 'Format options slider' : 'previewDither through the viewer module',
+      path: 'Format options slider',
       events: 200,
       framesDrawn: frames.length,
       p50Ms: Math.round(percentile(ms, 50) * 10) / 10,
@@ -328,6 +320,8 @@ test.describe.serial('the dither pipeline in the editor', () => {
     mkdirSync(join(ROOT, '.turboslide'), { recursive: true });
     writeFileSync(OUT, `${JSON.stringify(summary, null, 2)}\n`);
     console.log(`dither budget: ${JSON.stringify(summary)}`);
+    /* the switch back off, so the rows after this one read the default view */
+    await setAdvancedTools(page, false);
     expect(frames.length).toBeGreaterThan(20);
     expect(summary.p95Ms).toBeLessThan(100);
   });

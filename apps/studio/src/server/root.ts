@@ -1,11 +1,10 @@
-import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync } from 'node:fs';
 import { statfs } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { WorkerPaths } from '@turboslide/render-worker/paths';
-import type { Appearance } from '@turboslide/schema/deck';
+import type { Appearance, DeckDocument } from '@turboslide/schema/deck';
 import type { BlobClient } from '@turboslide/store/blob-store';
 import type { layoutBlobClient } from '@turboslide/store/blob-vercel';
 import type { BlobClientFactory, HostedDecks, HostingFacts } from '@turboslide/store/hosted';
@@ -18,6 +17,9 @@ import type { DeckStore } from '@turboslide/store/store';
 import type { CreateDeckInput, CreateDeckResult, DeckHead } from '@turboslide/store/templates';
 import { TEMPLATES_DIR } from '@turboslide/store/templates';
 
+import { isDraftDeckId } from './deck-id';
+import { purgingTemplates } from './draft-base-cdn';
+import { purgingDecks } from './shared-copy';
 import { TOKEN_TTL_MS } from './tokens';
 
 /**
@@ -39,8 +41,8 @@ import { TOKEN_TTL_MS } from './tokens';
  *
  * The backend itself is chosen once per process by @turboslide/store/select (TURBOSLIDE_STORE,
  * else VERCEL with or without BLOB_READ_WRITE_TOKEN, else file). The seed and the Blob client
- * come from the Nitro plugin's registration (server/hosting-plugin.ts) when the deployment build
- * is running, and from the checkout's decks/ folder otherwise, which is how `TURBOSLIDE_STORE=tmp
+ * come from the registration of next/hosting.ts, which `ensureServerSeams()` (next/seams.ts) runs
+ * once per process before the first request, and from the checkout's decks/ folder otherwise, which is how `TURBOSLIDE_STORE=tmp
  * pnpm dev` exercises the hosted path locally.
  */
 
@@ -98,9 +100,9 @@ function log(line: string): void {
 type BlobVercelModule = { layoutBlobClient: typeof layoutBlobClient };
 
 const devBlobClient: BlobClientFactory = async () => {
-  // a specifier the bundlers cannot follow: in the deployment build the Nitro plugin registers
-  // the client, and the browser's dependency scanner must never reach @vercel/blob from here.
-  // The deployment's client (the private store when its token is set, the keyed twins of
+  // a specifier the bundlers cannot follow: the server registers the client through
+  // next/hosting.ts before a request, so this serves a process that registered none (a unit test
+  // under Vitest), and no bundle reaches @vercel/blob from here. The deployment's client (the private store when its token is set, the keyed twins of
   // hardening K1#3), so a dev server on the blob tier reads and writes as a deployment does
   const specifier = '@turboslide/store/blob-vercel';
   const mod = (await import(/* @vite-ignore */ specifier)) as BlobVercelModule;
@@ -164,7 +166,7 @@ function runtime(): Runtime {
     blob = providers?.blob ?? (selection.kind === 'blob' ? devBlobClient : null);
     if (seed === null) log('no seed: the bundle carries no decks and there is no checkout');
   }
-  const decks = openHostedDecks({
+  const opened = openHostedDecks({
     selection,
     // the file store outside a workspace keeps the old behaviour: decks/ under the working directory
     workspaceDecksDir:
@@ -174,6 +176,12 @@ function runtime(): Runtime {
     blob,
     ...(selection.kind === 'file' ? {} : { fetchAsset: fetchSeedAsset }),
     log,
+  });
+  // every template write ends in `templates.push`, which deletes /new's cached draft base
+  // and a write that could make a deck's CDN copies wrong deletes them
+  const decks: HostedDecks = purgingDecks({
+    ...opened,
+    templates: purgingTemplates(opened.templates),
   });
   if (selection.kind !== 'file') {
     // the render worker's local mode reads these (apps/render-worker/src/paths.ts); pointing them
@@ -349,6 +357,19 @@ export async function openDeckStore(deckId: string): Promise<DeckStore> {
   return withDiskRoom(`opening ${deckId}`, async () => (await ensureDecks()).open(deckId));
 }
 
+/**
+ * The current document for a reader who only looks (`HostedDecks.view`: one object on Blob), or
+ * null when the deck has to be opened for it. A store that refuses answers null too, and the
+ * open then answers from this instance's mirror when it holds one.
+ */
+export async function viewStoredDeck(deckId: string): Promise<DeckDocument | null> {
+  try {
+    return (await hostedDecks().view?.(deckId)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** deck.create over the collection; a create that meets ENOSPC is not retried, its caller is told to. */
 export async function createStoredDeck(input: CreateDeckInput): Promise<CreateDeckResult> {
   return withDiskRoom('creating the deck', async () => (await ensureDecks()).create(input), {
@@ -406,54 +427,6 @@ export function deckCardFacts(deckId: string): {
 /** The folder of a deck template (decks/templates/<id>), materialized when hosted. */
 export async function templateDir(templateId: string): Promise<string> {
   return join((await ensureDecks()).decksDir, TEMPLATES_DIR, templateId);
-}
-
-// ---------------------------------------------------------------------------------------------
-// The ids of new decks (security hotfix H3, DATA-V1). A deck the studio makes from a browser
-// (the draft of /new, deck.create, deck.copy, a bundle upload) is named by 128 random bits, never
-// by the slug of its title or four characters of `Math.random`: the slug ids were a dictionary
-// away from every deck on the store, and a day's drafts were 1,679,616 ids. The title lives in the
-// manifest; the templates and the seed deck keep their slugs.
-
-/** The length of a new deck's id: 26 lower case base32 characters carrying 128 random bits. */
-export const DECK_ID_RANDOM_LENGTH = 26;
-
-const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
-
-/** A new deck's id: 16 random bytes in lower case base32, a slug that names nothing guessable. */
-export function newDeckId(bytes: Uint8Array = randomBytes(16)): string {
-  let bits = 0;
-  let value = 0;
-  let out = '';
-  for (const byte of bytes) {
-    // at most 12 bits are pending after a byte, so 12 are kept
-    value = ((value << 8) | byte) & 0xfff;
-    bits += 8;
-    while (bits >= 5) {
-      out += BASE32[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) out += BASE32[(value << (5 - bits)) & 31];
-  return out;
-}
-
-// The fresh presentation (gslides-parity SPEC 6.1): /new edits a draft the store has not seen,
-// under an id of this shape, and the first write creates the deck under that id.
-
-/** `untitled-<yyyymmdd>-<26 base32 characters>`: a draft's id, the store's on its first write. */
-export const DRAFT_ID_PATTERN = /^untitled-\d{8}-[a-z2-7]{26}$/;
-
-/** A fresh draft id: the day, then 128 random bits (H3); two tabs on /new get two ids (SPEC 6.1). */
-export function newDraftDeckId(now: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const day = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}`;
-  return `untitled-${day}-${newDeckId()}`;
-}
-
-/** True for an id of the draft shape; with `hasStoredDeck` false it names a draft nothing has saved. */
-export function isDraftDeckId(deckId: string): boolean {
-  return DRAFT_ID_PATTERN.test(deckId);
 }
 
 /**
