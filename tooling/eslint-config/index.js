@@ -38,11 +38,16 @@ const repoRules = {
 };
 
 const frameworkDefaultExports = [
-  '**/vite.config.ts',
-  '**/vite.*.config.ts',
+  /* Next.js reads the default export of its config, its route files and the site pages */
+  '**/next.config.ts',
+  '**/source.config.ts',
+  'apps/studio/src/app/**/{page,layout,not-found,error,global-error,loading,template,default}.tsx',
+  'apps/studio/src/pages/**/*.tsx',
   '**/vitest.config.ts',
   '**/playwright.config.ts',
   '**/tsdown.config.ts',
+  /* the module shapes of the asset imports Turbopack resolves: an asset module's value is its default */
+  'apps/studio/src/assets.d.ts',
 ];
 
 /** @type {import('eslint').Linter.Config[]} */
@@ -87,6 +92,11 @@ export const turboslideConfig = [
       '**/node_modules/**',
       '**/dist/**',
       '**/.output/**',
+      // the Next build and dev output, and the type reference file `next dev` and `next build` write
+      '**/.next/**',
+      '**/next-env.d.ts',
+      // the site entry bundle the studio build writes (git-ignored)
+      'apps/studio/public/_site/**',
       // a local `vercel deploy` or `vercel build` leaves the built output here (git-ignored)
       '**/.vercel/**',
       '**/.tanstack/**',

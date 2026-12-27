@@ -565,9 +565,9 @@ function App() {
   if (failure && !document)
     return (
       <Snackbar
-        message={{
-          id: 0,
+        notice={{
           text: failure,
+          tone: 'error',
           action: {
             label: 'Retry',
             run: () => {
@@ -581,23 +581,16 @@ function App() {
             },
           },
         }}
-        tone="error"
       />
     );
   if (!document || !activeId)
-    return <Snackbar message={{ id: 0, text: 'Opening presentation…' }} busy />;
+    return <Snackbar notice={{ text: 'Opening presentation…', busy: true }} />;
 
   const editor: EditorShellInput = {
     disableFileActions,
     unavailableActions,
     export: { defaultPptxMode: 'native' },
-    notice: failure
-      ? {
-          message: { id: 0, text: failure },
-          tone: 'error',
-          onDismiss: () => setFailure(''),
-        }
-      : undefined,
+    notice: failure ? { text: failure, tone: 'error', onDismiss: () => setFailure('') } : undefined,
     deckId,
     document,
     slideId: activeId,

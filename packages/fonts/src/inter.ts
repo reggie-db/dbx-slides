@@ -59,7 +59,7 @@ export const INTER_NAME_VERSION = 'Version 4.001;git-9221beed3';
 const packageRoot = process.env[PACKAGES_DIR_VARIABLE];
 const fontRoot = packageRoot
   ? pathToFileURL(join(packageRoot, 'fonts') + sep)
-  : new URL('../', import.meta.url);
+  : new URL(/* turbopackIgnore: true */ '../', import.meta.url);
 export const INTER_VARIABLE_WOFF2 = new URL(`assets/${INTER.file}`, fontRoot);
 
 /** Absolute file URL of the italic variable font. */

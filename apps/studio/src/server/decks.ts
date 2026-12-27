@@ -1,10 +1,10 @@
-import { createServerFn } from '@tanstack/react-start';
-import { getRequest, setResponseHeader } from '@tanstack/react-start/server';
 import type { DeckTemplateId } from '@turboslide/schema/actions';
 import { DECK_TEMPLATES } from '@turboslide/schema/actions';
 import { shaderPaletteOfDeck } from '@turboslide/materials/presets';
 import { deckAppearance, isTrashed, slidePlay, slideTitle } from '@turboslide/schema/deck';
 import type { Appearance, DeckDocument } from '@turboslide/schema/deck';
+import { LINK_VIEW_FORMAT } from '@turboslide/realtime/doors';
+import type { LinkView } from '@turboslide/realtime/doors';
 import { SLUG_PATTERN } from '@turboslide/schema/ids';
 import type { Author } from '@turboslide/schema/mutations';
 import type { HostingFacts } from '@turboslide/store/hosted';
@@ -16,19 +16,31 @@ import type {
   TrashState,
 } from '@turboslide/store/templates';
 import { StaleRevisionError } from '@turboslide/store/templates';
-import { spriteMarkup } from '@turboslide/theme/sprite';
+import { LEAD_CARDS } from '@turboslide/chrome/shell-data';
+import { SPRITE, SPRITE_NAMES, spriteMarkup } from '@turboslide/theme/sprite';
 import type { ViewerDeck, ViewerSlide } from '@turboslide/viewer/model';
 import { isPictureKind, motionField } from '@turboslide/viewer/model';
 
 import { htmlFrameFor } from '@turboslide/render/blocks/html-escape';
 import { htmlLayerFrameFor } from '@turboslide/render/sanitize/frame';
 import { slideCounter } from '@turboslide/render/deck';
-import { bandAssetResolver, frameBandOf } from '@turboslide/render/stage';
+import { escapeAttr, escapeText } from '@turboslide/render/html';
+import {
+  FRAME_HTML,
+  GT_BAND,
+  bandAssetResolver,
+  counterText,
+  frameBandHtml,
+  frameBandOf,
+} from '@turboslide/render/stage';
 
-import type { DeckCardStanding } from '../routes/-deck-card';
+import type { DeckCardStanding } from '../page-parts/deck-card';
 import { viewerAssetBase } from './asset-base';
-import type { AuthContext } from './authorize';
+import type { AuthContext, Via } from './authorize';
 import type { ListingScope } from './deck-scope';
+import { getRequest, setResponseHeader } from './next/request-scope';
+import { createServerFn } from './next/server-fn';
+import { SERVER_FN_PREFIX } from './next/server-fn-path';
 import { renderSlide } from './render';
 import type { LiveDocument } from './room';
 import {
@@ -36,9 +48,12 @@ import {
   deckCardFacts,
   ensureDecks,
   hostingFacts,
+  hasStoredDeck,
   openDeckStore,
   storeSelection,
+  viewStoredDeck,
 } from './root';
+import { copyHeaders, mayShare } from './shared-copy';
 
 /**
  * The studio's read side of the document (SPEC 4.1, 5.3) and the server side of the home page,
@@ -47,8 +62,8 @@ import {
  * Blob mirror), validated by the store's read (SPEC 4.4), rendered once per slide through
  * renderSlide so the client sets innerHTML and never sees the block model. Every function below
  * goes through the hosted collection (`ensureDecks`, `openDeckStore`), so it behaves the same on
- * the file, tmp and Blob stores. createServerFn lives only under apps/studio/src/server (SPEC 3.3
- * item 4).
+ * the file, tmp and Blob stores. The server functions are called at `/api/s/decks.<name>`, and the
+ * browser reaches them through rpc/decks.ts (docs/REBUILD.md 4.3 item 1).
  *
  * A missing deck answers null, and the routes 404, on every store (the focus round, cycle 3;
  * VERIFICATION C2-F19 and C2-F20). Before this a checkout served `decks/fixture` for any id it
@@ -88,8 +103,9 @@ export type DeckPayload = {
   /** the ids of the skipped slides (SPEC 7.2.1), listed so print can name what it left out */
   skipped: string[];
   /**
-   * set when `slides: 'first'` left every slide after the first with an empty `html` (gslides-parity
-   * SPEC-4 3.11): the viewer routes fetch the rest through `getDeckSlides` behind the document
+   * set when `slides: 'first'` left every slide after the lead (`LEAD_CARDS`) with an empty `html`
+   * (gslides-parity SPEC-4 3.11; docs/rebuild/lane-6.md P1): the viewer routes fetch the rest
+   * through `getDeckSlides` behind the document
    */
   partial?: true;
   /**
@@ -111,6 +127,9 @@ type Loaded = { servedId: string; document: DeckDocument; issues: string[] };
 
 /** Reads a deck through its store; null when the store does not hold it. */
 async function loadDeck(deckId: string): Promise<Loaded | null> {
+  // a reader's first open on an instance reads the published object instead of mirroring the deck
+  const viewed = await viewStoredDeck(deckId);
+  if (viewed !== null) return { servedId: deckId, document: viewed, issues: [] };
   try {
     const read = await (await openDeckStore(deckId)).read();
     return {
@@ -135,8 +154,12 @@ function sprite(): string {
 
 type ViewerBuildOptions = {
   theme: 'light' | 'dark';
-  /** render the HTML of the first slide alone, or of every slide but the first, or of all (SPEC-4 3.11) */
-  slides?: 'all' | 'first' | 'rest';
+  /**
+   * render the HTML of the lead slides alone (the first `LEAD_CARDS`, the cards of the sidebar's
+   * first screen and the stage's first slide), or of every slide after the lead, or of all
+   * (SPEC-4 3.11; docs/rebuild/lane-6.md P1), or of the stage's first slide alone
+   */
+  slides?: 'all' | 'first' | 'rest' | 'one';
   /** carry the speaker notes; off for the public view and embed payloads (SPEC 6.6, R10 C3 item 1) */
   notes: boolean;
   /** carry the skipped slides; off for the public payloads and present mode (SPEC 7.2.1) */
@@ -151,8 +174,8 @@ let sheetCssCache: string | undefined;
 
 /**
  * The theme's sheet.css text for the frame's variables, loaded once per process through
- * packages/render's theme-node (a node module, so the import is dynamic: this file is imported by
- * the pages for its client stubs and a module level node import would break the browser graph).
+ * packages/render's theme-node (a node module, so the import is dynamic: the import stays out of
+ * every module that imports this one for its types or its server functions).
  */
 async function sheetCss(): Promise<string> {
   if (sheetCssCache === undefined) {
@@ -186,14 +209,18 @@ function buildViewerDeck(
         if (!options.includeSkipped) continue;
       }
       n += 1;
-      // the document carries the first slide's HTML alone when asked; the viewer fetches the rest
-      // after it mounts (SPEC-4 3.11), and the request for the rest leaves the first slide out
+      // the document carries the lead slides' HTML alone when asked, so the stage and the
+      // sidebar's first cards paint from the document (docs/rebuild/lane-6.md P1); the viewer
+      // fetches the rest after it mounts (SPEC-4 3.11), and the request for the rest leaves the
+      // lead out
       const wanted =
         options.slides === 'first'
-          ? out.length === 0
-          : options.slides === 'rest'
-            ? out.length > 0
-            : true;
+          ? out.length < LEAD_CARDS
+          : options.slides === 'one'
+            ? out.length === 0
+            : options.slides === 'rest'
+              ? out.length >= LEAD_CARDS
+              : true;
       const rendered = wanted
         ? renderSlide(deck, slide, {
             theme: options.theme,
@@ -297,7 +324,7 @@ function cardOf(head: DeckHead): DeckCard {
  * The listing scope of the request being served (docs/NEXT.md 3.2 H2; server/deck-scope.ts): the
  * whole store for a checkout's file store and the deployment's admin bearer, the caller's own and
  * shared decks for a signed in person, and nothing from the store for an anonymous visitor, whose
- * page draws this browser's Recent record (routes/-recent.ts).
+ * page draws this browser's Recent record (page-parts/recent.ts).
  */
 async function pageScope(): Promise<ListingScope> {
   const fileStore = storeSelection().kind === 'file';
@@ -330,7 +357,7 @@ async function pageScope(): Promise<ListingScope> {
  * follows the viewer's own, marked `example` (the Round 1 follow-up, lane A item 1): Import slides
  * offers it to every browser and File > Open leaves it out.
  */
-export const listDecks = createServerFn({ method: 'GET' }).handler(
+export const listDecks = createServerFn({ name: 'decks.listDecks', method: 'GET' }).handler(
   async (): Promise<DeckCard[]> => {
     const { exampleHead, listScoped, studioScopeDeps } = await import('./deck-scope');
     const scope = await pageScope();
@@ -353,7 +380,7 @@ export type HomeListing = { cards: DeckCard[]; admin: boolean };
  * the deployment's admin every deck the store holds behind the page's filter (`show: 'all'`). A
  * caller who is not the admin is answered their own listing whatever `show` says.
  */
-export const listHomeDecks = createServerFn({ method: 'GET' })
+export const listHomeDecks = createServerFn({ name: 'decks.listHomeDecks', method: 'GET' })
   .validator((input: { show?: 'all' }): { show?: 'all' } =>
     input.show === 'all' ? { show: 'all' } : {},
   )
@@ -373,12 +400,12 @@ export type TrashListing = { cards: DeckCard[]; gone: string[] };
  * scope /decks takes (`pageScope`): every one for a checkout and the admin bearer, the ones a
  * signed in person or a key's owner owns (deck-scope.ts `ownedTrash`, one listing), and for an
  * anonymous visitor the trashed decks it owns among this browser's ids (`deckIds`: its trash record
- * and its Recent record, routes/-recent.ts), read one id at a time and never by a listing
+ * and its Recent record, page-parts/recent.ts), read one id at a time and never by a listing
  * (deck-scope.ts `browserTrash`). The Round 1 fix round (VERIFICATION.md "Round 1, pass 1" finding
  * 4): the page took the action's scope, so a cookieless stranger's minted principal read as `own`
  * and every visit listed the whole store (13.5 to 14.7 s cold on the preview's 172 decks).
  */
-export const listTrashedDecks = createServerFn({ method: 'GET' })
+export const listTrashedDecks = createServerFn({ name: 'decks.listTrashedDecks', method: 'GET' })
   .validator((input: { deckIds?: readonly string[] } | undefined): { deckIds: string[] } => ({
     deckIds: Array.isArray(input?.deckIds)
       ? input.deckIds.filter((id): id is string => typeof id === 'string' && SLUG_PATTERN.test(id))
@@ -418,9 +445,10 @@ export const listTrashedDecks = createServerFn({ method: 'GET' })
   });
 
 /** The store facts the deck list and the editor show (the hosting round). */
-export const getHostingFacts = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<HostingFacts> => hostingFacts(),
-);
+export const getHostingFacts = createServerFn({
+  name: 'decks.getHostingFacts',
+  method: 'GET',
+}).handler(async (): Promise<HostingFacts> => hostingFacts());
 
 /**
  * `from` is a built in id or any id of the template index (docs/archive/rounds/PRODUCT.md 4.3);
@@ -463,7 +491,7 @@ async function mapStale<T>(run: () => Promise<T>): Promise<T> {
  * CLI and the MCP server run, over the decks folder the backend owns; the Blob backend uploads
  * the new deck before it answers.
  */
-const createDeckFn = createServerFn({ method: 'POST' })
+export const createDeckFn = createServerFn({ name: 'decks.createDeck', method: 'POST' })
   .validator((input: CreateDeckInput): CreateDeckInput => {
     if (typeof input.name !== 'string' || input.name.trim() === '')
       throw new TypeError('name must be a non-empty string');
@@ -507,10 +535,6 @@ const createDeckFn = createServerFn({ method: 'POST' })
     return publicDeckAnswer(made);
   });
 
-export async function createNewDeck(input: CreateDeckInput): Promise<CreateDeckResult> {
-  return createDeckFn({ data: input });
-}
-
 export type RenameDeckInput = { deckId: string; name: string; baseRevision?: number };
 export type RenameDeckResult =
   { ok: true; title: string; revision: number } | { ok: false; message: string };
@@ -520,7 +544,7 @@ export type RenameDeckResult =
  * the deck's store, the write `deck.rename` makes in the editor and the CLI, so the version log
  * carries it like any other write. A stale baseRevision comes back as the store's conflict text.
  */
-const renameDeckFn = createServerFn({ method: 'POST' })
+export const renameDeckFn = createServerFn({ name: 'decks.renameDeck', method: 'POST' })
   .validator((input: RenameDeckInput): RenameDeckInput => {
     const deckId = requireSlug(input.deckId, 'deckId');
     if (typeof input.name !== 'string' || input.name.trim() === '')
@@ -553,10 +577,6 @@ const renameDeckFn = createServerFn({ method: 'POST' })
     return { ok: false, message: outcome.message };
   });
 
-export async function renameStoredDeck(input: RenameDeckInput): Promise<RenameDeckResult> {
-  return renameDeckFn({ data: input });
-}
-
 export type CopyDeckRequest = {
   deckId: string;
   name: string;
@@ -572,7 +592,7 @@ export type CopyDeckRequest = {
  * slug of the new name, every slide or the named ones, with or without the speaker notes, and on
  * the Blob backend pushes the copy before it answers. The dialog opens the copy in a new tab.
  */
-const copyDeckFn = createServerFn({ method: 'POST' })
+export const copyDeckFn = createServerFn({ name: 'decks.copyDeck', method: 'POST' })
   .validator((input: CopyDeckRequest): CopyDeckRequest => {
     const deckId = requireSlug(input.deckId, 'deckId');
     if (typeof input.name !== 'string' || input.name.trim() === '')
@@ -629,10 +649,6 @@ const copyDeckFn = createServerFn({ method: 'POST' })
     return publicDeckAnswer(made);
   });
 
-export async function copyStoredDeck(input: CopyDeckRequest): Promise<CopyDeckResult> {
-  return copyDeckFn({ data: input });
-}
-
 export type DeckIdRequest = { deckId: string; baseRevision?: number };
 
 function validateDeckId(input: DeckIdRequest): DeckIdRequest {
@@ -642,7 +658,7 @@ function validateDeckId(input: DeckIdRequest): DeckIdRequest {
 }
 
 /** Move to trash (gslides-parity SPEC 6.4, `deck.trash`): the stamp on the manifest, the files stay. */
-const trashDeckFn = createServerFn({ method: 'POST' })
+export const trashDeckFn = createServerFn({ name: 'decks.trashDeck', method: 'POST' })
   .validator(validateDeckId)
   .handler(async ({ data }): Promise<TrashState> => {
     const { authorizeRequest } = await import('./authorize');
@@ -652,12 +668,8 @@ const trashDeckFn = createServerFn({ method: 'POST' })
     return mapStale(async () => (await ensureDecks()).trash(data.deckId, data.baseRevision));
   });
 
-export async function trashStoredDeck(input: DeckIdRequest): Promise<TrashState> {
-  return trashDeckFn({ data: input });
-}
-
 /** Restore from the trash (`deck.restore`): the snackbar's Undo and the trash page's Restore. */
-const restoreDeckFn = createServerFn({ method: 'POST' })
+export const restoreDeckFn = createServerFn({ name: 'decks.restoreDeck', method: 'POST' })
   .validator(validateDeckId)
   .handler(async ({ data }): Promise<TrashState> => {
     const { authorizeRequest } = await import('./authorize');
@@ -667,16 +679,12 @@ const restoreDeckFn = createServerFn({ method: 'POST' })
     return mapStale(async () => (await ensureDecks()).restore(data.deckId, data.baseRevision));
   });
 
-export async function restoreStoredDeck(input: DeckIdRequest): Promise<TrashState> {
-  return restoreDeckFn({ data: input });
-}
-
 /**
  * Delete forever (`deck.remove`): the folder on the file and tmp stores, the prefix and everything
  * under it on Blob. Irreversible; the trash page asks first, and nothing runs it on a schedule
  * (SPEC 0.24).
  */
-const removeDeckFn = createServerFn({ method: 'POST' })
+export const removeDeckFn = createServerFn({ name: 'decks.removeDeck', method: 'POST' })
   .validator(validateDeckId)
   .handler(async ({ data }): Promise<{ id: string; removed: true }> => {
     // owner only (SPEC-3 8.2 "removeStoredDeck by anyone" closed): the `remove` cell is the owner's
@@ -698,12 +706,6 @@ const removeDeckFn = createServerFn({ method: 'POST' })
     return removed;
   });
 
-export async function removeStoredDeck(
-  input: DeckIdRequest,
-): Promise<{ id: string; removed: true }> {
-  return removeDeckFn({ data: input });
-}
-
 export type DeckDetails = {
   id: string;
   title: string;
@@ -719,7 +721,7 @@ export type DeckDetails = {
  * The Details dialog's facts (gslides-parity SPEC 12 "Details": Title, Slides, Sections, Created,
  * Last edit) from the deck's manifest; `deck.info` carries no stamps, so the dialog reads these.
  */
-const deckDetailsFn = createServerFn({ method: 'GET' })
+export const deckDetailsFn = createServerFn({ name: 'decks.deckDetails', method: 'GET' })
   .validator((input: { deckId: string }) => ({ deckId: requireSlug(input.deckId, 'deckId') }))
   .handler(async ({ data }): Promise<DeckDetails | null> => {
     // a caller who may not read the deck learns nothing: one null for a missing and a restricted deck
@@ -757,7 +759,7 @@ export async function deckDetails(input: { deckId: string }): Promise<DeckDetail
  * missing, in the trash or not readable by the caller, which is when the page forgets it. One
  * deck's read, not the whole listing, so a fresh deck costs one head sync.
  */
-const readDeckCardFn = createServerFn({ method: 'GET' })
+export const readDeckCardFn = createServerFn({ name: 'decks.readDeckCard', method: 'GET' })
   .validator((input: { deckId: string }) => ({ deckId: requireSlug(input.deckId, 'deckId') }))
   .handler(async ({ data }): Promise<DeckCard | null> => {
     const { authorize, requestContext } = await import('./authorize');
@@ -790,10 +792,6 @@ const readDeckCardFn = createServerFn({ method: 'GET' })
     };
   });
 
-export async function readDeckCard(input: { deckId: string }): Promise<DeckCard | null> {
-  return readDeckCardFn({ data: input });
-}
-
 export type SourceDeckSlides = {
   id: string;
   title: string;
@@ -806,7 +804,7 @@ export type SourceDeckSlides = {
  * (gslides-parity SPEC 6.5) and File > Make a copy > Selected slides; read through the store so
  * the Blob backend syncs the source first. Null for a deck the store does not hold.
  */
-const sourceDeckSlidesFn = createServerFn({ method: 'GET' })
+export const sourceDeckSlidesFn = createServerFn({ name: 'decks.sourceDeckSlides', method: 'GET' })
   .validator((input: { deckId: string }) => ({ deckId: requireSlug(input.deckId, 'deckId') }))
   .handler(async ({ data }): Promise<SourceDeckSlides | null> => {
     const { authorize, requestContext } = await import('./authorize');
@@ -846,12 +844,6 @@ const sourceDeckSlidesFn = createServerFn({ method: 'GET' })
     };
   });
 
-export async function readSourceDeckSlides(input: {
-  deckId: string;
-}): Promise<SourceDeckSlides | null> {
-  return sourceDeckSlidesFn({ data: input });
-}
-
 // ---------------------------------------------------------------------------------------------
 // The rendered payload of /deck, /embed, /present and /print
 
@@ -871,7 +863,8 @@ export type GetDeckInput = {
   publishToken?: string;
   /**
    * the HTML the payload carries (gslides-parity SPEC-4 3.11): every slide's (the default, print
-   * and the presenter), or the first slide's alone, the rest fetched by `getDeckSlides`
+   * and the presenter), or the lead slides' alone (`LEAD_CARDS`), the rest fetched by
+   * `getDeckSlides`
    */
   slides?: 'all' | 'first';
   /**
@@ -887,48 +880,41 @@ export type GetDeckInput = {
   card?: boolean;
 };
 
-/** The header of an answer the CDN may keep for a minute and serve stale for an hour (SPEC-4 3.11). */
-export const DECK_CDN_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=3600';
-
-/** Whether this handler answers a client's `/_serverFn/` request (a CDN entry) or the page's own render. */
+/**
+ * Whether this handler answers a client's `/api/s/` request (a CDN entry) or a page's own read
+ * (docs/REBUILD.md 4.3 item 1; server/next/server-fn-path.ts).
+ */
 function answersRpc(): boolean {
   try {
-    return new URL(getRequest().url).pathname.startsWith('/_serverFn/');
+    return new URL(getRequest().url).pathname.startsWith(SERVER_FN_PREFIX);
   } catch {
     return false;
   }
 }
 
 /**
- * The cache header of a deck read (SPEC-4 3.11): kept by the CDN only when the request names the
- * revision the document is at, the reader reached the deck as anyone would (the general access
- * of the deck, `via: 'open'`, or the published player's token, which is in the URL) and the
- * payload is the public shape (no notes, no skipped slides, the html blocks as notes), so no
- * role's private shape is ever kept under a URL another reader may request. Everything else is
- * `private, no-store`. Set on the server function's own answer alone, never on the document the
- * loader renders in process.
+ * The cache headers of a deck read (SPEC-4 3.11; docs/SPEED.md step 1). The CDN keeps the answer
+ * under the deck's tag (server/shared-copy.ts) when the request names the revision the document
+ * is at, the reader reached the deck as anyone would (the general access of the deck, `via:
+ * 'open'`, or the published player's token, which is in the URL), the payload is the one every
+ * such reader gets (no notes, no skipped slides) and the record still says so now that the
+ * answer is made. Everything else is `private, no-store`. Set on the server function's own
+ * answer alone, never on the document the loader renders in process.
  */
-function setDeckCacheHeader(
-  input: { revision?: number },
-  shape: {
-    notes: boolean;
-    includeSkipped: boolean;
-    htmlPolicy: 'frame' | 'note';
-    via: string | null;
-  },
+async function setDeckCacheHeaders(
+  input: GetDeckInput,
+  shape: { notes: boolean; includeSkipped: boolean; via: string | null },
   revision: number,
-): void {
+): Promise<void> {
   if (!answersRpc()) return;
-  const isPublicShape = !shape.notes && !shape.includeSkipped && shape.htmlPolicy === 'note';
-  const cacheable =
+  const everyone = !shape.notes && !shape.includeSkipped;
+  const shared =
     input.revision === revision &&
-    isPublicShape &&
-    (shape.via === 'open' || shape.via === 'publish');
-  try {
-    setResponseHeader('Cache-Control', cacheable ? DECK_CDN_CACHE_CONTROL : 'private, no-store');
-  } catch {
-    // outside a request (a test): nothing to set
-  }
+    everyone &&
+    (shape.via === 'open' || shape.via === 'publish') &&
+    (await mayShare(input.deckId, input.publishToken));
+  const headers = shared ? copyHeaders(input.deckId) : { 'cache-control': 'private, no-store' };
+  for (const [name, value] of Object.entries(headers)) setResponseHeader(name, value);
 }
 
 /** The payload shaped by role (SPEC-3 6.3): what the caller may read of notes and skipped slides. */
@@ -966,6 +952,54 @@ async function shapeByRole(
   const htmlPolicy: 'frame' | 'note' =
     (await flagOn('htmlBlocks')) === false ? 'note' : shared ? 'note' : 'frame';
   return { notes, includeSkipped, role: read.role, via: read.via ?? null, htmlPolicy };
+}
+
+/**
+ * The deck's first slide as the editor's stage draws it, for the visitors of its share links
+ * (server/link-doors.ts), with the shape a link's visitor gets from `getDeck`: no notes, no skipped
+ * slide, an html block as its note. The box is the one the first render of the viewer's Sheet
+ * draws, which Sheet.css fits without a script. Null for a deck with no slide to show.
+ */
+export async function drawLinkView(
+  deckId: string,
+  document: DeckDocument,
+): Promise<LinkView | null> {
+  const theme = deckAppearance(document.deck);
+  const { deck } = buildViewerDeck(
+    deckId,
+    deckId,
+    { servedId: deckId, document, issues: [] },
+    {
+      theme,
+      slides: 'one',
+      notes: false,
+      includeSkipped: false,
+      htmlPolicy: 'note',
+      sheetCss: '',
+    },
+    await viewerAssetBase(deckId),
+  );
+  const slide = deck.slides[0];
+  if (slide === undefined) return null;
+  const { band } = deck;
+  const backdrop = slide.picture?.[theme];
+  const counter =
+    slide.counter === true
+      ? `<div class="counter">${escapeText(counterText(1, deck.slides.length, band?.counterFormat))}</div>`
+      : '';
+  const sheet =
+    `<div class="backdrop" aria-hidden="true">${backdrop === undefined ? '' : `<img src="${escapeAttr(backdrop)}" alt="">`}</div>` +
+    `<div class="pt-sheet-stage" data-fit="css"><div class="sheet"><div class="ts-stage stage">${FRAME_HTML}` +
+    `${frameBandHtml(band ?? GT_BAND)}${counter}<div class="pt-slide">${slide.html}</div></div></div></div>`;
+  // the page has no icons of its own until the editor brings the sprite
+  const icons = SPRITE_NAMES.filter((name) => sheet.includes(`href="#${SPRITE[name].id}"`));
+  return {
+    format: LINK_VIEW_FORMAT,
+    title: deck.title,
+    html:
+      `<div class="ts-stagewrap ts-sheet${backdrop === undefined ? '' : ' is-picture'}" data-theme="${theme}">` +
+      `${spriteMarkup(icons)}${sheet}</div>`,
+  };
 }
 
 type ShapedLoad = {
@@ -1054,13 +1088,58 @@ const deckInputValidator = (input: GetDeckInput): GetDeckInput => {
   return input;
 };
 
+type DeckHeadInput = { deckId: string; publishToken?: string };
+
+/**
+ * How the caller may read a deck (H3, DATA-1 and DATA-V1), or null for one it may not. `via` is
+ * the decision's (`open` when the deck's general access lets anyone read it).
+ */
+async function readerVia(data: DeckHeadInput): Promise<Via | null> {
+  const { DeniedError, authorize, denialBody, requestContext } = await import('./authorize');
+  const ctx = await requestContext();
+  if (data.publishToken !== undefined) ctx.publishToken = data.publishToken;
+  const read = await authorize(ctx, data.deckId, 'read', {
+    action: 'deck.revision',
+    transport: 'window',
+  });
+  if (read.ok) return read.via;
+  // a revoked publish token travels to the page as getDeck's does (SPEC-3 6.4)
+  if (read.status === 410) throw new DeniedError(410, denialBody(read, 'read'));
+  return null;
+}
+
+/**
+ * What the document check asks before a deck page (server/document-gate.ts): how the caller may
+ * read the deck, or null for a refusal and for a deck the store does not hold, the one answer for
+ * both, so a restricted deck's existence never reaches a stranger. It reads the access record and
+ * the manifest's head; opening the deck's store for the same answer mirrored the deck, 59 store
+ * calls for a deck of 1,000 records (docs/SPEED.md step 1).
+ */
+export async function deckStanding(data: DeckHeadInput): Promise<{ via: Via } | null> {
+  const via = await readerVia(data);
+  return via !== null && (await hasStoredDeck(data.deckId)) ? { via } : null;
+}
+
 /**
  * The revision a deck is at (gslides-parity SPEC-4 3.11; PP 5 "The Blob read path"), read from
  * the manifest after the store synced it (on Blob the open pulls a moved manifest); null for a
- * missing deck. The viewer routes read it first so the `getDeck` and `getDeckSlides` requests
- * carry the revision in their URL, which is the CDN key.
+ * missing deck and for one the caller may not read, whose revision never reaches a stranger.
  */
-export const deckRevision = createServerFn({ method: 'GET' })
+async function deckHead(data: DeckHeadInput): Promise<{ revision: number } | null> {
+  if ((await readerVia(data)) === null) return null;
+  try {
+    return { revision: await (await openDeckStore(data.deckId)).revision() };
+  } catch (error) {
+    if (error instanceof RangeError || error instanceof TypeError) return null;
+    throw error;
+  }
+}
+
+/**
+ * The revision a deck is at (`deckHead`), for a client that names it in the `getDeck` and
+ * `getDeckSlides` requests' URL, which is the CDN key; null for a missing deck.
+ */
+export const deckRevision = createServerFn({ name: 'decks.deckRevision', method: 'GET' })
   .validator((input: { deckId: string; publishToken?: string }) => {
     if (!/^[a-z0-9][a-z0-9-]*$/i.test(input.deckId)) throw new Error('deckId must be a slug');
     if (input.publishToken !== undefined && !/^[A-Za-z0-9_-]{16,64}$/.test(input.publishToken))
@@ -1075,26 +1154,8 @@ export const deckRevision = createServerFn({ method: 'GET' })
         // outside a request: nothing to set
       }
     }
-    // the read cell first (H3, DATA-1 and DATA-V1): a refusal is the missing deck's null, so the
-    // revision of a restricted deck never reaches a stranger and its existence neither
-    const { DeniedError, authorize, denialBody, requestContext } = await import('./authorize');
-    const ctx = await requestContext();
-    if (data.publishToken !== undefined) ctx.publishToken = data.publishToken;
-    const read = await authorize(ctx, data.deckId, 'read', {
-      action: 'deck.revision',
-      transport: 'window',
-    });
-    if (!read.ok) {
-      // a revoked publish token travels to the page as getDeck's does (SPEC-3 6.4)
-      if (read.status === 410) throw new DeniedError(410, denialBody(read, 'read'));
-      return null;
-    }
-    try {
-      return { revision: await (await openDeckStore(data.deckId)).revision() };
-    } catch (error) {
-      if (error instanceof RangeError || error instanceof TypeError) return null;
-      throw error;
-    }
+    const head = await deckHead(data);
+    return head === null ? null : { revision: head.revision };
   });
 
 /**
@@ -1103,7 +1164,7 @@ export const deckRevision = createServerFn({ method: 'GET' })
  * 404). The payload carries no speaker notes and no skipped slides unless the route asks for
  * them (R10 C3 item 1, SPEC 6.6), so a view or embed link exposes what the rep meant to share.
  */
-export const getDeck = createServerFn({ method: 'GET' })
+export const getDeck = createServerFn({ name: 'decks.getDeck', method: 'GET' })
   .validator(deckInputValidator)
   .handler(async ({ data }): Promise<DeckPayload | null> => {
     // authorize(read) first, the payload shaped by role (SPEC-3 6.2, 6.3): a caller without a
@@ -1111,7 +1172,7 @@ export const getDeck = createServerFn({ method: 'GET' })
     const shaped = await loadShaped(data);
     if (shaped === null) return null;
     const { loaded, shape, theme, holdsHtml } = shaped;
-    setDeckCacheHeader(data, shape, loaded.document.deck.revision);
+    await setDeckCacheHeaders(data, shape, loaded.document.deck.revision);
     const built = buildViewerDeck(
       data.deckId,
       loaded.servedId,
@@ -1138,7 +1199,9 @@ export const getDeck = createServerFn({ method: 'GET' })
       sprite: sprite(),
       issues: loaded.issues,
       skipped: built.skipped,
-      ...(data.slides === 'first' && built.deck.slides.length > 1 ? { partial: true } : {}),
+      ...(data.slides === 'first' && built.deck.slides.length > LEAD_CARDS
+        ? { partial: true }
+        : {}),
       ...(card === null ? {} : { card }),
     };
   });
@@ -1152,13 +1215,13 @@ export const getDeck = createServerFn({ method: 'GET' })
  * `getDeck`, so a reader gets the slides the payload would have carried and nothing more; null
  * for the caller who gets null there.
  */
-export const getDeckSlides = createServerFn({ method: 'GET' })
+export const getDeckSlides = createServerFn({ name: 'decks.getDeckSlides', method: 'GET' })
   .validator(deckInputValidator)
   .handler(async ({ data }): Promise<DeckSlidesPayload | null> => {
     const shaped = await loadShaped(data);
     if (shaped === null) return null;
     const { loaded, shape, theme, holdsHtml } = shaped;
-    setDeckCacheHeader(data, shape, loaded.document.deck.revision);
+    await setDeckCacheHeaders(data, shape, loaded.document.deck.revision);
     const built = buildViewerDeck(
       data.deckId,
       loaded.servedId,

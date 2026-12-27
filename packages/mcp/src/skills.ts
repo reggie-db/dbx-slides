@@ -38,7 +38,9 @@ export type { SkillEntryType };
 type SkillEntry = SkillEntryType;
 
 export const SKILL_INDEX_URI = 'skill://index.json';
-const SOURCE_SKILLS = fileURLToPath(new URL('../../../skills/', import.meta.url));
+const SOURCE_SKILLS = fileURLToPath(
+  new URL(/* turbopackIgnore: true */ '../../../skills/', import.meta.url),
+);
 const CACHE_MARKER = '.skills-ready.json';
 const MAX_FILES = 512;
 const MAX_BYTES = 16 * 1024 * 1024;

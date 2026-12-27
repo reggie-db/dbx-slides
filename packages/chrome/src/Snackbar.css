@@ -1,5 +1,9 @@
-/* Snackbar (Snackbar.tsx): a compact ink plate above the bottom bar. Long errors scroll inside
-   the plate instead of growing across the editor; indicators and controls keep their size. */
+/* The notice region (Snackbar.tsx, docs/REBUILD.md G7): paper text on a compact ink plate, the
+   small floating plate of tokens.css (.pt-float: the frame, the 6 px corner, the ring), at the
+   bottom left above the bottom bar, clear of a phone's safe area; at least 40 px tall. A long
+   error scrolls inside the plate instead of growing across the editor. It fades and rises 4 px
+   over the in duration and leaves over the out duration; it takes the pointer only while on, so a
+   leaving plate never takes a click. */
 .ts-snackbar {
   position: fixed;
   left: max(12px, env(safe-area-inset-left));
@@ -20,14 +24,16 @@
   font: 13px/1.4 var(--pt-text);
   font-variant-numeric: var(--pt-numerals);
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(var(--pt-rise));
   transition:
-    opacity var(--pt-dur-toast) var(--pt-ease-out),
-    transform var(--pt-dur-toast) var(--pt-ease-out);
+    opacity var(--pt-dur-out) var(--pt-ease),
+    transform var(--pt-dur-out) var(--pt-ease);
   pointer-events: none;
 }
 
-.ts-snackbar.pt-float {
+/* over .pt-float's paper whatever order a bundler writes the two sheets, under the show's own
+   colours (.ts-slideshow .ts-snackbar) */
+div.ts-snackbar {
   background: var(--pt-ink);
   color: var(--pt-paper);
 }
@@ -35,6 +41,9 @@
 .ts-snackbar.is-on {
   opacity: 1;
   transform: translateY(0);
+  transition:
+    opacity var(--pt-dur-in) var(--pt-ease),
+    transform var(--pt-dur-in) var(--pt-ease);
   pointer-events: auto;
 }
 
@@ -54,7 +63,6 @@
   outline-offset: -1px;
 }
 
-.ts-snackbar-spinner,
 .ts-snackbar-icon {
   display: inline-flex;
   align-items: center;
@@ -64,28 +72,10 @@
   height: 14px;
 }
 
-.ts-snackbar-spinner {
-  box-sizing: border-box;
-  border: 1.5px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: ts-snackbar-spin var(--pt-dur-loop) linear infinite;
-}
-
 .ts-snackbar-icon svg {
   width: 14px;
   height: 14px;
   fill: currentColor;
-}
-
-@keyframes ts-snackbar-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-:root[data-reduce-motion] .ts-snackbar-spinner {
-  animation: none;
 }
 
 .ts-snackbar-action,
@@ -137,9 +127,5 @@
   .ts-snackbar.is-on {
     transition: none;
     transform: none;
-  }
-
-  .ts-snackbar-spinner {
-    animation: none;
   }
 }

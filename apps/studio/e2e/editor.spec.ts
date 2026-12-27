@@ -193,7 +193,7 @@ test("the server's HTML carries the skeleton and the robots meta, and the editor
      the editor's read; the editor still comes up with the document and settles */
   const serverFns: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/_serverFn/')) serverFns.push(request.url());
+    if (request.url().includes('/api/s/')) serverFns.push(request.url());
   });
   await page.goto(`/edit/${DECK}`);
   await page.waitForFunction(() => {
@@ -204,7 +204,7 @@ test("the server's HTML carries the skeleton and the robots meta, and the editor
     }
   });
   await expect(page.locator('.pt-viewer:not(.ts-skeleton)')).toHaveAttribute('data-settled', '');
-  expect(serverFns.filter((url) => /readEditorDeck/i.test(url))).toEqual([]);
+  expect(serverFns.filter((url) => url.includes('/api/s/write.readEditorDeck'))).toEqual([]);
   /* the skeleton has left with the editor up (finding 51's window stays closed) */
   await expect(page.locator('[data-skeleton="editor"]')).toHaveCount(0);
 });
@@ -510,7 +510,8 @@ test('Cmd Down on the focused move chip sends the block one place back in its sl
      of the editor depth round, so the tooltip names the Cmd keys */
   await chip.focus();
   await expect(chip).toHaveAttribute('data-tip', 'Move');
-  await expect(page.locator('#pt-tip .pt-tip-doc')).toContainText('Down move it one step');
+  /* the sentence is the chip's accessible description (docs/REBUILD.md section 9 decision 5) */
+  await expect(chip).toHaveAttribute('aria-description', /Down move it one step/);
   const before = (await versions(page)).length;
   await page.keyboard.press('ControlOrMeta+ArrowDown');
   await expect.poll(async () => (await versions(page)).length).toBe(before + 1);

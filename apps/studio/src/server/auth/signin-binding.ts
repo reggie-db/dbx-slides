@@ -108,9 +108,13 @@ export function cleanPairCode(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-/** The verification row's key of a link token (the magic link plugin's `storeToken: 'hashed'`). */
+/**
+ * The verification row's key of a link token: the magic link plugin's prefix (better-auth 1.7.7,
+ * GHSA-965c-763c-88jm) and its `storeToken: 'hashed'`. A key the library no longer writes finds no
+ * row, and the before hook below then lets the link through in any browser.
+ */
 export function storedTokenOf(token: string): string {
-  return createHash('sha256').update(token, 'utf8').digest('base64url');
+  return `magic-link:${createHash('sha256').update(token, 'utf8').digest('base64url')}`;
 }
 
 /* the code of the link a mail request minted, from the plugin's send callback to its after hook:
@@ -174,7 +178,7 @@ export type SignInBindingOptions = {
   now?: () => number;
 };
 
-/** The plugin. Goes before the TanStack Start cookie plugin, which must stay last. */
+/** The plugin. Goes before the scope cookie plugin (scope-cookies.ts), which must stay last. */
 export function signInBinding(options: SignInBindingOptions): BetterAuthPlugin {
   const now = options.now ?? (() => Date.now());
   const name = bindingCookieName(options.hosted);

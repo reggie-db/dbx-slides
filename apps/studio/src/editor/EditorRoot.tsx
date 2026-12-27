@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
-import { useRouter } from '@tanstack/react-router';
+import { useRouter } from 'next/navigation';
 
 import {
   SCOPE_ATTRIBUTE,
@@ -40,7 +40,7 @@ import { HOME, SNACKBARS } from '@turboslide/chrome/menus/strings';
 import { NOTES_DEFAULT_HEIGHT, NotesPane } from '@turboslide/chrome/NotesPane';
 import { Select } from '@turboslide/chrome/Select';
 import type { SidebarEdit } from '@turboslide/chrome/Sidebar';
-import type { SnackbarAction } from '@turboslide/chrome/Snackbar';
+import type { NoticeAction } from '@turboslide/chrome/notice';
 import { tipProps } from '@turboslide/chrome/Tooltip';
 import { ExportReportCard } from '@turboslide/chrome/ExportReportCard';
 import type { DitherWorkerLike } from '@turboslide/chrome/inspector/dither';
@@ -112,9 +112,10 @@ import { useMountEffect } from '../components/useMountEffect';
 import { rememberLinkUrl } from '@turboslide/chrome/dialogs/share-links';
 import type { DeckCreatedDetail, EditorDeck, EditorIdentity } from '../server/write';
 import { reportRouteError } from '../report-errors';
-import { RouterLinkSlot } from '../routes/-link-slot';
-import { readRecent, recordDeckOpened, updateDeckFacts } from '../routes/-recent';
-import type { DeckOpenFacts } from '../routes/-recent';
+import { RouterLinkSlot } from '../page-parts/link-slot';
+import { replaceAddress } from '../page-parts/search-writer';
+import { readRecent, recordDeckOpened, updateDeckFacts } from '../page-parts/recent';
+import type { DeckOpenFacts } from '../page-parts/recent';
 import { editorBackend } from './backend';
 import type { EditorBackend } from './backend';
 import { DECK_CREATED_EVENT } from './backend-server';
@@ -144,7 +145,7 @@ import type {
   RejectNotice,
   Selection,
 } from './controller';
-import type { EditSearch } from '../routes/-edit-search';
+import type { EditSearch } from '../page-parts/edit-search';
 import { partitionRoster } from './client-ids';
 import { leaveListeners } from './leave-warning';
 import { refusedText } from './refused-write';
@@ -153,7 +154,7 @@ import { SessionBridge, ShellBridge, isPrerendering, whenShown } from './shell-b
 /* the route's own CSS travels with the editor since round four day 2 (the banners, the owner
    markers, the twin overlay, the conflict card): a document that never mounts the editor never
    loads it (gslides-parity SPEC-4 0.44) */
-import '../routes/edit.$deckId.css';
+import './edit-page.css';
 
 /** How long one listing of the store stands in for the next one (EditorRoot listDecks). */
 export const DECK_LIST_TTL_MS = 20_000;
@@ -491,17 +492,19 @@ type EditorRootProps = {
  * menus inside the shell.
  */
 /**
- * The facts the Recent record keeps of the open deck (routes/-recent.ts; gslides-parity SPEC-4
- * 0.29): the title, the appearance, the first slide id and the revision, read from the document
- * the editor holds so the /decks Recent row draws the card without the store.
+ * The facts the Recent record keeps of the open deck (page-parts/recent.ts; gslides-parity SPEC-4
+ * 0.29): the title, the appearance, the first slide id, the revision and the slide count, read from
+ * the document the editor holds so the /decks Recent row draws the card without the store (with
+ * no count the mirror's card read "0 slides").
  */
 function openFactsOf(document: EditorDeck['document']): DeckOpenFacts {
-  const first = document.deck.sections.flatMap((section) => section.slideIds)[0];
+  const slideIds = document.deck.sections.flatMap((section) => section.slideIds);
   return {
     title: document.deck.title,
     appearance: deckAppearance(document.deck),
-    firstSlide: first ?? null,
+    firstSlide: slideIds[0] ?? null,
     revision: document.deck.revision,
+    slides: slideIds.length,
   };
 }
 
@@ -532,6 +535,13 @@ export function EditorRoot({
   useLayoutEffect(() => {
     onController?.(controller);
   }, [controller, onController]);
+  /* the identity the draft of /new reads after the mount (page-parts/new-page.tsx): the
+     controller's own reads take it here and the render below reads it from the payload; on /edit
+     the payload carries it from the start and the controller already holds it */
+  const ownIdentity = payload.identity;
+  useEffect(() => {
+    if (ownIdentity !== undefined) controller.adoptIdentity(ownIdentity);
+  }, [controller, ownIdentity]);
   const [capabilities, setCapabilities] = useState<ExportCapabilities | null>(null);
   /* View > Mode for an editor (SPEC-3 5.3): Editing or Commenting; Viewing is the `?edit=0` flag */
   const [chosenMode, setChosenMode] = useState<'editing' | 'commenting'>('editing');
@@ -607,28 +617,22 @@ export function EditorRoot({
   useMountEffect(() => {
     if (search.theme) applyTheme(search.theme);
     const stopBridge = installThemeBridge();
-    // a draft stays the same draft while this editor holds it (server/write.ts holdDraft): the
-    // loader of /new reruns on every search change and would otherwise mint another
-    const releaseDraft =
-      payload.draft === true ? backend.holdDraft(payload.deckId) : () => undefined;
     // a /new document Chrome prerenders from /home's speculation rules (gslides-parity SPEC-4
     // 0.42) renders but must not attach: the room stream starts when the page is shown
     // (prerenderingchange); a document that is not prerendering starts at once
     const stopWaiting = whenShown(() => controller.start());
     if (payload.draft !== true && backend.recordsRecent)
       recordDeckOpened(payload.deckId, openFactsOf(payload.document));
-    // the presenter's chunk and loader are in the cache before window.open (SPEC-4 0.36; PP 3.7):
-    // the arrow is the chrome's, so the pointer is read at the document and the route preloaded
-    // once per page
+    // the presenter's chunks are in the browser's cache before window.open (SPEC-4 0.36; PP 3.7):
+    // the arrow is the chrome's, so the pointer is read at the document and the route prefetched
+    // once per page (the new window loads its document, and its scripts come from the cache)
     let presenterPreloaded = false;
     const onPointerOver = (event: PointerEvent) => {
       if (presenterPreloaded || isPrerendering()) return;
       const target = event.target;
       if (!(target instanceof Element) || target.closest(PRESENT_ARROW) === null) return;
       presenterPreloaded = true;
-      void router
-        .preloadRoute({ to: '/present/$deckId', params: { deckId: payload.deckId } })
-        .catch(() => undefined);
+      router.prefetch(`/present/${encodeURIComponent(payload.deckId)}`);
     };
     document.addEventListener('pointerover', onPointerOver, { passive: true });
     backend
@@ -675,7 +679,6 @@ export function EditorRoot({
       stopWaiting();
       stopBridge();
       controller.stop();
-      releaseDraft();
     };
   });
   /* an error the address carries (`?error=account_not_linked`, `state_mismatch`; a magic link
@@ -698,9 +701,7 @@ export function EditorRoot({
     }
     params.delete('error');
     const search = params.toString();
-    window.history.replaceState(
-      window.history.state,
-      '',
+    replaceAddress(
       `${window.location.pathname}${search === '' ? '' : `?${search}`}${window.location.hash}`,
     );
   });
@@ -1418,7 +1419,7 @@ export function EditorRoot({
     return controller.invoke(action, input);
   };
 
-  const shellSay = (text: string, action?: SnackbarAction): void => {
+  const shellSay = (text: string, action?: NoticeAction): void => {
     if (shellApi.current) shellApi.current.say(text, action);
     else controller.say(text);
   };
@@ -2138,7 +2139,7 @@ function EditorStage({
     if (target && target.id !== shell.active) shell.select(target.id);
   };
   const say = (text: string, hold?: number) => shell.say(text, hold);
-  const undoAction: SnackbarAction = {
+  const undoAction: NoticeAction = {
     label: SNACKBARS.undo,
     run: () => void controller.undo(),
   };
@@ -2654,7 +2655,7 @@ function RejectCard({
  * The store's notice (the hosting round, docs/hosting.md): a hosted studio without a Blob store
  * keeps edits on one server instance, so the editor says so for as long as the page is open. The
  * external revision banner takes the same slot while it is up. The slot is the status row's
- * empty middle (edit.$deckId.css `.ts-banner`; VERIFICATION-4 finding 4): the banner stands
+ * empty middle (editor/edit-page.css `.ts-banner`; VERIFICATION-4 finding 4): the banner stands
  * over no toolbar button and no slide content, so a click on the sheet's top right reaches the
  * block there on the tmp tier as it does on the others.
  */

@@ -4,9 +4,11 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { newDraftDeckId } from '../src/server/deck-id';
+
 // The root route and the fresh presentation (gslides-parity SPEC 6.1, 6.3; SPEC 14.3
 // `landing.spec.ts`): `/` redirects to /new with X-Robots-Tag: noindex; the draft shows Untitled
-// presentation, the two prompts and Not saved yet; nothing is written to the store until the first
+// presentation, the two prompts and no save words; nothing is written to the store until the first
 // edit; the first edit creates the deck under decks/untitled-<yyyymmdd>-<4 chars>, moves the
 // address to /edit/<id> and renames the deck to the heading (the auto-title, one write). The
 // draft decks the spec creates are removed afterwards with their caches, so `git status decks`
@@ -23,6 +25,22 @@ const DRAFT_ID = /^untitled-\d{8}-[a-z2-7]{26}$/;
 function draftDecks(): string[] {
   if (!existsSync(DECKS)) return [];
   return readdirSync(DECKS).filter((name) => DRAFT_ID.test(name));
+}
+
+/**
+ * How many assets the template a draft starts from carries: the one `default.json` names, else
+ * the blank template (store/templates.ts `readDefaultTemplateId`). A created deck carries them
+ * all; the blank template carries none since DR-D3#3 (b997e9f14), where it carried four before.
+ */
+function draftTemplateAssets(): number {
+  const record = join(DECKS, 'templates', 'default.json');
+  const id = existsSync(record)
+    ? (JSON.parse(readFileSync(record, 'utf8')) as { template: string }).template
+    : 'blank';
+  const manifest = JSON.parse(readFileSync(join(DECKS, 'templates', id, 'deck.json'), 'utf8')) as {
+    assets?: Record<string, unknown>;
+  };
+  return Object.keys(manifest.assets ?? {}).length;
 }
 
 function removeDeck(id: string): void {
@@ -69,29 +87,62 @@ async function invoke<T>(page: Page, action: string, input?: unknown): Promise<T
   ] as const) as Promise<T>;
 }
 
-/** The editor's write module, as Vite serves it to a page; a variable so tsc does not resolve it. */
-const WRITE_MODULE = '/src/server/write.ts';
+/**
+ * One of the editor's two write functions, called from the page so the request carries the
+ * page's identity cookie and origin, over the server function wire (apps/studio/src/rpc/call.ts,
+ * rpc/write.ts): `GET /api/s/write.readDraftBase`, `POST /api/s/write.writeDeck` with the body
+ * `{ d: <input> }`, and the answer `{ v: <value> }` or `{ error }`.
+ */
+async function writeFn<T>(
+  page: Page,
+  name: 'readDraftBase' | 'writeDeck',
+  input?: unknown,
+): Promise<T> {
+  return page.evaluate(
+    async ([fn, value]) => {
+      const address = `/api/s/write.${fn}`;
+      const headers = { accept: 'application/json' };
+      const response =
+        fn === 'readDraftBase'
+          ? await fetch(address, { headers })
+          : await fetch(address, {
+              method: 'POST',
+              headers: { ...headers, 'content-type': 'application/json' },
+              /* the input is JSON text inside the body's `d`, as the editor sends it
+                 (rpc/write.ts `writeDeckFn({ data: JSON.stringify(input) })`) */
+              body: JSON.stringify({ d: JSON.stringify(value) }),
+            });
+      const body = (await response.json()) as { v?: unknown; error?: { message?: string } };
+      if (body.error !== undefined)
+        throw new Error(`${fn} ${response.status}: ${body.error.message ?? ''}`);
+      /* both functions answer JSON text too (server/write.ts), which the editor parses */
+      return typeof body.v === 'string' ? (JSON.parse(body.v) as unknown) : (body.v ?? null);
+    },
+    [name, input] as const,
+  ) as Promise<T>;
+}
 
 type Info = { id: string; title: string; revision: number; counts: { slides: number } };
 type Row = { id: string; n: number; template?: string; skip?: boolean };
+type WriteAnswer = { ok: boolean; revision?: number; created?: true };
 
 test.describe.configure({ mode: 'serial' });
 
-test('/ answers a 307 to /new with X-Robots-Tag: noindex and the browser lands on /new', async ({
-  page,
-}) => {
-  /* two layers answer the same way (gslides-parity SPEC-4 0.43): the node-server and Vercel
-     builds redirect from Nitro's route rule (vite.deploy.config.ts ROUTE_RULES, compiled into
-     the deployment's config.json so the function never wakes), the dev server from the route's
-     beforeLoad (routes/index.tsx); either way the status, the location and the header are these */
+test('/ answers a 307 to /new and the browser lands on /new', async ({ page }) => {
+  /* gslides-parity SPEC-4 0.43: the redirect is next.config.ts `redirects` (`permanent: false`,
+     a 307 that the dev server, `next start` and the deployment's config.json all answer without
+     waking a function). Its `x-robots-tag: noindex` is the `/` header rule, which the deployment
+     merges into the redirect, while Next's own server drops a header rule's headers when a
+     redirect matches (next/dist/server/lib/router-utils/resolve-routes.js returns `resHeaders:
+     null`), so the header is checked where it is served: check step 30
+     (scripts/check-vercel-output.mjs) on the build's routes manifest and scripts/hosted-smoke.mjs
+     on the deployment (docs/rebuild/lane-1.md) */
   const response = await page.request.get('/', { maxRedirects: 0 });
   expect(response.status()).toBe(307);
   expect(response.headers()['location']).toMatch(/\/new$/);
-  expect(response.headers()['x-robots-tag']).toMatch(/noindex/i);
-  expect((response.headers()['x-robots-tag'] ?? '').trim().toLowerCase()).toBe('noindex');
   await page.goto('/');
   await expect(page).toHaveURL(/\/new$/);
-  await expect(page).toHaveTitle('Untitled presentation, Turboslide');
+  await expect(page).toHaveTitle('Untitled presentation, editor, Turboslide');
 });
 
 test('/new is noindex and a visit that only looks writes nothing to the store', async ({
@@ -104,7 +155,7 @@ test('/new is noindex and a visit that only looks writes nothing to the store', 
   expect(html).toMatch(/<meta name="robots" content="noindex"[^>]*\/?>/);
   const seen = draftDecks();
   await page.goto('/new');
-  await expect(page).toHaveTitle('Untitled presentation, Turboslide');
+  await expect(page).toHaveTitle('Untitled presentation, editor, Turboslide');
   // the editor, when attached, boots on the draft; either way the store gains nothing
   await page.waitForTimeout(1500);
   expect(draftDecks()).toEqual(seen);
@@ -117,26 +168,23 @@ test('/new is noindex and a visit that only looks writes nothing to the store', 
 test('the first write against a draft id creates the deck in the store (server functions, no editor)', async ({
   page,
 }) => {
-  /* the same two server functions the editor calls, driven from a page so the RPC stubs resolve:
-     readDraftDeck hands out a draft, writeDeck against revision 0 creates the deck first */
+  /* the same two server functions the editor calls, driven from a page so the calls carry its
+     identity: readDraftBase hands out the part every draft shares, the id is made here as the
+     browser makes it (page-parts/new-draft.ts), and writeDeck against revision 0 creates the
+     deck first */
   await page.goto('/decks');
   await page.locator('.ts-home-page[data-hydrated]').waitFor({ timeout: 30_000 });
-  const outcome = await page.evaluate(async (specifier: string) => {
-    const write = (await import(/* @vite-ignore */ specifier)) as {
-      readDraftDeck: () => Promise<{ deckId: string; document: { deck: { title: string } } }>;
-      writeDeck: (input: unknown) => Promise<{ ok: boolean; revision?: number; created?: true }>;
-    };
-    const draft = await write.readDraftDeck();
-    const result = await write.writeDeck({
-      deckId: draft.deckId,
-      write: {
-        baseRevision: 0,
-        author: { kind: 'human', name: 'e2e-landing' },
-        mutations: [{ op: 'slide.set', slideId: 'title', path: '/heading', value: 'Draft saved' }],
-      },
-    });
-    return { deckId: draft.deckId, title: draft.document.deck.title, result };
-  }, WRITE_MODULE);
+  const base = await writeFn<{ document: { deck: { title: string } } }>(page, 'readDraftBase');
+  const deckId = newDraftDeckId();
+  const result = await writeFn<WriteAnswer>(page, 'writeDeck', {
+    deckId,
+    write: {
+      baseRevision: 0,
+      author: { kind: 'human', name: 'e2e-landing' },
+      mutations: [{ op: 'slide.set', slideId: 'title', path: '/heading', value: 'Draft saved' }],
+    },
+  });
+  const outcome = { deckId, title: base.document.deck.title, result };
   expect(outcome.title).toBe('Untitled presentation');
   expect(outcome.deckId).toMatch(DRAFT_ID);
   expect(outcome.result.ok).toBe(true);
@@ -149,28 +197,20 @@ test('the first write against a draft id creates the deck in the store (server f
   };
   expect(manifest.id).toBe(outcome.deckId);
   expect(manifest.revision).toBe(1);
-  expect(Object.keys(manifest.assets)).toHaveLength(4);
+  expect(Object.keys(manifest.assets)).toHaveLength(draftTemplateAssets());
   const slide = JSON.parse(
     readFileSync(join(DECKS, outcome.deckId, 'slides', 'title.json'), 'utf8'),
   ) as { heading: string };
   expect(slide.heading).toBe('Draft saved');
   /* a second write against the saved deck is an ordinary write, not a second creation */
-  const second = await page.evaluate(
-    async ([specifier, deckId]: readonly [string, string]) => {
-      const write = (await import(/* @vite-ignore */ specifier)) as {
-        writeDeck: (input: unknown) => Promise<{ ok: boolean; revision?: number; created?: true }>;
-      };
-      return write.writeDeck({
-        deckId,
-        write: {
-          baseRevision: 1,
-          author: { kind: 'human', name: 'e2e-landing' },
-          mutations: [{ op: 'slide.set', slideId: 'title', path: '/lead', value: 'Second write' }],
-        },
-      });
+  const second = await writeFn<WriteAnswer>(page, 'writeDeck', {
+    deckId: outcome.deckId,
+    write: {
+      baseRevision: 1,
+      author: { kind: 'human', name: 'e2e-landing' },
+      mutations: [{ op: 'slide.set', slideId: 'title', path: '/lead', value: 'Second write' }],
     },
-    [WRITE_MODULE, outcome.deckId] as const,
-  );
+  });
   expect(second.ok).toBe(true);
   expect(second.created).toBeUndefined();
   expect(second.revision).toBe(2);
@@ -178,7 +218,7 @@ test('the first write against a draft id creates the deck in the store (server f
   removeDeck(outcome.deckId);
 });
 
-test('the draft (editor attached) reads Untitled presentation, one Title slide, the two prompts and Not saved yet', async ({
+test('the draft (editor attached) reads Untitled presentation, one Title slide, the two prompts and an empty save cell', async ({
   page,
 }) => {
   await page.goto('/new');
@@ -196,8 +236,12 @@ test('the draft (editor attached) reads Untitled presentation, one Title slide, 
   await expect(prompts).toHaveCount(2, { timeout: 15_000 });
   await expect(prompts.nth(0)).toHaveText('Click to add title');
   await expect(prompts.nth(1)).toHaveText('Click to add subtitle');
-  /* the title row's save words (SPEC 12 "Title row") */
-  await expect(page.getByText('Not saved yet', { exact: true })).toBeVisible();
+  /* the title row's save cell (SPEC 12 "Title row"): on a draft nothing has written it keeps its
+     width and holds no words until the first edit (TitleRow.tsx, the product round), where it
+     read Not saved yet before */
+  const save = page.locator('[data-control="deck.saveState"]');
+  await expect(save).toHaveClass(/is-untouched/);
+  await expect(save).toHaveText('');
   /* nothing written */
   expect(draftDecks().filter((id) => !before.has(id))).toEqual([]);
 });
@@ -229,8 +273,9 @@ test('the first edit (editor attached) creates the deck, moves the address to /e
   };
   expect(manifest.id).toBe(info.id);
   expect(manifest.revision).toBe(1);
-  expect(Object.keys(manifest.assets)).toHaveLength(4);
-  expect(existsSync(join(DECKS, info.id, 'assets'))).toBe(true);
+  const assets = draftTemplateAssets();
+  expect(Object.keys(manifest.assets)).toHaveLength(assets);
+  if (assets > 0) expect(existsSync(join(DECKS, info.id, 'assets'))).toBe(true);
   /* the address follows the save without a reload (SPEC 6.1 history.replaceState) */
   await expect(page).toHaveURL(new RegExp(`/edit/${info.id}`));
   await expect(page.locator('.pt-viewer')).toHaveAttribute('data-settled', '');

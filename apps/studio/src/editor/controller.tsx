@@ -262,7 +262,7 @@ import {
 } from '@turboslide/viewer/InlineText';
 import { isPictureKind, motionField } from '@turboslide/viewer/model';
 import type { ViewerDeck, ViewerSlide } from '@turboslide/viewer/model';
-import { applyTheme, readTheme } from '@turboslide/viewer/theme';
+import { DEFAULT_THEME, applyTheme, readTheme } from '@turboslide/viewer/theme';
 import {
   createShaderFrameCapturer,
   FRAME_UPLOAD_ABOVE_BYTES,
@@ -614,6 +614,12 @@ export type EditorController = {
   refreshPresence: () => void;
   /** the answer of Change name or Change avatar the editor wrote back (docs/archive/rounds/PEOPLE.md 3.11), so describe().state.account reads what the own chip draws until the room's own row carries it */
   noteOwnAnswer: (facts: MeAnswerFacts) => void;
+  /**
+   * the caller's own identity when it lands after the mount (the draft of /new reads it apart from
+   * the draft, page-parts/new-page.tsx): every own surface, the comment and inbox names and the
+   * name prompt of the next edit read it from then on
+   */
+  adoptIdentity: (identity: NonNullable<EditorDeck['identity']>) => void;
   setActiveSlide: (slideId: string) => void;
   select: (selection: Selection | null) => void;
   /** one Write: applied locally now, sent through the room; resolves when the room admitted it */
@@ -1138,7 +1144,8 @@ export function createEditorController(init: {
     } else list.push(burst);
   };
   let versionsTimer: ReturnType<typeof setTimeout> | undefined;
-  const identity = init.payload.identity;
+  /* the payload's, or the one /new reads after the mount (`adoptIdentity`) */
+  let identity = init.payload.identity;
   const pendingStore = backend.pendingStore();
   /* the tab's memory of its client ids (hotfix 2 cause B1): sessionStorage on the server backend */
   const idStorage = () => backend.idStorage(author);
@@ -1226,8 +1233,8 @@ export function createEditorController(init: {
   const renderMissing = (
     document: DeckDocument,
     html: Map<string, string>,
+    theme: Theme = readTheme(),
   ): Map<string, string> => {
-    const theme = readTheme();
     const deckKey = renderDeckStamp(document.deck, theme, backend.assetBase(deckId));
     for (const id of slideOrder(document)) {
       if (html.has(id)) continue;
@@ -1262,6 +1269,13 @@ export function createEditorController(init: {
     }
     return html;
   };
+
+  /* The first snapshot carries every slide's markup, so the server render of /edit draws the
+     stage and the filmstrip cards before the editor hydrates (docs/REBUILD.md 2.4 E1 and E5). It
+     renders with DEFAULT_THEME on both sides: the server has no page theme, and the client's first
+     render must match the server's markup to hydrate. start() renders again with the page's theme
+     (setDocument 'all', through the memo), which changes nothing when the two agree. */
+  snapshot = { ...snapshot, html: renderMissing(snapshot.document, new Map(), DEFAULT_THEME) };
 
   /* the shell knows a new item after its next render: a select that found nothing runs once more
      when the filmstrip has rendered the id's card, checked on every animation frame for up to 2 s
@@ -1903,6 +1917,7 @@ export function createEditorController(init: {
    * retries are spent a reader may have lost the deck and the page reloads (`reload`), while a
    * read right after the deck's own creation keeps the standing it has (`keep`).
    */
+  let rereadingRefusal = false;
   const refreshAccess = async (onMissing: MissingAccessPolicy = 'reload'): Promise<void> => {
     const payload = await readAccessWithRetries(() => backend.readEditorDeck({ deckId }));
     if (payload === null) {
@@ -2049,6 +2064,16 @@ export function createEditorController(init: {
           default:
             return;
         }
+      },
+      // the tab was not connected when its access ended: the same read as the `access` event's
+      onRefused: () => {
+        if (rereadingRefusal) return;
+        rereadingRefusal = true;
+        void refreshAccess()
+          .catch(() => undefined)
+          .finally(() => {
+            rereadingRefusal = false;
+          });
       },
       onReject: (rejected) => {
         const notice = rejectNoticeOf(rejected);
@@ -2569,21 +2594,8 @@ export function createEditorController(init: {
         forward: mutations.length,
         inverse: applied.inverse.length,
       });
-      /* a presentation that lives in the tab alone stores no name (docs/SITE.md D10): no prompt */
-      if (
-        identity !== undefined &&
-        identity.trust === 'label' &&
-        backend.tabOnly === undefined &&
-        !latest().namePrompt &&
-        !promptedName
-      ) {
-        // the name prompt fires on the first edit, never on open (SPEC-3 0.18); a burst of typing
-        // is an edit, so the dialog waits for the inline session to end rather than taking the
-        // caret mid word (measured: the first 100 keystroke run lost every character after the
-        // first burst to the prompt's field)
-        if (inlineActive || pointerHeld) namePromptDue = true;
-        else openNamePrompt();
-      }
+      edited = true;
+      askNameIfDue();
     }
     setDocument(applied.document, changedBy(mutations));
     stopFollowing();
@@ -2608,6 +2620,27 @@ export function createEditorController(init: {
   /* an inline text session is open (the Editor reports the caret); the name prompt waits for its end */
   let inlineActive = false;
   let namePromptDue = false;
+  /* an edit was written: /new reads the identity after the mount, so a visitor can edit first */
+  let edited = false;
+  /*
+   * The name prompt fires on the first edit, never on open (SPEC-3 0.18), or when the identity
+   * lands after that edit (`adoptIdentity`). A presentation that lives in the tab alone stores no
+   * name (docs/SITE.md D10): no prompt. A burst of typing is an edit, so the dialog waits for the
+   * inline session to end rather than taking the caret mid word (measured: the first 100
+   * keystroke run lost every character after the first burst to the prompt's field).
+   */
+  const askNameIfDue = (): void => {
+    if (
+      identity === undefined ||
+      identity.trust !== 'label' ||
+      backend.tabOnly !== undefined ||
+      latest().namePrompt ||
+      promptedName
+    )
+      return;
+    if (inlineActive || pointerHeld) namePromptDue = true;
+    else openNamePrompt();
+  };
   /* a pointer button is down (a drag of a card or a block may be live): the prompt waits for
      the release (docs/archive/rounds/POLISH.md item 103: it opened over the stage mid drag) */
   let pointerHeld = false;
@@ -4648,7 +4681,7 @@ export function createEditorController(init: {
               // the admin's alone (H3, DATA-V3)
               claimable:
                 record.owner === null &&
-                init.payload.identity?.kind === 'account' &&
+                identity?.kind === 'account' &&
                 snapshot.access.via === 'admin',
             }),
         role: snapshot.access.role,
@@ -4874,6 +4907,16 @@ export function createEditorController(init: {
     },
     noteOwnAnswer(facts) {
       ownAnswer = facts;
+    },
+    adoptIdentity(next) {
+      if (identity !== undefined && JSON.stringify(identity) === JSON.stringify(next)) return;
+      identity = next;
+      /* the three name maps read the identity; their keys do not, so they are dropped */
+      viewsCache = null;
+      inboxCache = null;
+      identitiesCache = null;
+      publish({});
+      if (edited) askNameIfDue();
     },
     setActiveSlide(slideId) {
       if (slideId === snapshot.activeSlide) return;

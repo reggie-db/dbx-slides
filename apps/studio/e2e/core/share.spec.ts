@@ -12,7 +12,6 @@ import {
   extraHTTPHeaders,
   headingRun,
   invoke,
-  isLocalBase,
   menuPath,
   newDeck,
   openEditor,
@@ -219,8 +218,7 @@ async function copyRow(id: string): Promise<string> {
      clipboard stays the copy rows' own assertion through `copied` */
   const minted = page
     .waitForResponse(
-      async (r) =>
-        r.url().includes('/_serverFn/') && SHARE_LINK.test(await r.text().catch(() => '')),
+      async (r) => r.url().includes('/api/s/') && SHARE_LINK.test(await r.text().catch(() => '')),
       { timeout: 15_000 },
     )
     .then(async (r) => {
@@ -301,6 +299,8 @@ async function readLinks(): Promise<typeof links> {
     edit: await copyRow('edit'),
   };
 }
+/** Whether a followed link reached its deck: `/open` is where it opens, and where a dead one stays. */
+const pastTheLink = (u: URL): boolean => !u.pathname.startsWith('/s/') && u.pathname !== '/open';
 /** Follows a copied link in a second context and answers the path it landed on. */
 async function landingOf(browser: import('@playwright/test').Browser, url: string) {
   const { context: other, page: visitor } = await otherContext(browser);
@@ -313,7 +313,7 @@ async function landingOf(browser: import('@playwright/test').Browser, url: strin
     expect(status, `the share link ${url.replace(/\/s\/.*$/, '/s/<token>')} opens`).toBeLessThan(
       400,
     );
-    await visitor.waitForURL((u) => !u.pathname.startsWith('/s/'), { timeout: 20_000 });
+    await visitor.waitForURL(pastTheLink, { timeout: 20_000 });
     const landed = new URL(visitor.url());
     return { path: landed.pathname, search: landed.search };
   } finally {
@@ -834,8 +834,11 @@ test(title('share.view-link-excludes-skipped-and-notes'), async ({ browser }) =>
       timeout: 60_000,
     });
     const content = await viewer.content();
+    /* the payload's notes key, raw or as Next's flight data escapes it inside the document
+       (`\"notes\":`), and the note's words; the editor's static shell draws the notes pane's
+       `data-control="notes"` for every reader before the role is known, which is no note */
     expect(
-      html.includes('"notes"') || content.includes(NOTE),
+      /\\?"notes\\?"\s*:/.test(html) || html.includes(NOTE) || content.includes(NOTE),
       'no note text in the page or the payload',
     ).toBe(false);
     const total = Number(
@@ -1582,7 +1585,7 @@ test(title('share.dialog.co-edit-from-copied-link'), async ({ browser }) => {
   try {
     const res = await second.goto(copied);
     expect(res?.status() ?? 0, 'the copied address opens').toBeLessThan(400);
-    await second.waitForURL((u) => !u.pathname.startsWith('/s/'), { timeout: 30_000 });
+    await second.waitForURL(pastTheLink, { timeout: 30_000 });
     await waitEditor(second);
     await expect(
       second.locator('.pt-viewer:not(.ts-skeleton)').first(),
@@ -1742,7 +1745,7 @@ test(title('brand.surfaces.viewer-and-show'), async ({ browser }) => {
   let viewer: { blue: string | null; heading: string | null; logo: boolean } | null = null;
   try {
     await visitor.goto(links.view);
-    await visitor.waitForURL((u) => !u.pathname.startsWith('/s/'), { timeout: 30_000 });
+    await visitor.waitForURL(pastTheLink, { timeout: 30_000 });
     await visitor.waitForSelector('.ts-sheet, .pt-slide', { timeout: 30_000 });
     await visitor.waitForTimeout(800);
     viewer = await surface(visitor, '.pt-viewer');
@@ -1786,7 +1789,7 @@ test(title('assist.viewer.disabled'), async ({ browser }) => {
   const { context: other, page: visitor } = await otherContext(browser);
   try {
     await visitor.goto(links.view);
-    await visitor.waitForURL((u) => !u.pathname.startsWith('/s/'), { timeout: 30_000 });
+    await visitor.waitForURL(pastTheLink, { timeout: 30_000 });
     await visitor.waitForSelector('.pt-viewer', { timeout: 30_000 });
     await visitor.waitForTimeout(600);
     const button = ctl(visitor, 'title.assist');
@@ -2469,9 +2472,12 @@ async function tipOf(
   return p.evaluate(() => {
     const tip = document.querySelector('.pt-tip');
     if (!tip || tip.getClientRects().length === 0) return null;
+    /* the plate names the control; its sentence is the hovered anchor's accessible description
+       (docs/REBUILD.md section 9 decision 5) */
+    const anchor = [...document.querySelectorAll('[data-tip]:hover')].at(-1);
     return {
       name: tip.querySelector('.pt-tip-name')?.textContent?.trim() ?? null,
-      doc: tip.querySelector('.pt-tip-doc')?.textContent?.trim() ?? null,
+      doc: anchor?.getAttribute('aria-description')?.trim() ?? null,
     };
   });
 }
@@ -2805,14 +2811,6 @@ async function otherContextAt(
     acceptDownloads: true,
     permissions: ['clipboard-read', 'clipboard-write'],
   });
-  /* the HMR socket of a dev server alone: the room's socket to the Worker (docs/CLOUDFLARE.md 3.6.3,
-     `/rooms/<id>` on the room host) must reach it, or no tab connects on the do tier (the
-     integrator's two process run of 2026-10-01) */
-  if (isLocalBase(baseURL))
-    await context.routeWebSocket(
-      (url) => !url.pathname.startsWith('/rooms/'),
-      () => undefined,
-    );
   const page = await context.newPage();
   return { context, page };
 }
@@ -2877,9 +2875,7 @@ test(title('realtime.share-link.every-instance'), async ({ browser }) => {
       const status = answer?.status() ?? 0;
       let landed = 'no editor';
       if (status < 400) {
-        await visitor
-          .waitForURL((u) => !u.pathname.startsWith('/s/'), { timeout: 20_000 })
-          .catch(() => undefined);
+        await visitor.waitForURL(pastTheLink, { timeout: 20_000 }).catch(() => undefined);
         if (new RegExp(`/edit/${deck}`).test(visitor.url())) {
           const ready = await waitEditor(visitor)
             .then(() => true)

@@ -1,13 +1,15 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { useEditorShell } from './editor-shell-context';
 import { cn } from './lib/cn';
 import { Menu } from './Menu';
 import type { MenuCloseReason } from './Menu';
 import { assignAccessKeys, tooltipKey } from './menus/keys';
-import { MENUS, visibleMenus } from './menus/model';
-import type { Menu as MenuData, MenuId, MenuItem } from './menus/model';
+import { DIVIDER } from './menus/context';
+import { MENUS, visibleItems, visibleMenus } from './menus/model';
+import type { Menu as MenuData, MenuContext, MenuId, MenuItem } from './menus/model';
 import { tipProps } from './Tooltip';
 
 import './MenuBar.css';
@@ -17,7 +19,7 @@ import './MenuBar.css';
  * R08 B1 to B6): the ten menus in Google's order, left aligned, 13 px Katagami Text, 12 px of
  * padding per title, 28 px tall, drawing no rule of its own. `role="menubar"` with one tab stop:
  * the titles are `menuitem`s with roving tabindex; Left and Right move between them, Down or Enter
- * opens, a click opens, and while one is open hovering another title switches menus (R08 B2) as do
+ * opens, a mouse press opens (a touch on the click), and while one is open hovering another title switches menus (R08 B2) as do
  * the arrows from inside the open plate (`onNavigate`). Esc closes and returns focus to the title;
  * Tab closes and leaves. The access keys (Ctrl+Option plus the letter, Alt plus it on Windows)
  * open a menu from anywhere through `shell.setMenuOpen` (useEditorKeys.ts). Every row inside a
@@ -35,6 +37,20 @@ let withAccessKeys: ReadonlyArray<MenuData> | null = null;
  * renders the editor twice, assigning the keys over every row was 21 ms of each move at 4x CPU
  * (the slide motion round). The answer is built on the first call and kept.
  */
+/**
+ * A menu title's sentence, its accessible description (docs/REBUILD.md section 9 decision 5): the
+ * first rows the menu shows in this context, so a reader learns what is inside before opening it.
+ */
+function menuSentence(menu: MenuData, context: MenuContext): string {
+  const rows = visibleItems(menu.items, { context }).filter((item) => item.id !== DIVIDER);
+  const first = rows.slice(0, 3).map((item) => item.label);
+  if (first.length === 0) return `The ${menu.label} menu`;
+  const rest = rows.length - first.length;
+  return rest > 0
+    ? `Holds ${first.join(', ')} and ${rest} more`
+    : `Holds ${first.slice(0, -1).join(', ')}${first.length > 1 ? ' and ' : ''}${first.at(-1)}`;
+}
+
 export function menusWithAccessKeys(): ReadonlyArray<MenuData> {
   withAccessKeys ??= MENUS.map((menu) => ({ ...menu, items: assignAccessKeys(menu.items) }));
   return withAccessKeys;
@@ -50,6 +66,8 @@ export function MenuBar({ className }: MenuBarProps) {
   const [focusId, setFocusId] = useState<MenuId>('file');
   /* the plate opened from the keyboard focuses its first row; from the pointer it does not */
   const viaKeyboard = useRef(false);
+  /* the title a mouse press opened or closed: the click that ends the same press does nothing */
+  const pressed = useRef<MenuId | null>(null);
 
   const indexOf = useCallback((id: MenuId) => menus.findIndex((menu) => menu.id === id), [menus]);
 
@@ -148,6 +166,7 @@ export function MenuBar({ className }: MenuBarProps) {
           const key = tooltipKey(menu.key, platform);
           const tip = tipProps({
             name: `${menu.label} menu`,
+            doc: menuSentence(menu, menuContext),
             ...(key === undefined ? {} : { key }),
           });
           const onKey = onTitleKey(menu);
@@ -166,10 +185,34 @@ export function MenuBar({ className }: MenuBarProps) {
               aria-expanded={isOpen}
               data-control={`menubar.${menu.id}`}
               data-menu={menu.id}
-              onClick={() => (isOpen ? setMenuOpen(null) : open(menu.id, false))}
+              /* a mouse or pen opens the menu on the press, committed in the press's own task
+                 (docs/REBUILD.md 2.4 E3), and a press on the open title closes it. The press's
+                 default is held back, so no compatibility mousedown reaches the open plate's
+                 outside press (Menu.tsx), which would close the menu this press opened. A touch,
+                 and a click from the keyboard or assistive technology, still opens on the click. */
+              onPointerDown={(event) => {
+                if (event.pointerType === 'touch' || event.button !== 0) return;
+                event.preventDefault();
+                pressed.current = menu.id;
+                flushSync(() => {
+                  if (isOpen) setMenuOpen(null);
+                  else open(menu.id, false);
+                });
+              }}
+              onClick={(event) => {
+                const press = pressed.current;
+                pressed.current = null;
+                if (press === menu.id && event.detail > 0) return;
+                if (isOpen) setMenuOpen(null);
+                else open(menu.id, false);
+              }}
+              /* moving across the bar while a menu is open switches menus in the same frame:
+                 React gives an enter continuous priority, which renders after the next frame,
+                 so the switch is flushed in the event's task */
               onPointerEnter={(event) => {
                 if (event.pointerType === 'touch') return;
-                if (menuOpen !== null && menuOpen !== menu.id) open(menu.id, false);
+                if (menuOpen !== null && menuOpen !== menu.id)
+                  flushSync(() => open(menu.id, false));
               }}
               {...tip}
               onKeyDown={(event) => {

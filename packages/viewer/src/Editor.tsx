@@ -210,6 +210,7 @@ import {
   clampBoxToSheet,
   CAPTION_ROW_HEIGHT,
   SVG_CROP_SENTENCE,
+  PICTURE_SNIFF_BYTES,
   sniffPictureKind,
   uploadFailureOf,
   uploadFailureSentence,
@@ -797,6 +798,12 @@ type StageTableCommand = Extract<
 
 /** One frame of a move or resize session: the dragged block and its box in sheet units (`onDragFrame`). */
 export type DragFrame = { blockId: string; box: Box };
+
+/**
+ * The paper's view transition name, the twin of the /decks card's picture (lane 5's NamedThumb):
+ * `ts-deck-<id>`, a character outside [A-Za-z0-9_-] written as `_` (docs/rebuild/lane-4.md).
+ */
+const deckTransitionName = (id: string): string => `ts-deck-${id.replace(/[^\w-]/g, '_')}`;
 
 export type EditorProps = {
   /** Disallow browser file paste/drop intake while a parent owns inbound files. */
@@ -4901,7 +4908,7 @@ export function Editor({
       return { ok: false, sentence: uploadFailureSentence('too-large', maxMb) };
     let head: Uint8Array;
     try {
-      head = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+      head = new Uint8Array(await file.slice(0, PICTURE_SNIFF_BYTES).arrayBuffer());
     } catch {
       return { ok: false, sentence: uploadFailureSentence('not-a-picture', maxMb) };
     }
@@ -8114,6 +8121,7 @@ export function Editor({
           edges={false}
           scrollerRef={scroller}
           onScroll={takeScroll}
+          transitionName={deckTransitionName(deckIdRef.current)}
         >
           {/* the counter follows the deck's Slide numbers (Insert > Slide numbers: on, off, skip
               title slides) the way the show, the PDF and the PowerPoint do through the render's

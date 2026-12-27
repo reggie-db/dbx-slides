@@ -12,3 +12,31 @@ body {
   font: 14px/1.5 var(--pt-text);
   -webkit-font-smoothing: antialiased;
 }
+
+/* the loading notice's spinner (Snackbar.tsx `busy`); the chrome's own sheets hold no loop */
+.ts-snackbar-spinner {
+  box-sizing: border-box;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ts-snackbar-spin 1.2s linear infinite;
+}
+
+@keyframes ts-snackbar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-reduce-motion] .ts-snackbar-spinner {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-snackbar-spinner {
+    animation: none;
+  }
+}

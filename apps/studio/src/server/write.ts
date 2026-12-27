@@ -1,5 +1,3 @@
-import { createServerFn } from '@tanstack/react-start';
-import { getRequest, setCookie, setResponseStatus } from '@tanstack/react-start/server';
 import type { AccessRecord, Capability, Role, Via } from '@turboslide/schema/access';
 import { errorStatus } from '@turboslide/schema/errors';
 import type { DeckDocument, Slide } from '@turboslide/schema/deck';
@@ -27,8 +25,11 @@ import type { RealtimeTier } from '@turboslide/realtime/channel';
 import { spriteMarkup } from '@turboslide/theme/sprite';
 
 import type { MailMode } from './auth/mail/mailer';
+import { cacheDraftBase } from './draft-base-cdn';
 import { parseJsonInput } from './json';
 import type { Untrusted } from './json';
+import { getRequest, setCookie, setResponseHeader, setResponseStatus } from './next/request-scope';
+import { createServerFn } from './next/server-fn';
 import { resyncReadSince } from './origins';
 import type { RecordOrigin } from './origins';
 import {
@@ -37,7 +38,6 @@ import {
   hasStoredDeck,
   hostingFacts,
   isUnsavedDraft,
-  newDraftDeckId,
   openDeckStore,
   templateDir,
 } from './root';
@@ -51,21 +51,22 @@ import {
  * both versions when they touch the same one. Versions and leases are the store's as well. A
  * revision written elsewhere reaches the editor on the room's stream (room.ts), never through a
  * function here: the long poll of the version log that read on `read` and named every author
- * (watchDeckFn) is gone (hardening HR-SD#1d). createServerFn appears only under
- * apps/studio/src/server (SPEC 3.3 item 4).
+ * (watchDeckFn) is gone (hardening HR-SD#1d). The server functions are called at `/api/s/write.<name>`
+ * and the browser reaches them through the wrappers of rpc/write.ts (docs/REBUILD.md 4.3 item 1).
  *
- * The boundary is JSON text: TanStack Start's serializability typing refuses `unknown`, which the
+ * The boundary is JSON text: TanStack Start's serializability typing refused `unknown`, which the
  * document types carry on purpose (`ext` on slides, blocks and assets; mutation values), so each
  * server function takes and returns a JSON string, the validator parses and checks the input with
- * the schema package, and the exported wrappers give the client the typed shapes. The bytes on the
- * wire are what they would have been.
+ * the schema package, and the wrappers of rpc/write.ts give the browser the typed shapes. The form
+ * stays under the JSON transport of `/api/s/`, so the bytes on the wire are what they were.
  *
  * The store comes from server/root.ts (the hosting round): FileStore over the checkout's decks/,
  * or the hosted overlay, or the Blob mirror, whose write pushes to the store before it answers.
  *
  * The fresh presentation (gslides-parity SPEC 6.1): /new edits a draft built from the blank
- * template under an id of root.ts's draft shape that the store has not seen. `readDraftDeck`
- * hands the editor that document; the first write against revision 0 creates the deck through
+ * template under an id of the draft shape (deck-id.ts) that the store has not seen. The browser
+ * builds that document from `readDraftBase`, the part every visitor shares, and names it itself
+ * (page-parts/new-draft.ts); the first write against revision 0 creates the deck through
  * `createStoredDeck` (the Blob backend uploads it before the write lands) and then applies the
  * write, so a visit that only looks creates nothing; a lease or a thumbnail warm on an unsaved
  * draft answers as an empty deck would instead of failing, so the editor shows no error before
@@ -387,7 +388,7 @@ function isGoneDeck(error: unknown): boolean {
   return /no deck|not found|ENOENT|does not exist|is not in the store/i.test(message);
 }
 
-/** True for authorize.ts `DeniedError` by name (that module stays out of this file's client graph). */
+/** True for authorize.ts `DeniedError` by name (that module loads inside the handlers alone). */
 function isDenied(error: unknown): boolean {
   return error instanceof Error && error.name === 'DeniedError';
 }
@@ -430,8 +431,8 @@ function ownIdsOf(identity: {
  * not share the deck every other author is the author's stand-in, by the rule the dispatcher's
  * version answers follow (access.ts `readerPeople`, decided on the record at this call). The one
  * step for every answer of this module that carries records: the version list and a write's
- * conflict. The stand-in code loads here, never at the top, so the client stub of this module
- * pulls none of it.
+ * conflict. The stand-in code loads here, never at the top, so a module that imports this one for
+ * its types or helpers pulls none of it (the browser calls rpc/write.ts, docs/REBUILD.md 4.3 item 1).
  */
 async function versionsForReader<V extends { author: Author }>(
   deckId: string,
@@ -447,7 +448,267 @@ async function versionsForReader<V extends { author: Author }>(
   return people === null ? versions : versionsWithStandIns(versions, people);
 }
 
-const readEditorDeckFn = createServerFn({ method: 'GET' })
+/**
+ * The deck as the request's person may read it, as JSON, or `null`. A share link's exchange
+ * (link-exchange.ts) starts it as soon as the link names the deck and hands over `admitted`, which
+ * resolves once the person's grant is stored: the reads that need the deck's id alone run
+ * meanwhile, and who the person is and what they may read is asked only then, past this
+ * instance's copies of the access record and the trash stamp, so a link that ended while its page
+ * was opening gives nothing.
+ */
+export async function readEditorDeckJson(
+  data: { deckId: string; atLeast?: number; since?: number },
+  admitted?: Promise<void>,
+): Promise<string> {
+  /* each store read of the loader is one `server-timing` entry of the answer (docs/NEXT.md 3.2
+       H9; audit-performance item 2 names the chain): loaded here with the room, since the module
+       imports node:async_hooks and the client stub of this file must not. The room, the access
+       module and the loader's rounds load here too, never at the top, so the client stub of this
+       module never pulls the channel's Node graph (agent-actions.ts explains the rule) */
+  const [{ timed }, room, access, auth, { loadEditorReads }, { inTrash }] = await Promise.all([
+    import('./server-timing'),
+    import('./room'),
+    import('./access'),
+    import('./auth/identity'),
+    import('./editor-load'),
+    import('./trash-state'),
+  ]);
+  /* the reads in three rounds (hardening PS#5, PERF-4; editor-load.ts): the deck's head, the
+       caller, the room, the access record and the default kit first; then the decision, the
+       invitation binding, the resolved caller, the room's document, the three store reads and
+       the comment authors; then the views and the room ticket. Before, each read waited on the
+       one before it, 13 in a row */
+  const settled = admitted?.then(async () => {
+    await access.forgetAccess(data.deckId);
+    // the decision on a link's visitor asks this once the caller is known
+    inTrash(data.deckId).catch(() => undefined);
+  });
+  // the reads below carry its failure
+  settled?.catch(() => undefined);
+  let answer: string | null;
+  try {
+    answer = await loadEditorReads<string>({
+      deckHead: () => timed('deck-head', () => hasStoredDeck(data.deckId)),
+      /* the caller's index read past this instance's cache (docs/archive/rounds/PEOPLE.md
+           6.4): a reload's payload carries the name and the choice written on another instance
+           at once */
+      identity: async () => {
+        await settled;
+        const identity = await timed('identity', () =>
+          room.requestIdentity(getRequest(), { freshIndex: true }),
+        );
+        sendMintedCookie(identity.setCookie);
+        return identity;
+      },
+      room: () => timed('room', () => room.roomFor(data.deckId)),
+      accessRecord: async () => {
+        await settled;
+        return timed('access-record', () => access.effectiveAccess(data.deckId));
+      },
+      /* the deployment's default kit (docs/archive/rounds/PRODUCT.md 4.1): the name Reset
+           reads, the default logo; the store's template index is pulled first so a default set
+           on another instance holds */
+      templates: () => timed('templates', () => defaultKitOfCollection()),
+      decide: (identity) =>
+        timed('access', () => room.decideFor(identity, data.deckId, 'read', 'readEditorDeck')),
+      /* an invitation by email binds to the account whose verified address it names at that
+           account's first read of the deck (docs/archive/rounds/PEOPLE.md 3.10; SPEC-3 6.5;
+           access.ts bindEmailGrants says why here and not at sign in): the binding needs the
+           invitation alone, so it runs beside the decision, and the record the payload carries
+           names the invitee from this load on */
+      bindGrants: (identity) => {
+        const principal = identity.ctx.principal;
+        if (identity.kind !== 'signedIn' || principal === null) return Promise.resolve(null);
+        return timed('grants', () => access.bindEmailGrants(data.deckId, principal)).catch(
+          () => null,
+        );
+      },
+      // the head on the blob tier (the focus round, cycle 2): a page load and a tab's reload
+      // read the store's current document, not this instance's mirror as it stood within the
+      // sync window (750 ms), and a caller that names the revision it learned from a write's
+      // answer (`atLeast`, the editor's resync after a version.restore) gets a document at or
+      // above it (room.ts liveAtLeast). The show's loader reads here too, so a slide skipped a
+      // moment before the show opened is left out on every instance (b4.md FR8)
+      live: (deckRoom) => timed('live', () => room.liveAtLeast(deckRoom, data.atLeast)),
+      document: (deckRoom) => timed('document', () => deckRoom.store.read()),
+      versions: (deckRoom) => timed('versions', () => deckRoom.store.listVersions()),
+      leases: (deckRoom) => timed('leases', () => deckRoom.store.leases()),
+      // the log for the resync read's answer, off the mirror the reads beside it sync
+      records:
+        data.since === undefined
+          ? null
+          : (deckRoom) => timed('records', () => deckRoom.store.records()),
+      commentAuthors: (deckRoom) =>
+        timed('comments', async () => (await import('./comments')).liveThreads(deckRoom))
+          .then(({ threads }) =>
+            [...threads.values()].flatMap((thread) =>
+              [thread.comment, ...thread.replies].map((comment) => comment.author.principalId),
+            ),
+          )
+          .catch(() => [] as string[]),
+      // the caller as the room resolves it (docs/archive/rounds/PEOPLE.md 3.6): the account
+      // behind a session or an aliased cookie, else the record's name or label
+      resolve: (identity) => timed('resolve', () => room.resolveRequestIdentity(identity)),
+      finish: async (reads) => {
+        const { identity, record, decision, live, read, resolved } = reads;
+        const runtime = auth.identityRuntime();
+        const standing = access.standingOf(decision, record);
+        const selection = room.realtimeSelection();
+        // the resync read's answer (docs/archive/rounds/SYNC.md 3.2): the origins of the
+        // records above the tab's old position, so the client drops every pending op a record
+        // already names instead of re-folding it, and `bounded` when those records do not
+        // reach the position, on every tier (HR-RT#15)
+        const resync =
+          data.since === undefined || reads.records === undefined
+            ? undefined
+            : resyncReadSince(reads.records, data.since, selection.tier);
+        const roomFacts: EditorRoom = {
+          seq: live.seq,
+          tier: selection.tier,
+          notice: selection.notice,
+          // a reader without history replays from this document's position and never below it
+          // (HR-SD#1e): the stream route and the ticket route read the token the loader signs
+          // here
+          ...(standing.capabilities.includes('history')
+            ? {}
+            : {
+                floor: (await import('./replay-floor')).mintReplayFloor(
+                  { deckId: data.deckId, identity: identity.identity, tier: selection.tier },
+                  live.seq,
+                ),
+              }),
+        };
+        const result: EditorDeck = {
+          deckId: data.deckId,
+          // the room's document carries the store's trash stamp (withTrashStamp says why)
+          document: withTrashStamp(live.document, read.document.deck.trashedAt),
+          issues: read.issues,
+          ok: read.ok,
+          sprite: readSprite(),
+          versions: reads.versions,
+          ...(resync === undefined ? {} : { origins: resync.origins, bounded: resync.bounded }),
+          leases: reads.leases,
+          hosting: hostingFacts(),
+          assistMode: (await import('./assist')).assistMode(),
+          defaultKit: reads.kit,
+          room: roomFacts,
+          identity: ownIdentityOf(resolved),
+          ...(standing.role !== null ? { role: standing.role } : {}),
+          ...(standing.via !== null ? { via: standing.via } : {}),
+          capabilities: standing.capabilities,
+          access: record,
+          auth: {
+            signIn: runtime.methods.available,
+            email: runtime.methods.email,
+            github: runtime.methods.github,
+            google: runtime.methods.google,
+            mail: runtime.mailMode,
+          },
+        };
+        const shaped = shapeByRole(result, standing.capabilities);
+        /* the people the page names, resolved once (docs/archive/rounds/PEOPLE.md 3.8): the
+             shaped log's authors (a role without history names none), the comment authors for a
+             role with readComments, the record's people; the address for the owner and a grant
+             holder (SPEC-3 4.8), a role word for a verified person read by a link visitor
+             without the owner's switch (0.12; 4.5) */
+        const commentAuthors = standing.capabilities.includes('readComments')
+          ? reads.commentAuthors
+          : [];
+        const byLink = standing.via === 'link' || standing.via === 'open';
+        /* a reader who may not share the deck reads no other person's principal id (hardening
+             HR-SD#1, DATA-V2): the record is the reader's (the own grants and requests, no
+             links), and the people it names, the version authors and the lease holders carry
+             stand-ins */
+        const own = ownIdsOf(identity);
+        const sharer = standing.capabilities.includes('share');
+        const seen = sharer ? record : access.recordForReader(record, own, (id) => id);
+        // round three: the views and the room ticket together
+        const [views, roomExtra] = await Promise.all([
+          timed('views', () =>
+            room.identityViewsFor(
+              peopleOf({ versions: shaped.versions, commentAuthors, access: seen }),
+              {
+                showEmail: standing.via === 'owner' || standing.via === 'grant',
+                roleWords: byLink && !(record.settings.showNamesToLinkVisitors ?? false),
+                access: record,
+              },
+            ),
+          ),
+          // the do tier (docs/CLOUDFLARE.md 3.3, 3.6.1): the socket URL and the ticket of the
+          // reader's decision ride the payload; a mint that fails leaves the room without one
+          // and the transport asks the ticket route
+          (async (): Promise<Pick<EditorRoom, 'url' | 'ticket' | 'ticketExpiresAt'>> => {
+            if (selection.tier !== 'do') return {};
+            try {
+              const ticketing = await import('./room-ticket');
+              // the document's position is the reader's replay floor (HR-SD#1e): the ticket's `fl`
+              const reader = await room.viewerFacts(
+                data.deckId,
+                decision,
+                identity.ctx,
+                identity.identity,
+                { floor: live.seq },
+              );
+              const minted = ticketing.mintRoomTicket(
+                ticketing.ticketClaimsFor({
+                  deckId: data.deckId,
+                  clientId: room.mintClientId(data.deckId, identity.identity),
+                  identity: identity.identity,
+                  kind: identity.kind,
+                  principalId: identity.principalId,
+                  role: decision.role,
+                  reader,
+                  resolved,
+                  origin: new URL(getRequest().url).origin,
+                }),
+              );
+              const url = ticketing.roomUrlFor(data.deckId);
+              return {
+                ...(url === null ? {} : { url }),
+                ticket: minted.ticket,
+                ticketExpiresAt: minted.expiresAt,
+              };
+            } catch (error) {
+              console.error(
+                `turboslide editor: the room ticket was not minted for ${data.deckId}: ${error instanceof Error ? error.message : String(error)}`,
+              );
+              return {};
+            }
+          })(),
+        ]);
+        let out: { payload: EditorDeck; identities: Record<string, EditorIdentity> } = {
+          payload: { ...shaped, room: { ...roomFacts, ...roomExtra } },
+          identities: views,
+        };
+        if (!sharer) {
+          const { standInsFor, withStandIns } = await import('./stand-ins');
+          const people = standInsFor(data.deckId, own);
+          out = withStandIns(out.payload, views, people, {
+            readerRecord: access.recordForReader(record, own, people),
+          });
+        }
+        // the trim after the shaping: a role without history carries an empty log and no count
+        return JSON.stringify({
+          ...out.payload,
+          identities: out.identities,
+          versions: trimVersionLog(out.payload.versions),
+          ...(out.payload.versions.length > 0 || standing.capabilities.includes('history')
+            ? { versionCount: out.payload.versions.length }
+            : {}),
+        });
+      },
+    });
+  } catch (error) {
+    /* a deck deleted forever a moment ago (docs/archive/rounds/POLISH.md item 98;
+         audit-tables item 20): the listing still names it while the index catches up and the
+         read meets no files; the address answers 404, never 500 */
+    if (isGoneDeck(error)) return JSON.stringify(null);
+    throw error;
+  }
+  return answer ?? JSON.stringify(null);
+}
+
+export const readEditorDeckFn = createServerFn({ name: 'write.readEditorDeck', method: 'GET' })
   .validator((input: string) => {
     const parsed = parseJsonInput<{ deckId: unknown; atLeast?: unknown; since?: unknown }>(input);
     const atLeast =
@@ -466,242 +727,7 @@ const readEditorDeckFn = createServerFn({ method: 'GET' })
       ...(since === undefined ? {} : { since }),
     };
   })
-  .handler(async ({ data }): Promise<string> => {
-    /* each store read of the loader is one `server-timing` entry of the answer (docs/NEXT.md 3.2
-       H9; audit-performance item 2 names the chain): loaded here with the room, since the module
-       imports node:async_hooks and the client stub of this file must not. The room, the access
-       module and the loader's rounds load here too, never at the top, so the client stub of this
-       module never pulls the channel's Node graph (agent-actions.ts explains the rule) */
-    const [{ timed }, room, access, auth, { loadEditorReads }] = await Promise.all([
-      import('./server-timing'),
-      import('./room'),
-      import('./access'),
-      import('./auth/identity'),
-      import('./editor-load'),
-    ]);
-    /* the reads in three rounds (hardening PS#5, PERF-4; editor-load.ts): the deck's head, the
-       caller, the room, the access record and the default kit first; then the decision, the
-       invitation binding, the resolved caller, the room's document, the three store reads and
-       the comment authors; then the views and the room ticket. Before, each read waited on the
-       one before it, 13 in a row */
-    let answer: string | null;
-    try {
-      answer = await loadEditorReads<string>({
-        deckHead: () => timed('deck-head', () => hasStoredDeck(data.deckId)),
-        /* the caller's index read past this instance's cache (docs/archive/rounds/PEOPLE.md
-           6.4): a reload's payload carries the name and the choice written on another instance
-           at once */
-        identity: async () => {
-          const identity = await timed('identity', () =>
-            room.requestIdentity(getRequest(), { freshIndex: true }),
-          );
-          sendMintedCookie(identity.setCookie);
-          return identity;
-        },
-        room: () => timed('room', () => room.roomFor(data.deckId)),
-        accessRecord: () => timed('access-record', () => access.effectiveAccess(data.deckId)),
-        /* the deployment's default kit (docs/archive/rounds/PRODUCT.md 4.1): the name Reset
-           reads, the default logo; the store's template index is pulled first so a default set
-           on another instance holds */
-        templates: () => timed('templates', () => defaultKitOfCollection()),
-        decide: (identity) =>
-          timed('access', () => room.decideFor(identity, data.deckId, 'read', 'readEditorDeck')),
-        /* an invitation by email binds to the account whose verified address it names at that
-           account's first read of the deck (docs/archive/rounds/PEOPLE.md 3.10; SPEC-3 6.5;
-           access.ts bindEmailGrants says why here and not at sign in): the binding needs the
-           invitation alone, so it runs beside the decision, and the record the payload carries
-           names the invitee from this load on */
-        bindGrants: (identity) => {
-          const principal = identity.ctx.principal;
-          if (identity.kind !== 'signedIn' || principal === null) return Promise.resolve(null);
-          return timed('grants', () => access.bindEmailGrants(data.deckId, principal)).catch(
-            () => null,
-          );
-        },
-        // the head on the blob tier (the focus round, cycle 2): a page load and a tab's reload
-        // read the store's current document, not this instance's mirror as it stood within the
-        // sync window (750 ms), and a caller that names the revision it learned from a write's
-        // answer (`atLeast`, the editor's resync after a version.restore) gets a document at or
-        // above it (room.ts liveAtLeast). The show's loader reads here too, so a slide skipped a
-        // moment before the show opened is left out on every instance (b4.md FR8)
-        live: (deckRoom) => timed('live', () => room.liveAtLeast(deckRoom, data.atLeast)),
-        document: (deckRoom) => timed('document', () => deckRoom.store.read()),
-        versions: (deckRoom) => timed('versions', () => deckRoom.store.listVersions()),
-        leases: (deckRoom) => timed('leases', () => deckRoom.store.leases()),
-        // the log for the resync read's answer, off the mirror the reads beside it sync
-        records:
-          data.since === undefined
-            ? null
-            : (deckRoom) => timed('records', () => deckRoom.store.records()),
-        commentAuthors: (deckRoom) =>
-          timed('comments', async () => (await import('./comments')).liveThreads(deckRoom))
-            .then(({ threads }) =>
-              [...threads.values()].flatMap((thread) =>
-                [thread.comment, ...thread.replies].map((comment) => comment.author.principalId),
-              ),
-            )
-            .catch(() => [] as string[]),
-        // the caller as the room resolves it (docs/archive/rounds/PEOPLE.md 3.6): the account
-        // behind a session or an aliased cookie, else the record's name or label
-        resolve: (identity) => timed('resolve', () => room.resolveRequestIdentity(identity)),
-        finish: async (reads) => {
-          const { identity, record, decision, live, read, resolved } = reads;
-          const runtime = auth.identityRuntime();
-          const standing = access.standingOf(decision, record);
-          const selection = room.realtimeSelection();
-          // the resync read's answer (docs/archive/rounds/SYNC.md 3.2): the origins of the
-          // records above the tab's old position, so the client drops every pending op a record
-          // already names instead of re-folding it, and `bounded` when those records do not
-          // reach the position, on every tier (HR-RT#15)
-          const resync =
-            data.since === undefined || reads.records === undefined
-              ? undefined
-              : resyncReadSince(reads.records, data.since, selection.tier);
-          const roomFacts: EditorRoom = {
-            seq: live.seq,
-            tier: selection.tier,
-            notice: selection.notice,
-            // a reader without history replays from this document's position and never below it
-            // (HR-SD#1e): the stream route and the ticket route read the token the loader signs
-            // here
-            ...(standing.capabilities.includes('history')
-              ? {}
-              : {
-                  floor: (await import('./replay-floor')).mintReplayFloor(
-                    { deckId: data.deckId, identity: identity.identity, tier: selection.tier },
-                    live.seq,
-                  ),
-                }),
-          };
-          const result: EditorDeck = {
-            deckId: data.deckId,
-            // the room's document carries the store's trash stamp (withTrashStamp says why)
-            document: withTrashStamp(live.document, read.document.deck.trashedAt),
-            issues: read.issues,
-            ok: read.ok,
-            sprite: readSprite(),
-            versions: reads.versions,
-            ...(resync === undefined ? {} : { origins: resync.origins, bounded: resync.bounded }),
-            leases: reads.leases,
-            hosting: hostingFacts(),
-            assistMode: (await import('./assist')).assistMode(),
-            defaultKit: reads.kit,
-            room: roomFacts,
-            identity: ownIdentityOf(resolved),
-            ...(standing.role !== null ? { role: standing.role } : {}),
-            ...(standing.via !== null ? { via: standing.via } : {}),
-            capabilities: standing.capabilities,
-            access: record,
-            auth: {
-              signIn: runtime.methods.available,
-              email: runtime.methods.email,
-              github: runtime.methods.github,
-              google: runtime.methods.google,
-              mail: runtime.mailMode,
-            },
-          };
-          const shaped = shapeByRole(result, standing.capabilities);
-          /* the people the page names, resolved once (docs/archive/rounds/PEOPLE.md 3.8): the
-             shaped log's authors (a role without history names none), the comment authors for a
-             role with readComments, the record's people; the address for the owner and a grant
-             holder (SPEC-3 4.8), a role word for a verified person read by a link visitor
-             without the owner's switch (0.12; 4.5) */
-          const commentAuthors = standing.capabilities.includes('readComments')
-            ? reads.commentAuthors
-            : [];
-          const byLink = standing.via === 'link' || standing.via === 'open';
-          /* a reader who may not share the deck reads no other person's principal id (hardening
-             HR-SD#1, DATA-V2): the record is the reader's (the own grants and requests, no
-             links), and the people it names, the version authors and the lease holders carry
-             stand-ins */
-          const own = ownIdsOf(identity);
-          const sharer = standing.capabilities.includes('share');
-          const seen = sharer ? record : access.recordForReader(record, own, (id) => id);
-          // round three: the views and the room ticket together
-          const [views, roomExtra] = await Promise.all([
-            timed('views', () =>
-              room.identityViewsFor(
-                peopleOf({ versions: shaped.versions, commentAuthors, access: seen }),
-                {
-                  showEmail: standing.via === 'owner' || standing.via === 'grant',
-                  roleWords: byLink && !(record.settings.showNamesToLinkVisitors ?? false),
-                  access: record,
-                },
-              ),
-            ),
-            // the do tier (docs/CLOUDFLARE.md 3.3, 3.6.1): the socket URL and the ticket of the
-            // reader's decision ride the payload; a mint that fails leaves the room without one
-            // and the transport asks the ticket route
-            (async (): Promise<Pick<EditorRoom, 'url' | 'ticket' | 'ticketExpiresAt'>> => {
-              if (selection.tier !== 'do') return {};
-              try {
-                const ticketing = await import('./room-ticket');
-                // the document's position is the reader's replay floor (HR-SD#1e): the ticket's `fl`
-                const reader = await room.viewerFacts(
-                  data.deckId,
-                  decision,
-                  identity.ctx,
-                  identity.identity,
-                  { floor: live.seq },
-                );
-                const minted = ticketing.mintRoomTicket(
-                  ticketing.ticketClaimsFor({
-                    deckId: data.deckId,
-                    clientId: room.mintClientId(data.deckId, identity.identity),
-                    identity: identity.identity,
-                    kind: identity.kind,
-                    principalId: identity.principalId,
-                    role: decision.role,
-                    reader,
-                    resolved,
-                    origin: new URL(getRequest().url).origin,
-                  }),
-                );
-                const url = ticketing.roomUrlFor(data.deckId);
-                return {
-                  ...(url === null ? {} : { url }),
-                  ticket: minted.ticket,
-                  ticketExpiresAt: minted.expiresAt,
-                };
-              } catch (error) {
-                console.error(
-                  `turboslide editor: the room ticket was not minted for ${data.deckId}: ${error instanceof Error ? error.message : String(error)}`,
-                );
-                return {};
-              }
-            })(),
-          ]);
-          let out: { payload: EditorDeck; identities: Record<string, EditorIdentity> } = {
-            payload: { ...shaped, room: { ...roomFacts, ...roomExtra } },
-            identities: views,
-          };
-          if (!sharer) {
-            const { standInsFor, withStandIns } = await import('./stand-ins');
-            const people = standInsFor(data.deckId, own);
-            out = withStandIns(out.payload, views, people, {
-              readerRecord: access.recordForReader(record, own, people),
-            });
-          }
-          // the trim after the shaping: a role without history carries an empty log and no count
-          return JSON.stringify({
-            ...out.payload,
-            identities: out.identities,
-            versions: trimVersionLog(out.payload.versions),
-            ...(out.payload.versions.length > 0 || standing.capabilities.includes('history')
-              ? { versionCount: out.payload.versions.length }
-              : {}),
-          });
-        },
-      });
-    } catch (error) {
-      /* a deck deleted forever a moment ago (docs/archive/rounds/POLISH.md item 98;
-         audit-tables item 20): the listing still names it while the index catches up and the
-         read meets no files; the address answers 404, never 500 */
-      if (isGoneDeck(error)) return JSON.stringify(null);
-      throw error;
-    }
-    return answer ?? JSON.stringify(null);
-  });
+  .handler(({ data }) => readEditorDeckJson(data));
 
 /**
  * Which of the given op ids the deck's records already hold (docs/archive/rounds/POLISH.md item 109): the
@@ -710,7 +736,7 @@ const readEditorDeckFn = createServerFn({ method: 'GET' })
  * reload right after the answer) is never offered again. A caller without the read right, or a
  * deck the store does not hold, answers none held.
  */
-const heldOpIdsFn = createServerFn({ method: 'POST' })
+export const heldOpIdsFn = createServerFn({ name: 'write.heldOpIds', method: 'POST' })
   .validator((input: { deckId: string; opIds: string[] }) => ({
     deckId: requireSlug(input.deckId, 'deckId'),
     opIds: Array.isArray(input.opIds)
@@ -726,31 +752,6 @@ const heldOpIdsFn = createServerFn({ method: 'POST' })
     const { heldOf } = await import('./held');
     return { held: await heldOf(await room.roomFor(data.deckId), data.opIds) };
   });
-
-export async function heldOpIds(input: {
-  deckId: string;
-  opIds: string[];
-}): Promise<{ held: string[] }> {
-  return heldOpIdsFn({ data: input });
-}
-
-/**
- * The raw normalized document with the trimmed version log (SPEC-4 0.34: the newest 50 records
- * without their mutations, and `versionCount`) and the unexpired leases, for the editor's loader.
- */
-export async function readEditorDeck(input: {
-  deckId: string;
-  /** a revision the caller knows the store reached; the answer is at or above it on the blob tier */
-  atLeast?: number;
-  /**
-   * the tab's stream position before a resync (docs/archive/rounds/SYNC.md 3.2): the answer then carries
-   * `origins`, the records above it that name the ops they folded, so the client acknowledges
-   * a pending op whose first attempt committed instead of sending it again
-   */
-  since?: number;
-}): Promise<EditorDeck | null> {
-  return JSON.parse(await readEditorDeckFn({ data: JSON.stringify(input) })) as EditorDeck | null;
-}
 
 /**
  * The template a draft is cut from (SPEC 6.1; docs/archive/rounds/PRODUCT.md 4.3): the deployment's default
@@ -779,18 +780,32 @@ async function defaultKitOfCollection(): Promise<DefaultKit> {
 /** A draft's first save at or over this many milliseconds is logged with its phases (C2-F9). */
 const FIRST_SAVE_LOG_MS = 1000;
 
-const readDraftDeckFn = createServerFn({ method: 'GET' }).handler(async (): Promise<string> => {
-  /* the person the draft belongs to (docs/archive/rounds/PEOPLE.md 3.11; production 1 and 2): the same identity
-     the editor boot carries, so the own chip, the account menu and the name prompt on the first
-     edit read the person and not the page's default author; the sign in facts beside it so the
-     Sign in row exists on /new where the deployment offers one */
-  const room = await import('./room');
+/**
+ * The part of /new's payload every visitor shares (gslides-parity SPEC 6.1): the default
+ * template's document titled "Untitled presentation" at revision 0, the sprite and the
+ * deployment's facts. The browser names the draft and stamps it (page-parts/new-draft.ts
+ * `draftPayload`) and reads its own identity apart (`readOwnIdentityFn`), so the document of /new
+ * is the same for every visit and the CDN serves it whole.
+ */
+export type DraftBase = {
+  document: DeckDocument;
+  sprite: string;
+  hosting: HostingFacts;
+  defaultKit: DefaultKit;
+  room: EditorRoom;
+  auth: EditorAuthFacts;
+};
+
+export const readDraftBaseFn = createServerFn({
+  name: 'write.readDraftBase',
+  method: 'GET',
+}).handler(async (): Promise<string> => {
   const auth = await import('./auth/identity');
-  const identity = await room.requestIdentity(getRequest(), { freshIndex: true });
-  sendMintedCookie(identity.setCookie);
-  const resolved = await room.resolveRequestIdentity(identity);
+  const room = await import('./room');
   const runtime = auth.identityRuntime();
   const decks = await ensureDecks();
+  // the default set on another instance (Use for new presentations) is in the store's templates
+  // index; one head brings it and the template's folder here (blob-templates.ts)
   await decks.templates.pull();
   const from = readDefaultTemplateId(decks.decksDir);
   const dir = await templateDir(from);
@@ -802,44 +817,24 @@ const readDraftDeckFn = createServerFn({ method: 'GET' }).handler(async (): Prom
      false for 45 s on every realtime row made from /new) */
   const selection = room.realtimeSelection();
   const { document } = loadDeckDir(dir);
-  const now = new Date();
-  let deckId = newDraftDeckId(now);
-  // 128 random bits make a collision a non event (H3, DATA-V1); a saved deck under the id is
-  // skipped anyway
-  while (await hasStoredDeck(deckId)) deckId = newDraftDeckId(now);
-  const stamp = now.toISOString();
   const defaultKit = readDefaultKit(decks.decksDir);
-  /* the appearance a new presentation opens in (docs/archive/rounds/PRODUCT.md 4.1, section 1's decision;
-     build/b5.md R8): the template's own when its manifest names one, else its kit's, light on
-     General Translation's deployment; a stored deck keeps whatever it has */
+  /* the appearance a new presentation opens in (docs/archive/rounds/PRODUCT.md 4.1, section 1's
+     decision; build/b5.md R8): the template's own when its manifest names one, else its kit's,
+     light on General Translation's deployment; a stored deck keeps whatever it has */
   const defaults =
     document.deck.defaults?.appearance === undefined
       ? { ...document.deck.defaults, appearance: defaultKit.appearance }
       : document.deck.defaults;
-  const result: EditorDeck = {
-    deckId,
+  const base: DraftBase = {
     document: {
-      deck: {
-        ...document.deck,
-        id: deckId,
-        title: DEFAULT_BLANK_TITLE,
-        revision: 0,
-        createdAt: stamp,
-        updatedAt: stamp,
-        defaults,
-      },
+      deck: { ...document.deck, title: DEFAULT_BLANK_TITLE, revision: 0, defaults },
       slides: document.slides,
     },
-    issues: [],
-    ok: true,
     sprite: readSprite(),
-    versions: [],
-    leases: [],
     hosting: hostingFacts(),
     defaultKit,
-    draft: true,
     room: { seq: 0, tier: selection.tier, notice: selection.notice },
-    identity: ownIdentityOf(resolved),
+    /* the sign in facts, so the Sign in row exists on /new where the deployment offers one */
     auth: {
       signIn: runtime.methods.available,
       email: runtime.methods.email,
@@ -848,51 +843,37 @@ const readDraftDeckFn = createServerFn({ method: 'GET' }).handler(async (): Prom
       mail: runtime.mailMode,
     },
   };
-  return JSON.stringify(result);
+  await cacheDraftBase();
+  return JSON.stringify(base);
 });
 
-/* the drafts an editor on /new holds open in this page (holdDraft), and the last draft read */
-const heldDrafts = new Set<string>();
-let lastDraft: EditorDeck | null = null;
-
 /**
- * Marks a draft as open in an editor of this page, until the disposer runs (the editor's
- * unmount). While a draft is held, `readDraftDeck` answers it again instead of minting another:
- * the router reruns /new's loader on every search change (a Mode or View toggle after the first
- * save), and a fresh id would remount the editor on a phantom draft at revision 0 and hand the
- * window API to it (VERIFICATION-3 finding 2). A reload starts a new module, so /new before any
- * write still shows a fresh draft; two tabs are two modules, so two decks.
+ * The caller's own identity for /new (docs/archive/rounds/PEOPLE.md 3.11; production 1 and 2):
+ * the same identity the editor boot of /edit carries, so the own chip, the account menu and the
+ * name prompt on the first edit read the person and not the page's default author. The draft
+ * mounts without it and takes it when it lands (editor/controller.tsx `adoptIdentity`).
  */
-export function holdDraft(deckId: string): () => void {
-  heldDrafts.add(deckId);
-  return () => {
-    heldDrafts.delete(deckId);
-    if (lastDraft?.deckId === deckId) lastDraft = null;
-  };
-}
-
-/**
- * The document /new edits (gslides-parity SPEC 6.1): the blank template (one Title slide with
- * empty heading and lead, the theme starter pictures, title "Untitled presentation") under a
- * fresh draft id at revision 0, with no version log and no leases. Nothing is written; the first
- * `writeDeck` against the id creates the deck. Two calls give two ids (two tabs, two decks),
- * except while an editor of this page holds the last draft open (`holdDraft`).
- */
-export async function readDraftDeck(): Promise<EditorDeck> {
-  if (lastDraft !== null && heldDrafts.has(lastDraft.deckId)) return lastDraft;
-  const payload = JSON.parse(await readDraftDeckFn()) as EditorDeck;
-  lastDraft = payload;
-  return payload;
-}
+export const readOwnIdentityFn = createServerFn({
+  name: 'write.readOwnIdentity',
+  method: 'GET',
+}).handler(async (): Promise<string> => {
+  const room = await import('./room');
+  const identity = await room.requestIdentity(getRequest(), { freshIndex: true });
+  sendMintedCookie(identity.setCookie);
+  const resolved = await room.resolveRequestIdentity(identity);
+  setResponseHeader('Cache-Control', 'private, no-store');
+  return JSON.stringify(ownIdentityOf(resolved));
+});
 
 /**
  * A store refusal as `writeDeck` answers it (the write freeze and the layout read, StorageFrozenError
  * and StorageLayoutError; docs/hosting.md 10): a value, not a thrown error, since TanStack Start
- * sends a server function's thrown error to the page with its message alone (`ShallowErrorPlugin`),
- * which drops the name, `status` and `retryAfter` the page waits by (HR-K1#4b, finish round
- * regression finding 2).
+ * sent a server function's thrown error to the page with its message alone (`ShallowErrorPlugin`),
+ * which dropped the name, `status` and `retryAfter` the page waits by (HR-K1#4b, finish round
+ * regression finding 2). The JSON transport of `/api/s/` keeps the value form (docs/REBUILD.md 4.3
+ * item 1); rpc/write.ts `readWriteDeckAnswer` reads it.
  */
-type StoreBusyAnswer = {
+export type StoreBusyAnswer = {
   ok: false;
   code: 'busy';
   name: string;
@@ -903,10 +884,10 @@ type StoreBusyAnswer = {
 /**
  * Runs `writeDeck`'s body; a store refusal that carries its own 503 and wait answers 503 with the
  * refusal's name, sentence and wait in the body (`StoreBusyAnswer`), which `readWriteDeckAnswer`
- * throws on the page as an error that carries them. The framework drops the headers a function
- * sets on an answer that is not 2xx, so the wait travels in the body alone. writeDeckFn's handler
- * passes setResponseStatus as `status`: this module is in the page's graph (routes/new.tsx), so a
- * server-only call stays inside a server function's handler, which the build strips from the page.
+ * (rpc/write.ts) throws on the page as an error that carries them. TanStack Start dropped the
+ * headers a function set on an answer that was not 2xx, so the wait travels in the body alone.
+ * writeDeckFn's handler passes setResponseStatus as `status`, so this function stays pure and the
+ * tests drive it without a request scope.
  */
 export async function answeringRefusals(
   run: () => Promise<string>,
@@ -928,23 +909,6 @@ export async function answeringRefusals(
     };
     return JSON.stringify(busy);
   }
-}
-
-/**
- * `writeDeck`'s answer as the page reads it: a store refusal is thrown as an Error with the
- * refusal's name, its sentence, `status` 503 and `retryAfter`, so `sendThroughFreeze` waits and
- * sends the write again (editor/draft-retry.ts `storeWaitMs`), and any other caller gets the
- * sentence as before.
- */
-export function readWriteDeckAnswer(raw: string): WriteDeckResult {
-  const answer = JSON.parse(raw) as WriteDeckResult | StoreBusyAnswer;
-  if (!answer.ok && answer.code === 'busy')
-    throw Object.assign(new Error(answer.message), {
-      name: answer.name,
-      status: 503,
-      retryAfter: answer.retryAfter,
-    });
-  return answer;
 }
 
 export type WriteDeckInput = {
@@ -1115,7 +1079,7 @@ async function writeDeckAnswer(data: WriteDeckInput): Promise<string> {
   return JSON.stringify(result);
 }
 
-const writeDeckFn = createServerFn({ method: 'POST' })
+export const writeDeckFn = createServerFn({ name: 'write.writeDeck', method: 'POST' })
   .validator((raw: string): WriteDeckInput => {
     const input = parseJsonInput<Untrusted<WriteDeckInput>>(raw);
     const deckId = requireSlug(input.deckId, 'deckId');
@@ -1140,12 +1104,6 @@ const writeDeckFn = createServerFn({ method: 'POST' })
     ),
   );
 
-/**
- * The event the page raises when a write created the deck (the first save of a draft, SPEC
- * 6.1); /new listens for it and moves the address to /edit/<deckId> without a reload.
- */
-export const DECK_CREATED_EVENT = 'turboslide:deck-created';
-
 export type DeckCreatedDetail = {
   deckId: string;
   revision: number;
@@ -1153,21 +1111,7 @@ export type DeckCreatedDetail = {
   link?: { id: string; token: string };
 };
 
-/** One Write through the store: the authority behind every editor gesture and window action. */
-export async function writeDeck(input: WriteDeckInput): Promise<WriteDeckResult> {
-  const result = readWriteDeckAnswer(await writeDeckFn({ data: JSON.stringify(input) }));
-  if (result.ok && result.created === true && typeof window !== 'undefined') {
-    const detail: DeckCreatedDetail = {
-      deckId: input.deckId,
-      revision: result.revision,
-      ...(result.link === undefined ? {} : { link: result.link }),
-    };
-    window.dispatchEvent(new CustomEvent(DECK_CREATED_EVENT, { detail }));
-  }
-  return result;
-}
-
-const saveVersionFn = createServerFn({ method: 'POST' })
+export const saveVersionFn = createServerFn({ name: 'write.saveVersion', method: 'POST' })
   .validator((raw: string) => {
     const input = parseJsonInput<{ deckId: unknown; author: unknown; note: unknown }>(raw);
     if (typeof input.note !== 'string' || input.note.trim() === '') {
@@ -1190,16 +1134,7 @@ const saveVersionFn = createServerFn({ method: 'POST' })
     return JSON.stringify(await deckRoom.store.saveVersion(author, data.note));
   });
 
-/** version.save: a named version at the current revision. */
-export async function saveVersion(input: {
-  deckId: string;
-  author: Author;
-  note: string;
-}): Promise<Version> {
-  return JSON.parse(await saveVersionFn({ data: JSON.stringify(input) })) as Version;
-}
-
-const listVersionsFn = createServerFn({ method: 'GET' })
+export const listVersionsFn = createServerFn({ name: 'write.listVersions', method: 'GET' })
   .validator((raw: string) => {
     const input = parseJsonInput<{ deckId: unknown }>(raw);
     return { deckId: requireSlug(input.deckId, 'deckId') };
@@ -1211,11 +1146,6 @@ const listVersionsFn = createServerFn({ method: 'GET' })
     return JSON.stringify(await versionsForReader(data.deckId, identity, versions));
   });
 
-/** version.list: every log entry, oldest first; the server log the undo spec counts. */
-export async function listVersions(input: { deckId: string }): Promise<Version[]> {
-  return JSON.parse(await listVersionsFn({ data: JSON.stringify(input) })) as Version[];
-}
-
 export type LeaseSlideInput = {
   deckId: string;
   slideId: string;
@@ -1225,7 +1155,7 @@ export type LeaseSlideInput = {
   release?: boolean;
 };
 
-const leaseSlideFn = createServerFn({ method: 'POST' })
+export const leaseSlideFn = createServerFn({ name: 'write.leaseSlide', method: 'POST' })
   .validator((raw: string): LeaseSlideInput => {
     const input = parseJsonInput<Untrusted<LeaseSlideInput>>(raw);
     return {
@@ -1265,8 +1195,3 @@ const leaseSlideFn = createServerFn({ method: 'POST' })
     });
     return JSON.stringify(lease);
   });
-
-/** slide.lease: take, renew or release the author's advisory lease on a slide (SPEC 6.7). */
-export async function leaseSlide(input: LeaseSlideInput): Promise<Lease> {
-  return JSON.parse(await leaseSlideFn({ data: JSON.stringify(input) })) as Lease;
-}

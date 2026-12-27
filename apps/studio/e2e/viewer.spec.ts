@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { LEAD_CARDS } from '@turboslide/chrome/shell-data';
+
 // MILESTONES M1 acceptance, viewer.spec.ts: open /deck/gt-brand, press g, b,
 // d, p, type digits and Enter, and assert the mode, the theme, the present
 // state and the active slide; /embed/gt-brand posts { type: 'gt-deck-slide',
@@ -83,7 +85,9 @@ test('digits then Enter go to a slide by number and write the stable hash', asyn
   const body = page.locator('body');
   const target = total >= 12 ? 12 : total;
   for (const digit of String(target)) await body.press(digit);
-  await expect(page.locator('.pt-toast')).toHaveText(`Slide ${target}, press Enter`);
+  await expect(page.locator('[data-control="snackbar"] .ts-snackbar-text')).toHaveText(
+    `Slide ${target}, press Enter`,
+  );
   await body.press('Enter');
   await expect(shell).toHaveAttribute('data-index', String(target - 1));
   const active = await shell.getAttribute('data-active');
@@ -177,44 +181,44 @@ test('the embed posts gt-deck-slide on navigation and applies gt-theme', async (
     .toBe(`#${total > 1 ? 2 : 1}`);
 });
 
-test('the document carries the first slide alone and the deferred slides arrive; the twins are not fetched again on a second visit (SPEC-4 3.11, 4.5)', async ({
+test('the document carries the lead slides alone and the deferred slides arrive; the twins are not fetched again on a second visit (SPEC-4 3.11, 4.5)', async ({
   page,
 }) => {
-  /* the server's HTML: one rendered slide section and no other slide's markup, plain or encoded
-     in a stream script (the first build streamed the other slides inside the document as the
-     loader's deferred promise, which made the document 481 KB; VERIFICATION-4 finding 6). The
-     second slide's id is read from the sidebar rows the document carries. */
+  /* the server's HTML: the lead slides' sections (the first LEAD_CARDS, which the stage and the
+     sidebar's first cards draw from the document; docs/rebuild/lane-6.md P1) and no later slide's
+     markup, plain or encoded in a stream script (the first build streamed the other slides inside
+     the document as the loader's deferred promise, which made the document 481 KB;
+     VERIFICATION-4 finding 6). The stage draws the first slide and the sidebar clones the lead,
+     so the document holds 1 + min(LEAD_CARDS, total) sections over min(LEAD_CARDS, total) slide
+     ids. The ids are read from the sidebar rows the document carries, one row per slide. */
   const html = await (await page.request.get(DECK)).text();
-  expect((html.match(/<section class="slide/g) ?? []).length).toBe(1);
   const rowIds = [...html.matchAll(/class="pt-orow[^"]*"[^>]*data-id="([^"]+)"/g)].map((m) => m[1]);
-  console.log(`viewer document: ${html.length} bytes, ${rowIds.length} sidebar rows`);
-  const second = rowIds[1];
-  if (second !== undefined) {
-    expect(html).not.toContain(`data-slide="${second}"`);
-    expect(html).not.toContain(`data-slide=\\"${second}\\"`);
+  const sectionIds = new Set(
+    [...html.matchAll(/<section class="slide[^"]*"[^>]*\sdata-slide="([^"]+)"/g)].map((m) => m[1]),
+  );
+  const drawn = `${rowIds.length} sidebar rows, ${sectionIds.size} slides drawn`;
+  console.log(`viewer document: ${html.length} bytes, ${drawn}`);
+  expect((html.match(/<section class="slide/g) ?? []).length).toBe(
+    1 + Math.min(LEAD_CARDS, rowIds.length),
+  );
+  expect([...sectionIds].sort()).toEqual(rowIds.slice(0, LEAD_CARDS).sort());
+  const firstDeferred = rowIds[LEAD_CARDS];
+  if (firstDeferred !== undefined) {
+    expect(html).not.toContain(`data-slide="${firstDeferred}"`);
+    expect(html).not.toContain(`data-slide=\\"${firstDeferred}\\"`);
   }
   /* on the page the other slides arrive through one getDeckSlides request the viewer sends after
      it mounts (components/DeckViewer.tsx), and a later slide's sheet renders its markup. The
-     server function's id in the URL is opaque (a base64 descriptor on the dev server, a hash in
-     the build), so the answer is recognised by its shape in the router's serializer form: an
-     object whose keys are `revision` and `html`, the html object keyed by slide id. */
+     request is `GET /api/s/decks.getDeckSlides` and its answer is `{ v: { revision, html } }`,
+     the html object keyed by slide id (`v` is null for a deck the reader cannot open). */
   const slideAnswers: { status: number; cache: string | undefined; slides: number }[] = [];
-  const slidesIn = (node: unknown): number | null => {
-    if (node === null || typeof node !== 'object') return null;
-    const record = node as { p?: { k?: unknown; v?: unknown[] } };
-    const keys = record.p?.k;
-    if (Array.isArray(keys) && keys[0] === 'revision' && keys[1] === 'html') {
-      const html = record.p?.v?.[1] as { p?: { k?: unknown } } | undefined;
-      return Array.isArray(html?.p?.k) ? html.p.k.length : 0;
-    }
-    for (const child of record.p?.v ?? []) {
-      const found = slidesIn(child);
-      if (found !== null) return found;
-    }
-    return null;
+  const slidesIn = (body: unknown): number | null => {
+    const value = (body as { v?: { html?: unknown } | null } | null)?.v;
+    if (value === null || value === undefined || typeof value.html !== 'object') return null;
+    return value.html === null ? 0 : Object.keys(value.html).length;
   };
   page.on('response', (response) => {
-    if (!response.url().includes('/_serverFn/')) return;
+    if (new URL(response.url()).pathname !== '/api/s/decks.getDeckSlides') return;
     void response
       .json()
       .then((body: unknown) => {
@@ -230,7 +234,8 @@ test('the document carries the first slide alone and the deferred slides arrive;
   });
   const total = await openDeck(page);
   const shell = page.locator('.pt-viewer:not(.ts-skeleton)');
-  const target = Math.min(total, 3);
+  /* a slide after the lead, whose markup only the request brings */
+  const target = total > LEAD_CARDS ? Math.min(total, LEAD_CARDS + 2) : Math.min(total, 3);
   for (const digit of String(target)) await page.locator('body').press(digit);
   await page.locator('body').press('Enter');
   await expect(shell).toHaveAttribute('data-index', String(target - 1));
@@ -244,28 +249,48 @@ test('the document carries the first slide alone and the deferred slides arrive;
   await expect(sheet).toBeVisible({ timeout: 15_000 });
   const laterHtml = await sheet.evaluate((el) => el.innerHTML.length);
   expect(laterHtml).toBeGreaterThan(100);
-  if (total > 1) {
+  if (total > LEAD_CARDS) {
     /* one request, whatever the mount count (the viewer keeps the promise by its request key),
-       answering every slide but the first; the cache header's value depends on how this reader
+       answering every slide after the lead; the cache header's value depends on how this reader
        reached the deck (server/decks.ts setDeckCacheHeader), so it is printed and not asserted */
     await expect.poll(() => slideAnswers.length).toBe(1);
     expect(slideAnswers[0]?.status).toBe(200);
-    expect(slideAnswers[0]?.slides).toBe(total - 1);
+    expect(slideAnswers[0]?.slides).toBe(total - LEAD_CARDS);
     console.log(`getDeckSlides: cache-control ${slideAnswers[0]?.cache ?? '(none)'}`);
+  } else {
+    /* a deck no longer than the lead is whole in the document and sends no request */
+    await page.waitForTimeout(1_000);
+    expect(slideAnswers).toHaveLength(0);
   }
-  /* the twins on a second visit in the same context (SPEC-4 4.5): the deck's assets come from the
-     browser's cache, none with bytes on the wire */
+  /* the twins on a second visit in the same context (SPEC-4 4.5): the deck's assets the first
+     visit loaded come from the browser's cache, none with bytes on the wire. A sidebar copy still
+     loading when the navigation below starts is cut off, has no resource entry and is fetched on
+     the second visit for the first time, so the assertion reads the first visit's entries
+     (docs/rebuild/lane-1.md) */
+  const loaded = new Set(
+    await page.evaluate(() =>
+      (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+        .filter((entry) => entry.name.includes('/decks/gt-brand/assets/'))
+        .map((entry) => entry.name),
+    ),
+  );
   await page.goto(DECK);
   await expect(page.locator('.pt-viewer:not(.ts-skeleton)')).toHaveAttribute('data-settled', '');
   await page.waitForTimeout(500);
   const twins = await page.evaluate(() =>
     (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
       .filter((entry) => entry.name.includes('/decks/gt-brand/assets/'))
-      .map((entry) => ({ name: entry.name.split('/').pop(), transfer: entry.transferSize })),
+      .map((entry) => ({
+        url: entry.name,
+        name: entry.name.split('/').pop(),
+        transfer: entry.transferSize,
+      })),
   );
-  console.log(`twins on the second visit: ${JSON.stringify(twins)}`);
-  expect(twins.length).toBeGreaterThan(0);
-  expect(twins.filter((twin) => twin.transfer > 0)).toEqual([]);
+  const shown = twins.map((twin) => ({ name: twin.name, transfer: twin.transfer }));
+  console.log(`twins on the second visit: ${JSON.stringify(shown)}`);
+  const again = twins.filter((twin) => loaded.has(twin.url));
+  expect(again.length).toBeGreaterThan(0);
+  expect(again.filter((twin) => twin.transfer > 0).map((twin) => twin.name)).toEqual([]);
 });
 
 test('the agent surface answers', async ({ request }) => {

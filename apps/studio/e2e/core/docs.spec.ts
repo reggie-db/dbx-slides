@@ -149,7 +149,20 @@ type View = {
 
 async function viewOf(page: Page): Promise<View> {
   return page.evaluate(() => {
-    const q = (selector: string): HTMLElement | null => document.querySelector(selector);
+    /* the first match outside a page Next keeps mounted and hidden after a client navigation
+       (cacheComponents: the previous route stays in React's Activity, its root display none) */
+    const q = (selector: string): HTMLElement | null =>
+      [...document.querySelectorAll<HTMLElement>(selector)].find(
+        (el) => el.closest('[style*="display: none"]') === null,
+      ) ?? null;
+    /* the page on screen: a hidden page keeps its title, toc, tools and pager in the document, so
+       every part of a page is read inside the one page that draws a box */
+    const shownPage =
+      [...document.querySelectorAll<HTMLElement>('[data-control="docs.page"]')].find(
+        (el) => el.getClientRects().length > 0,
+      ) ?? null;
+    const inPage = (selector: string): HTMLElement | null =>
+      shownPage?.querySelector<HTMLElement>(selector) ?? null;
     const shown = (element: Element | null): boolean => {
       if (!(element instanceof HTMLElement)) return false;
       const style = getComputedStyle(element);
@@ -160,7 +173,7 @@ async function viewOf(page: Page): Promise<View> {
       element === null ? 'absent' : getComputedStyle(element).borderTopLeftRadius;
     const radii: { name: string; radius: string }[] = [];
     const add = (name: string, selector: string): void => {
-      const element = document.querySelector(selector);
+      const element = q(selector);
       if (element !== null && shown(element)) radii.push({ name, radius: radius(element) });
     };
     add('button 6', '[data-control="docs.copyPage"]');
@@ -176,9 +189,10 @@ async function viewOf(page: Page): Promise<View> {
     add('tab 0', '.ts-docs-tab');
     add('row 0', '.ts-docs-nav-link');
     add('toc 0', '.ts-docs-toc a');
-    /* a shadow with an offset or a blur, anywhere in the page */
+    /* a shadow with an offset or a blur on anything drawn */
     const shadows: string[] = [];
     for (const element of document.querySelectorAll('*')) {
+      if (element.getClientRects().length === 0) continue;
       const value = getComputedStyle(element).boxShadow;
       if (value === 'none' || value === '') continue;
       for (const layer of value.split(/,(?![^(]*\))/)) {
@@ -196,8 +210,8 @@ async function viewOf(page: Page): Promise<View> {
     ].map((label) => label.textContent?.trim() ?? '');
     const current = q('[data-control="docs.nav"] [aria-current="page"] .ts-docs-nav-name');
     const side = q('.ts-docs-side');
-    const tools = q('[data-control="docs.tools"]');
-    const article = q('.ts-docs-article');
+    const tools = inPage('[data-control="docs.tools"]');
+    const article = inPage('.ts-docs-article');
     return {
       bar: q('.ts-docs .site-bar-row')?.getBoundingClientRect().height ?? 0,
       lockup: shown(q('.ts-docs .site-bar .site-lockup')),
@@ -213,19 +227,19 @@ async function viewOf(page: Page): Promise<View> {
       contents: shown(q('[data-control="docs.contents"]')),
       groups,
       current: current?.textContent?.trim() ?? null,
-      h1: q('.ts-docs-title')?.textContent?.trim() ?? '',
-      lead: q('.ts-docs-lead')?.textContent?.trim() ?? '',
-      copyPage: shown(q('[data-control="docs.copyPage"]')),
+      h1: inPage('.ts-docs-title')?.textContent?.trim() ?? '',
+      lead: inPage('.ts-docs-lead')?.textContent?.trim() ?? '',
+      copyPage: shown(inPage('[data-control="docs.copyPage"]')),
       article: article?.getBoundingClientRect().width ?? 0,
-      toc: shown(q('[data-control="docs.toc"]')),
-      tocItems: document.querySelectorAll('[data-control="docs.toc"] li').length,
+      toc: shown(inPage('[data-control="docs.toc"]')),
+      tocItems: shownPage?.querySelectorAll('[data-control="docs.toc"] li').length ?? 0,
       toolsBeside:
         tools !== null &&
         article !== null &&
         tools.getBoundingClientRect().left > article.getBoundingClientRect().right,
       pager: {
-        previous: shown(q('[data-control="docs.previous"]')),
-        next: shown(q('[data-control="docs.next"]')),
+        previous: shown(inPage('[data-control="docs.previous"]')),
+        next: shown(inPage('[data-control="docs.next"]')),
       },
       footer: shown(q('[data-control="site.foot.lockup"]')),
       radii,
@@ -233,7 +247,7 @@ async function viewOf(page: Page): Promise<View> {
       scrollbar: window.innerWidth - document.documentElement.clientWidth,
       sideScroll: side?.classList.contains('pt-scroll') ?? false,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      brokenCode: [...document.querySelectorAll('code.is-short, code > .ts-docs-keep')]
+      brokenCode: [...(shownPage?.querySelectorAll('code.is-short, code > .ts-docs-keep') ?? [])]
         .filter((element) => element.getClientRects().length > 1)
         .map((element) => element.textContent ?? ''),
     };
@@ -328,12 +342,12 @@ row('help.docs.page', async () => {
       for (const [at, { url }] of pages.entries()) {
         if (at > 0) {
           /* the next page by its Next link, a client navigation */
-          await page.locator('[data-control="docs.next"]').click();
+          await page.locator('[data-control="docs.next"]:visible').click();
           await page.waitForURL((address) => address.pathname.replace(/\/$/, '') === url, {
             timeout: 60_000,
           });
         }
-        await expect(page.locator('.ts-docs-title')).toHaveText(pages[at]?.title ?? '', {
+        await expect(page.locator('.ts-docs-title:visible')).toHaveText(pages[at]?.title ?? '', {
           timeout: 60_000,
         });
         await settled(page);
@@ -381,12 +395,12 @@ row('help.docs.page', async () => {
     await hydrated(page);
     for (const [at, { url, title: name }] of pages.entries()) {
       if (at > 0) {
-        await page.locator('[data-control="docs.next"]').click();
+        await page.locator('[data-control="docs.next"]:visible').click();
         await page.waitForURL((address) => address.pathname.replace(/\/$/, '') === url, {
           timeout: 60_000,
         });
       }
-      await expect(page.locator('.ts-docs-title')).toHaveText(name, { timeout: 60_000 });
+      await expect(page.locator('.ts-docs-title:visible')).toHaveText(name, { timeout: 60_000 });
       await settled(page);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -395,13 +409,68 @@ row('help.docs.page', async () => {
         faults.push(`${url} at ${width}: the document is ${overflow} px wider than the window`);
     }
   }
-  /* a miss under /docs: the docs layout with the three closest pages, 404 */
+  /* a miss under /docs: the docs layout with the three closest pages, 404 and never cached. The
+     proxy answers it with the miss's prerender (proxy.ts, docs/page-urls.ts DOCS_MISS_URL), so the
+     policy admits its scripts on every load: the second load of one address too, where the page
+     rendered on request had cached the first load's nonce. The rows rank the address asked for,
+     not the prerender's, and the prerender's own address is a miss as well */
   const miss = await open(1440, 'light');
-  const response = await miss.goto('/docs/editr');
-  expect(response?.status(), 'the miss answers 404').toBe(404);
-  await expect(miss.locator('[data-control="docs.miss"]')).toBeVisible();
-  await expect(miss.locator('[data-control="docs.nav"]')).toBeVisible();
-  await expect(miss.locator('[data-control="docs.miss.page"]')).toHaveCount(3);
+  await miss.addInitScript(() => {
+    const refused: string[] = [];
+    Object.assign(window, { __cspRefused: refused });
+    document.addEventListener('securitypolicyviolation', (event) => {
+      refused.push(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  const misses: [string, string | null][] = [
+    ['/docs/editr', '/docs/editor'],
+    ['/docs/editr', '/docs/editor'],
+    ['/docs/agents/mpc', '/docs/agents/mcp'],
+    ['/docs/_miss', null],
+  ];
+  for (const [address, first] of misses) {
+    const response = await miss.goto(address);
+    expect(response?.status(), `${address} answers 404`).toBe(404);
+    expect(response?.headers()['cache-control'], `${address} is never cached`).toBe(
+      'private, no-store',
+    );
+    await hydrated(miss);
+    await expect(miss.locator('[data-control="docs.miss"]')).toBeVisible();
+    await expect(miss.locator('[data-control="docs.nav"]')).toBeVisible();
+    await expect(miss.locator('[data-control="docs.miss.page"]')).toHaveCount(3);
+    if (first !== null)
+      await expect(
+        miss.locator('[data-control="docs.miss.page"]').first(),
+        `${address} ranks ${first} first`,
+      ).toHaveAttribute('href', first);
+    const refused = await miss.evaluate(
+      () => (window as unknown as { __cspRefused: string[] }).__cspRefused,
+    );
+    expect(refused, `${address}: the policy refused nothing`).toEqual([]);
+  }
+  /* the rows fill after hydration into a list that already holds their height (docs.css
+     `docs.miss.list`), so the footer does not move: at 390, where it is in view, the layout shift
+     after 3 s is at most 0.01 */
+  const narrow = await open(390, 'light');
+  await narrow.addInitScript(() => {
+    const shift = { total: 0 };
+    Object.assign(window, { __shift: shift });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+      })[])
+        if (!entry.hadRecentInput) shift.total += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await narrow.goto('/docs/editr');
+  await expect(narrow.locator('[data-control="docs.miss.page"]')).toHaveCount(3);
+  await narrow.waitForTimeout(3000);
+  const shift = await narrow.evaluate(
+    () => (window as unknown as { __shift: { total: number } }).__shift.total,
+  );
+  readings.push(`the miss at 390: layout shift ${shift.toFixed(4)}`);
+  expect(shift, 'the miss fills its rows without moving the footer').toBeLessThanOrEqual(0.01);
   test.info().annotations.push({ type: 'measure', description: readings.join(' | ') });
   expect(faults, faults.join('\n')).toEqual([]);
 });
@@ -660,7 +729,11 @@ row('help.docs.prerendered', async () => {
     }));
     const response = await off.goto(url);
     const cache = response?.headers()['cache-control'] ?? '(none)';
-    if (cache !== homeCache) faults.push(`${url}: cache-control ${cache}, /home ${homeCache}`);
+    /* off Vercel a docs page still names the CDN rule a deployment takes off the answer
+       (docs/SPEED.md step 1), and `next start` writes its own on /home */
+    const kept = response?.headers()['vercel-cdn-cache-control'] !== undefined;
+    if (cache !== homeCache && !(kept && cache === 'public, max-age=0, must-revalidate'))
+      faults.push(`${url}: cache-control ${cache}, /home ${homeCache}`);
     const got = await off.evaluate(() => ({
       title: document.querySelector('.ts-docs-title')?.textContent?.trim() ?? '',
       lead: document.querySelector('.ts-docs-lead')?.textContent?.trim() ?? '',
@@ -685,11 +758,9 @@ row('help.docs.prerendered', async () => {
   expect(faults, faults.join('\n')).toEqual([]);
 });
 
-/** A request the nav-client row counts: a script, a document, a server function. */
-function kindOf(request: Request): 'serverFn' | 'staticCache' | 'document' | 'script' | null {
-  const url = request.url();
-  if (url.includes('/_serverFn')) return 'serverFn';
-  if (url.includes('/__tsr/staticServerFnCache')) return 'staticCache';
+/** A request the nav-client row counts: a script, a document, a server function (`/api/s/`). */
+function kindOf(request: Request): 'serverFn' | 'document' | 'script' | null {
+  if (new URL(request.url()).pathname.startsWith('/api/s/')) return 'serverFn';
   if (request.resourceType() === 'document') return 'document';
   if (request.resourceType() === 'script') return 'script';
   return null;
@@ -723,15 +794,14 @@ row('help.docs.nav-client', async () => {
     await page.waitForURL((address) => address.pathname.replace(/\/$/, '') === to.url, {
       timeout: 60_000,
     });
-    await expect(page.locator('.ts-docs-title')).toHaveText(to.title, { timeout: 60_000 });
+    await expect(page.locator('.ts-docs-title:visible')).toHaveText(to.title, { timeout: 60_000 });
     await page.waitForLoadState('networkidle');
     page.off('request', listen);
     const faults: string[] = [];
     const scripts = seen.filter((request) => kindOf(request) === 'script');
     for (const request of seen) {
       const kind = kindOf(request);
-      if (kind === 'serverFn' || kind === 'staticCache' || kind === 'document')
-        faults.push(`${kind} ${request.url()}`);
+      if (kind === 'serverFn' || kind === 'document') faults.push(`${kind} ${request.url()}`);
     }
     /* that page's chunk alone: one script on a build, the page's MDX module and nothing else on
        the dev server */
@@ -750,7 +820,7 @@ row('help.docs.nav-client', async () => {
     });
   };
   if (next !== undefined)
-    await step('Next', next, () => page.locator('[data-control="docs.next"]').click());
+    await step('Next', next, () => page.locator('[data-control="docs.next"]:visible').click());
   if (other !== undefined)
     await step('the sidebar', other, () =>
       page.locator(`[data-control="docs.nav"] a[href="${other.url}"]`).click(),

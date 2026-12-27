@@ -8,9 +8,9 @@ export function documentRoute(
   path: string,
   doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
 ): string {
-  if (!doc?.querySelector('base[href]') || !path.startsWith('/') || path.startsWith('//')) {
-    return path;
-  }
+  if (!path.startsWith('/') || path.startsWith('//')) return path;
+  // a test's stub document may carry listeners alone
+  if (typeof doc?.querySelector !== 'function' || !doc.querySelector('base[href]')) return path;
   return new URL(`.${path}`, doc.baseURI).href;
 }
 

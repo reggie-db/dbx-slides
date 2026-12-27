@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 
 import { resolveSlideHash, writeSlideHash } from '@turboslide/viewer/hash';
 import type { SlideHashForm } from '@turboslide/viewer/hash';
+import { MOTION } from '@turboslide/theme/scale';
 import { motionReduced } from '@turboslide/viewer/reduce-motion';
 import { toggleTheme } from '@turboslide/viewer/theme';
 
@@ -29,8 +30,8 @@ import type {
 } from './shell-data';
 import { Sidebar } from './Sidebar';
 import type { SidebarEdit, SidebarFilter } from './Sidebar';
-import { useSnackbar } from './Snackbar';
-import { Toast, useToast } from './Toast';
+import { notify } from './notice';
+import { Snackbar, useSnackbar } from './Snackbar';
 import { Toolbar } from './Toolbar';
 import { useShellKeys } from './useShellKeys';
 
@@ -44,13 +45,6 @@ const SIDEBAR_KEY = 'gt-shell-sb';
 /** The sidebar density preference, shared by every shell. */
 const DENSITY_KEY = 'gt-shell-density';
 
-/** The shells that have shown the first-visit hint, comma separated. */
-const HINT_KEY = 'gt-shell-hint';
-
-/** The first-visit toast (directive 7.4) and how long it holds. */
-const HINT_TEXT = 'Arrow keys move. Press ? for every shortcut.';
-const HINT_HOLD_MS = 5000;
-
 /** At or below this width the sidebar is an overlay and the sheet pad shrinks. */
 const NARROW_PX = 900;
 
@@ -61,9 +55,9 @@ const PHONE_PX = 600;
 const EDGE_PX = 24;
 const SWIPE_PX = 40;
 
-/** Motion lengths, matching the --pt-dur-* tokens in tokens.css (directive 7.4). */
-const SB_MS = 220;
-const ENTER_MS = 200;
+/** Motion lengths: the sidebar column's spring and a view's entry (MOTION of the theme's scale, the --pt-dur-* tokens). */
+const SB_MS = MOTION.springMs;
+const ENTER_MS = MOTION.viewInMs;
 
 /** Why the sidebar column is moving; ViewerShell.css keys the content fade on it. */
 type SidebarMotion = 'open' | 'close' | 'density';
@@ -190,6 +184,9 @@ function store(key: string, value: string): void {
   }
 }
 
+/** The stage box before the shell has booted; until it is measured the sheet fits in CSS. */
+const UNMEASURED: StageSize = { width: 0, height: 0 };
+
 function isNarrow(): boolean {
   return window.innerWidth <= NARROW_PX;
 }
@@ -262,18 +259,17 @@ export function ViewerShell({
   const stageRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const filter = useRef<SidebarFilter>({ active: false, clear: () => undefined });
-  const toast = useToast();
   const snackbar = useSnackbar();
   const editorInput = editor;
   const isEditor = editorInput !== undefined;
-  /* the editor's messages go to the snackbar (SPEC 1.1), the tab's sentence with its button
-     (docs/SITE.md D10); the viewer keeps its toast */
+  /* every message goes to the one notice region (docs/REBUILD.md G7; SPEC 1.1); the editor's
+     carry the tab's sentence with its button (docs/SITE.md D10) */
   const sayNow = isEditor
     ? (msg: string) => {
         const snack = tabSnack(editorInput.tabOnly, msg);
         snackbar.show(snack.text, snack.action);
       }
-    : toast.say;
+    : (msg: string, hold?: number) => void notify(msg, hold === undefined ? {} : { hold });
   const sayRef = useRef(sayNow);
   sayRef.current = sayNow;
 
@@ -452,7 +448,7 @@ export function ViewerShell({
   /* presenting keeps the sheet that is up: only the grid, which has no sheet,
      hands over to the slide; the list leaves with the chrome and comes back with it, at once:
      the column's width animation refit the stage and rasterized the slide again on every frame
-     of its 220 ms (ViewerShell.css), while the toolbar left at once anyway, so the show starts
+     of its spring (ViewerShell.css), while the toolbar left at once anyway, so the show starts
      and ends as one cut and the stage refits once (the slide motion round) */
   const setPresent = (on: boolean) => {
     if (on === presentRef.current) return;
@@ -517,13 +513,8 @@ export function ViewerShell({
     setSidebarOpen(startNarrow ? false : load(SIDEBAR_KEY) !== '0');
     setBooted(true);
 
-    /* the first visit to a viewer shell: the toast names the arrows and the help key (the editor
-       shows no first visit toast, gslides-parity SPEC 11.3) */
-    const seen = (load(HINT_KEY) ?? '').split(',').filter(Boolean);
-    if (!seen.includes(id) && !isEditor) {
-      store(HINT_KEY, [...seen, id].join(','));
-      sayRef.current(HINT_TEXT, HINT_HOLD_MS);
-    }
+    /* no first visit hint (docs/REBUILD.md P3, G9): the toolbar's Help key (`?`) names every key,
+       and its tooltip carries the chord, so the line that repeated it on the first view is gone */
 
     const onHash = () => {
       const next = resolveSlideHash(
@@ -663,7 +654,14 @@ export function ViewerShell({
     ],
   );
 
-  const stage: StageState = useMemo(() => ({ stageSize }), [stageSize]);
+  /* the stage box reaches the sheet once the mount effect has applied the width rule (booted):
+     a server rendered shell hydrates (docs/rebuild/lane-1.md), and its first measure reached the
+     page one commit before the effect's narrow, so at 390 wide the sheet showed at the wide pad
+     and moved to the narrow pad on the next commit (the layout shift audit's E2) */
+  const stage: StageState = useMemo(
+    () => ({ stageSize: booted ? stageSize : UNMEASURED }),
+    [booted, stageSize],
+  );
 
   useShellKeys(state, {
     enabled: !isEditor,
@@ -810,7 +808,7 @@ export function ViewerShell({
           </section>
         </div>
         <HelpCard />
-        <Toast message={toast.message} on={toast.on} />
+        <Snackbar />
         {/* the one preview layer (directive 8.6): every data-preview under the shell opens its clone here */}
         <PreviewLayer resolve={resolvePreview} />
       </StageContext>

@@ -23,9 +23,13 @@ describe('hardening PS#9: the identity cookie on documents and server functions 
   });
 
   it('mints on a server function, whatever its method', () => {
-    const path = '/_serverFn/abc123';
+    const path = '/api/s/readDeck';
     expect(mintsIdentityCookie(request(path, { method: 'POST' }), path)).toBe(true);
     expect(mintsIdentityCookie(request(path), path)).toBe(true);
+  });
+
+  it('mints on the opening page’s exchange of a share link, which the kept page never does', () => {
+    expect(mintsIdentityCookie(request('/s/open', { method: 'POST' }), '/s/open')).toBe(true);
   });
 
   it('mints nothing for a contract, a file, an API route or a fetch', () => {

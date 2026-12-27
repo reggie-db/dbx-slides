@@ -462,7 +462,7 @@ describe('the editor shell in its default state', () => {
         shell={shellState()}
         input={input({
           notice: {
-            message: { id: 1, text: 'The presentation could not be saved' },
+            text: 'The presentation could not be saved',
             tone: 'error',
           },
         })}
