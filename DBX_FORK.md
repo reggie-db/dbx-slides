@@ -38,6 +38,11 @@ typechecks, its focused tests pass, and the CLI builds. Conflicts remain visible
 request for manual resolution. The workflow never merges the pull request or writes directly to
 `main`.
 
+The workflow token may not push commits that change files under `.github/workflows`. When upstream
+changes one, `automation/upstream-sync` holds an empty commit on `main` instead of the upstream
+commits, and the pull request says so. Merge the named upstream commit into a topic branch from
+`main` and open a pull request from that branch.
+
 All other work uses a topic branch and a pull request into `main`. The `check` workflow runs on
 pull requests, merge-queue commits, and pushes to `main`.
 
