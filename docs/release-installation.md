@@ -54,14 +54,10 @@ release before any new tag or publication.
 provenance, using `NPM_TOKEN` when present in the repository secrets or OIDC trusted
 publishing (`id-token: write`) when no token is configured. Retries compare the existing npm tarball's integrity;
 they never overwrite an npm version or move a release tag. npm publication accepts only the
-newest stable `vX.Y.Z` tag. Legacy and prerelease tags are GitHub-only. An existing version's
-matching integrity does not complete a release: the workflow also assigns `latest`, checks the
-registry tag, and installs the exact version with Bun in a clean disposable consumer against
-the public registry. npm may acknowledge a publish or tag update before processing completes.
-The workflow waits up to eight minutes for matching metadata and fresh installs. An integrity
-mismatch fails immediately; expiry of the availability window fails without republishing.
-Verification uses separate empty caches for pinned and unpinned installs. A corporate mirror's
-metadata can differ from public npm; local mirror queries alone do not verify public availability.
+newest stable `vX.Y.Z` tag. Legacy and prerelease tags are GitHub-only. A new version is
+published as `latest`; a retry of an existing version checks its integrity and reassigns
+`latest`. An integrity mismatch fails immediately. The workflow finishes once npm accepts the
+publish and does not wait for the version to become installable, which can take a few minutes.
 Changing `latest` does not upgrade consumers whose manifest or lockfile pins an older version.
 
 Set `publish_npm=false` when dispatching `release.yml` to publish GitHub assets without
