@@ -4,6 +4,7 @@
 // showing the hashed slide and stamping data-ts-ready), so a renderer error stops the run before
 // a browser starts; then one browser with one page per theme shows each slide by hash and shoots. Exit 1 on any page error.
 // The overflow list prints as `slideId#blockId x,y wxh`.
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,7 +20,14 @@ import { loadPurifierFor } from '@turboslide/render/sanitize/html';
 
 import { flagBoolean, flagList, flagNumber, flagString } from '../args.ts';
 import type { CommandContext } from '../context.ts';
-import { derivedDir, findDeckDir, loadDeck, resolveOut, writeJson } from '../deck-files.ts';
+import {
+  derivedDir,
+  findDeckDir,
+  loadDeck,
+  readRenderRecords,
+  resolveOut,
+  writeJson,
+} from '../deck-files.ts';
 import { renderThemeDocument, slideHash } from '../deps/render.ts';
 import { EXIT, UsageError } from '../exit.ts';
 import { selectSlides } from '../select.ts';
@@ -36,7 +44,18 @@ type Job = {
 /** The render surface stamps this when fonts, images and dither canvases are in place (render/runtime.ts). */
 export const READY_SELECTOR = 'html[data-ts-ready="1"]';
 
-export async function render(ctx: CommandContext): Promise<number> {
+export type RenderCommandOptions = {
+  /**
+   * Keep earlier records of this deck revision for slides this run does not render, so callers
+   * that share a render directory do not drop each other's records from render.json.
+   */
+  keepRevision?: boolean;
+};
+
+export async function render(
+  ctx: CommandContext,
+  options: RenderCommandOptions = {},
+): Promise<number> {
   const dir = findDeckDir(ctx.cwd, flagString(ctx.args, 'deck'), ctx.env);
   const loaded = loadDeck(dir);
   // DOMPurify, not the regular expressions alone, for a deck that holds markup (docs/html-layers.md 3)
@@ -133,7 +152,20 @@ export async function render(ctx: CommandContext): Promise<number> {
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
-  await writeJson(join(outDir, 'render.json'), records);
+  const recordsPath = join(outDir, 'render.json');
+  if (options.keepRevision) {
+    // Read and write without yielding, so concurrent renders in one process cannot interleave.
+    const kept = readRenderRecords(recordsPath).filter(
+      (earlier) =>
+        earlier.deckId === loaded.deck.id &&
+        earlier.revision === loaded.deck.revision &&
+        !records.some((r) => r.slideId === earlier.slideId && r.theme === earlier.theme),
+    );
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(recordsPath, `${JSON.stringify([...records, ...kept], null, 2)}\n`);
+  } else {
+    await writeJson(recordsPath, records);
+  }
   const overflow = records.flatMap((r) =>
     r.overflow.map((o) => `${formatOverflow(r.slideId, o)} [${r.theme}]`),
   );

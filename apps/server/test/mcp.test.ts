@@ -175,6 +175,34 @@ test('renders slides and contact sheets through the native MCP server', async ()
   expect(mapResource.contents[0]).toMatchObject({ text: expect.stringContaining('"title"') });
 });
 
+test('keeps earlier renders of the same revision when another slide is rendered', async () => {
+  const { url } = await fixture();
+  const { client } = await connect(url, 'alice');
+  const render = (slideId: string, format: 'png' | 'jpg') =>
+    client.callTool({
+      name: 'deck_render',
+      arguments: { slideIds: [slideId], themes: ['light'], scale: 1, format },
+    });
+  const cells = async () => {
+    const sheet = await client.callTool({
+      name: 'deck_sheet',
+      arguments: { slideIds: ['title', 'thesis'], themes: ['light'], cols: 2, thumb: 320 },
+    });
+    expect(sheet.isError).toBeFalsy();
+    const { sheets } = sheet.structuredContent as {
+      sheets: { cells: { slideId: string }[] }[];
+    };
+    return sheets[0]!.cells.map((cell) => cell.slideId);
+  };
+
+  const [first, second] = await Promise.all([render('thesis', 'png'), render('title', 'jpg')]);
+  expect(first.isError).toBeFalsy();
+  // Each call still reports only what it rendered.
+  expect(second.structuredContent).toMatchObject({ records: [{ slideId: 'title' }] });
+  expect((second.structuredContent as { records: unknown[] }).records).toHaveLength(1);
+  expect(await cells()).toEqual(['title', 'thesis']);
+});
+
 test('reports readiness after native MCP discovery and does not probe again after success', async () => {
   const { server } = await fixture();
   const health = new URL(`.${VIEWER_PATHS.health}`, server.baseUrl);

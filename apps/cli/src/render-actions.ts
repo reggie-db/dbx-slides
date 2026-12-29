@@ -10,6 +10,7 @@ import { runActionCommand, slideIdsArgv } from './action-command.ts';
 import type { ActionCommandEnv, SlideIds } from './action-command.ts';
 import { render } from './commands/render.ts';
 import { sheet } from './commands/sheet.ts';
+import type { CommandContext } from './context.ts';
 import { readJson, readRenderRecords, resolveOut } from './deck-files.ts';
 
 export type RenderTheme = 'light' | 'dark';
@@ -48,7 +49,10 @@ export function registerRenderActions(dispatcher: Dispatcher, env: RenderActionE
     const fallback = renderDir(env);
     const outDir =
       out === undefined || env.prepareHosted ? fallback : resolveOut(env.cwd, out, fallback);
-    const { result } = await runActionCommand(env, render, [
+    // A hosted deck changes only through revisioned writes, and every caller shares one directory.
+    const command = (ctx: CommandContext) =>
+      render(ctx, { keepRevision: env.prepareHosted !== undefined });
+    const { result } = await runActionCommand(env, command, [
       ...slideIdsArgv(slideIds),
       '--deck',
       env.dir,
