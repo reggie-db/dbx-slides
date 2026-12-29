@@ -1,6 +1,6 @@
 // Loopback presentation server over the native renderer, editor and action dispatcher (SPEC 5.2, 5.3, 7.1).
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -30,7 +30,13 @@ import {
   registerRenderActions,
 } from '@turboslide/cli/render-actions';
 import type { RenderActionEnv } from '@turboslide/cli/render-actions';
-import { assetFiles, registerStoreActions } from '@turboslide/cli/store-actions';
+import {
+  assetFiles,
+  registerStoreActions,
+  slideImport,
+  type SlideImportInput,
+} from '@turboslide/cli/store-actions';
+import { assetRelative } from '@turboslide/store/store';
 import { createBatchExports, withBrowserSlot } from '@turboslide/export/batch/jobs';
 import { isJobId, JOB_MAX_AGE_MS } from '@turboslide/export/batch/plan';
 import { exportPptx } from '@turboslide/export/export-pptx';
@@ -483,6 +489,23 @@ export async function startServer(options: ServerOptions) {
           });
           registerStoreActions(dispatcher, deps);
           registerDeckActions(dispatcher, { ...deps, decksDir });
+          dispatcher.register('slide.import', async (raw, actionContext) => {
+            const input = raw as SlideImportInput;
+            if (input.sourceDeckId === id) {
+              throw new RangeError('Use slide duplication within one presentation.');
+            }
+            await refreshDecks();
+            const source = await ensureDeck(input.sourceDeckId);
+            const document = (await source.store.read()).document;
+            await ensureAssets();
+            return slideImport(deps, actionContext, input, {
+              document,
+              copyAsset: async (relative) => {
+                const path = join(source.directory, assetRelative(relative));
+                await store.putAsset(relative, readFileSync(path));
+              },
+            });
+          });
           registerBrandActions(dispatcher, deps);
           // Capture accepts caller-selected hosts and asset.dither reads local source paths.
           // Only expose operations that write through the scoped store and hosted intake.

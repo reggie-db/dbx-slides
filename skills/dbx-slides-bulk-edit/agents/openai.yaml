@@ -1,0 +1,5 @@
+interface:
+  display_name: 'Edit decks in bulk'
+  short_description: 'Add sections, combine decks and revise many slides'
+  brand_color: '#070707'
+  default_prompt: 'Use $dbx-slides-bulk-edit to update this presentation.'

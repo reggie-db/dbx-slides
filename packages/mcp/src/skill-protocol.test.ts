@@ -93,6 +93,8 @@ it('composes skill resources with deck resources and offers progressive read-onl
     'dbx-slides-presentation-design',
     'dbx-slides-business-value',
     'dbx-slides-verify',
+    'dbx-slides-bulk-edit',
+    'dbx-slides-whole-deck',
   ]) {
     expect(JSON.stringify(listed)).toContain(name);
   }

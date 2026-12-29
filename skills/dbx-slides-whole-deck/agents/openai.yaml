@@ -1,0 +1,5 @@
+interface:
+  display_name: 'Build a whole deck'
+  short_description: 'Plan and write every slide of a new deck in one pass'
+  brand_color: '#070707'
+  default_prompt: 'Use $dbx-slides-whole-deck to build this presentation.'

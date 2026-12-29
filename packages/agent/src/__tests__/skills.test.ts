@@ -29,6 +29,14 @@ const PUBLIC_SKILLS: Record<string, { reference: string; mentions: string[] }> =
     reference: 'workflow.md',
     mentions: ['targetDeck', 'baseRevision', 'deck_update_slide', 'dbx-slides-verify'],
   },
+  'dbx-slides-bulk-edit': {
+    reference: 'recipes.md',
+    mentions: ['native', 'targetDeck', 'baseRevision', 'deck_import_slides', 'deck_set_sections'],
+  },
+  'dbx-slides-whole-deck': {
+    reference: 'build.md',
+    mentions: ['native', 'targetDeck', 'baseRevision', 'editable'],
+  },
   'dbx-slides-presentation-design': {
     reference: 'layouts.md',
     mentions: ['reading order', 'native', 'editable'],

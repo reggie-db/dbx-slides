@@ -35,10 +35,12 @@ describe('repository skill registry', () => {
     expect(loaded.summaries().map(({ name }) => name)).toEqual([
       'dbx-slides-api',
       'dbx-slides-authoring',
+      'dbx-slides-bulk-edit',
       'dbx-slides-business-value',
       'dbx-slides-create',
       'dbx-slides-presentation-design',
       'dbx-slides-verify',
+      'dbx-slides-whole-deck',
     ]);
     const business = loaded.get('skill://dbx-slides-business-value/SKILL.md');
     expect(business.resources.some(({ uri }) => uri.endsWith('/references/catalog.json'))).toBe(

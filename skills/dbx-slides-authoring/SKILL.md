@@ -11,8 +11,8 @@ Use the connected server's discovered schemas (`dbx-slides-api`). Hosts may pref
 
 1. For a new deck, call `deck_list_templates` first. Match the story and slide limit. Start with
    `deck_create({ name, from })` using the chosen id. If none fits, say why and use `blank`.
-2. For new decks and redesigns, read `dbx-slides-create`, `dbx-slides-presentation-design` and
-   `dbx-slides-business-value`. Use `read_skill_file` with `name: "dbx-slides-business-value"`
+2. To change many slides read `dbx-slides-bulk-edit`. For new decks read `dbx-slides-whole-deck`,
+   and with redesigns `dbx-slides-create`, `dbx-slides-presentation-design` and `dbx-slides-business-value`. Use `read_skill_file` with `name: "dbx-slides-business-value"`
    and `path: "references/catalog.json"`, then `references/recipes/index.json` and a fitting recipe.
    Use catalog components for most slides. Read their cards and native slide JSON; fill matching
    template slides in place instead of hand-composing text layouts. Replace every `{{slot}}`.

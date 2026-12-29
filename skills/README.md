@@ -9,6 +9,8 @@ add resources without adding component-specific execution tools.
 | [dbx-slides-create](dbx-slides-create/SKILL.md)                           | Native document structure and typed writes                             |
 | [dbx-slides-api](dbx-slides-api/SKILL.md)                                 | Discover and call native CLI, MCP and HTTP actions                     |
 | [dbx-slides-authoring](dbx-slides-authoring/SKILL.md)                     | Select targets, reuse templates and brands, and sequence native writes |
+| [dbx-slides-whole-deck](dbx-slides-whole-deck/SKILL.md)                   | Plan and write every slide of a new deck in one pass                   |
+| [dbx-slides-bulk-edit](dbx-slides-bulk-edit/SKILL.md)                     | Add sections, combine decks and revise many slides                     |
 | [dbx-slides-verify](dbx-slides-verify/SKILL.md)                           | Validate, render, lint and inspect exports                             |
 | [dbx-slides-presentation-design](dbx-slides-presentation-design/SKILL.md) | General editable slide composition                                     |
 | [dbx-slides-business-value](dbx-slides-business-value/SKILL.md)           | Objectives, outcomes and business-value components with input cards    |

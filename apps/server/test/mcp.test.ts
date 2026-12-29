@@ -464,3 +464,142 @@ test('authors a newly created deck through per-call targets without retargeting 
     },
   });
 });
+
+/** The structured result of a successful tool call. */
+async function callTool<T>(client: Client, name: string, args: Record<string, unknown>) {
+  const result = await client.callTool({ name, arguments: args });
+  expect(result.isError, JSON.stringify(result.content)).toBeFalsy();
+  return result.structuredContent as T;
+}
+
+type Outline = { revision: number; sections: { id: string; slides: { id: string }[] }[] };
+
+const PIXEL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+const contentSlide = (id: string, asset?: string) => ({
+  schemaVersion: 1,
+  id,
+  title: `Slide ${id}`,
+  kind: 'content',
+  layout: { type: 'freeform' },
+  slots: {
+    main: [
+      { id: 'body', type: 'text', text: `Text of ${id}`, pos: { x: 90, y: 90, w: 600, h: 80 } },
+      ...(asset === undefined
+        ? []
+        : [{ id: 'photo', type: 'picture', asset, pos: { x: 90, y: 300, w: 300, h: 300 } }]),
+    ],
+  },
+});
+
+test('adds a ten-slide section between existing sections and keeps every other slide', async () => {
+  const { url } = await fixture();
+  const { client } = await connect(url, 'alice');
+  const before = await callTool<Outline>(client, 'deck_get_info', {});
+  const kept = await callTool(client, 'deck_get_slide', { slideId: 'thesis' });
+  const added = Array.from({ length: 10 }, (_, index) => `result-${index + 1}`);
+  let { revision } = await callTool<Outline>(client, 'deck_set_sections', {
+    baseRevision: before.revision,
+    sections: [
+      { id: 'brand', name: 'Brand', slideIds: ['title'] },
+      { id: 'results', name: 'Results', slideIds: [] },
+      { id: 'close', name: 'Close', slideIds: ['thesis'] },
+    ],
+  });
+  for (const [index, id] of added.entries()) {
+    ({ revision } = await callTool<Outline>(client, 'deck_insert_slide', {
+      sectionId: 'results',
+      slide: contentSlide(id),
+      baseRevision: revision,
+      ...(index === 0 ? {} : { after: added[index - 1] }),
+    }));
+  }
+  const after = await callTool<Outline>(client, 'deck_get_info', {});
+  expect(after.sections.map(({ id, slides }) => [id, slides.map((slide) => slide.id)])).toEqual([
+    ['brand', ['title']],
+    ['results', added],
+    ['close', ['thesis']],
+  ]);
+  const { slide } = (await callTool(client, 'deck_get_slide', { slideId: 'thesis' })) as {
+    slide: unknown;
+  };
+  expect(slide).toEqual((kept as { slide: unknown }).slide);
+  expect(await callTool(client, 'deck_validate', {})).toMatchObject({ ok: true });
+});
+
+test('imports slides with their images from another deck of the same user', async () => {
+  const { url, server } = await fixture();
+  const [alice, bob] = await Promise.all([connect(url, 'alice'), connect(url, 'bob')]);
+  const { deckId: sourceDeckId } = await callTool<{ deckId: string }>(alice.client, 'deck_create', {
+    name: 'Pilot results',
+    from: 'blank',
+  });
+  const source = { targetDeck: sourceDeckId };
+  await callTool(alice.client, 'deck_asset_add', {
+    ...source,
+    id: 'store',
+    file: PIXEL,
+    role: 'detail',
+    alt: 'Store front',
+    sourceUrl: 'https://example.com/store.png',
+    license: 'Supplied',
+    baseRevision: 0,
+  });
+  let info = await callTool<Outline>(alice.client, 'deck_get_info', source);
+  const sectionId = info.sections[0]!.id;
+  // The second id is taken in the target deck.
+  for (const slide of [contentSlide('photo', 'store'), contentSlide('thesis')]) {
+    await callTool(alice.client, 'deck_insert_slide', {
+      ...source,
+      sectionId,
+      slide,
+      baseRevision: info.revision,
+    });
+    info = await callTool<Outline>(alice.client, 'deck_get_info', source);
+  }
+
+  const target = await callTool<Outline>(alice.client, 'deck_get_info', {});
+  const request = {
+    sourceDeckId,
+    slideIds: ['photo', 'thesis'],
+    after: 'title',
+    baseRevision: target.revision,
+  };
+  const imported = await callTool(alice.client, 'deck_import_slides', request);
+  expect(imported).toMatchObject({
+    assets: ['store'],
+    renamed: [{ from: 'thesis', to: 'thesis-2' }],
+    revision: target.revision + 1,
+  });
+  const merged = await callTool<Outline>(alice.client, 'deck_get_info', {});
+  expect(merged.sections[0]!.slides.map(({ id }) => id)).toEqual([
+    'title',
+    'photo',
+    'thesis-2',
+    'thesis',
+  ]);
+  expect(await callTool(alice.client, 'deck_validate', {})).toMatchObject({ ok: true });
+  const headers = { [VIEWER_USER_HEADER]: 'alice' };
+  const response = await fetch(new URL(`.${VIEWER_PATHS.document}?deck=first`, server.baseUrl), {
+    headers,
+  });
+  const { deck } = (await response.json()) as {
+    deck: { assets: Record<string, { twins: Record<string, string> }> };
+  };
+  const [file] = Object.values(deck.assets.store!.twins);
+  const image = await fetch(new URL(`.${VIEWER_PATHS.assets}alice/first/${file}`, server.baseUrl), {
+    headers,
+  });
+  expect(image.status).toBe(200);
+  expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(0);
+  expect(await callTool(alice.client, 'deck_get_info', source)).toEqual(info);
+
+  const foreign = await bob.client.callTool({ name: 'deck_import_slides', arguments: request });
+  expect(foreign.isError).toBe(true);
+  const own = await alice.client.callTool({
+    name: 'deck_import_slides',
+    arguments: { ...request, sourceDeckId: 'first', baseRevision: merged.revision },
+  });
+  expect(own.isError).toBe(true);
+});
