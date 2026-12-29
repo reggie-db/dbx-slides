@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "project-proposal",
+  "name": "Project proposal",
+  "description": "A six slide proposal: cover, agenda, current and proposed state, value drivers, milestones and next step.",
+  "theme": "simple",
+  "category": "work",
+  "cover": "cover",
+  "appearance": "light",
+  "deck": "deck.json",
+  "slides": "slides",
+  "assets": "assets",
+  "sections": [
+    {
+      "id": "deck",
+      "name": "Deck",
+      "slides": 6
+    }
+  ],
+  "archetypes": []
+}

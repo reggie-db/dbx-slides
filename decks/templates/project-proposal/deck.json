@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "project-proposal",
+  "title": "Project proposal",
+  "theme": "simple",
+  "defaults": {
+    "appearance": "light"
+  },
+  "sections": [
+    {
+      "id": "deck",
+      "name": "Deck",
+      "slideIds": [
+        "cover",
+        "agenda",
+        "change",
+        "value",
+        "milestones",
+        "decision"
+      ]
+    }
+  ],
+  "assets": {},
+  "revision": 0,
+  "createdAt": "2026-12-29T00:00:00.000Z",
+  "updatedAt": "2026-12-29T00:00:00.000Z"
+}

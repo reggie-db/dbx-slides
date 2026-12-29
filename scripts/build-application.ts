@@ -18,6 +18,7 @@ import {
 } from '../packages/slides/src/options.ts';
 import { CHILD_MODULE, SERVER_PACKAGE } from '../packages/slides/src/protocol.ts';
 import { DEFAULT_SERVER_DECK } from '../apps/server/src/shared.ts';
+import { packageTemplates } from './build-templates.ts';
 import { requireBunVersion, RUNTIME_LOCKFILE, RUNTIME_READY_FILE } from './prepare-runtime.ts';
 
 export const RELEASE_RUNTIME_PACKAGE = 'scripts/runtime-package';
@@ -100,6 +101,11 @@ export async function buildApplication(
     mkdirSync(dirname(target), { recursive: true });
     cpSync(join(root, source), target, { recursive: true });
   }
+  // deck.create and template.list read this folder beside the bundled deck. Only the neutral
+  // templates ship; decks/templates also holds a third party's brand deck.
+  const templates = join(bundle, 'decks/templates');
+  rmSync(templates, { recursive: true, force: true });
+  packageTemplates(join(bundle, 'decks'));
   // Capture reads the shader distribution as files. Ship those resources instead of another install.
   if (!serverOnly) {
     const paper = dirname(

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "business-review",
+  "name": "Business review",
+  "description": "A six slide review: cover, agenda, outcomes, scorecard, ownership and next step.",
+  "theme": "simple",
+  "category": "work",
+  "cover": "cover",
+  "appearance": "light",
+  "deck": "deck.json",
+  "slides": "slides",
+  "assets": "assets",
+  "sections": [
+    {
+      "id": "deck",
+      "name": "Deck",
+      "slides": 6
+    }
+  ],
+  "archetypes": []
+}

@@ -31,6 +31,9 @@ import type { RuntimeRelease } from '../packages/slides/src/protocol.ts';
 import { SKILLS_ENV, SlidesOptionsSchema } from '../packages/slides/src/options.ts';
 import { releaseStep, runReleaseCommand } from './release-progress.ts';
 
+const TEST_LOGO =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAYCAIAAAAzn+mLAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAQUlEQVRIie2WQQkAQAzDpqVeKyn+TsWxPQITUEJTNqSnbtYTYKBKKHYILev6/OAwVkKxQ2hZ10cIH7RKKHaIz5Y9PXEeW7TpnvMAAAAASUVORK5CYII=';
+
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
   options: {
@@ -234,6 +237,35 @@ try {
   await releaseStep('Download and validate packaged HTTP PPTX export', () =>
     validateExportDownload(bundledDeck.id, httpUser, rawHttpReport, 'http-export.pptx'),
   );
+  await releaseStep('Add a logo and set the brand kit over packaged HTTP', async () => {
+    const post = async (action: string, input: unknown) => {
+      const route = new URL(actionUrl);
+      route.pathname = serverPath(`${VIEWER_PATHS.actions}${action}`, options.basePath);
+      return responseJson(
+        await fetch(route, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: running!.url.origin,
+            [VIEWER_USER_HEADER]: httpUser,
+          },
+          body: JSON.stringify(input),
+        }),
+      );
+    };
+    await post('asset.add', {
+      id: 'http-logo',
+      role: 'logo',
+      alt: 'Test logo',
+      file: TEST_LOGO,
+      baseRevision: bundledDeck.revision,
+    });
+    await post('brand.set', {
+      path: '/mark',
+      value: { kind: 'picture', assetId: 'http-logo' },
+      baseRevision: bundledDeck.revision + 1,
+    });
+  });
   const mcpUrl = new URL(running.mcpUrl);
   mcpUrl.searchParams.set('deck', bundledDeck.id);
   const mcp = new Client({ name: 'slides-package-smoke', version: '0' });
@@ -255,6 +287,48 @@ try {
     );
     assert.notEqual(listed.isError, true);
     assert(JSON.stringify(listed).includes(skill.frontmatter.name));
+    await releaseStep('Create a deck from a packaged template and add a logo', async () => {
+      const call = async (name: string, args: Record<string, unknown>) => {
+        const result = await mcp.callTool({ name, arguments: args });
+        assert.notEqual(result.isError, true, JSON.stringify(result.content));
+        return result.structuredContent as Record<string, unknown>;
+      };
+      const { templates } = await call('deck_list_templates', {});
+      const ids = (templates as { id: string }[]).map(({ id }) => id);
+      assert(ids.includes('executive-brief') && !ids.includes('gt-brand'));
+      const { deckId: targetDeck } = await call('deck_create', {
+        name: 'Packaged template',
+        from: 'executive-brief',
+      });
+      await call('deck_asset_add', {
+        targetDeck,
+        id: 'logo',
+        role: 'logo',
+        alt: 'Test logo',
+        file: TEST_LOGO,
+        baseRevision: 0,
+      });
+      await call('deck_brand_set', {
+        targetDeck,
+        path: '/footer',
+        value: { logo: 'picture', assetId: 'logo' },
+        baseRevision: 1,
+      });
+      const { records } = await call('deck_render', {
+        targetDeck,
+        slideIds: ['cover'],
+        themes: ['light'],
+      });
+      assert(Array.isArray(records) && records.length === 1);
+      assert.deepEqual(records[0].pageErrors, []);
+      const sheet = await call('deck_sheet', {
+        targetDeck,
+        slideIds: ['cover'],
+        themes: ['light'],
+        cols: 1,
+      });
+      assert(Array.isArray(sheet.sheets) && sheet.sheets[0]?.cells[0]?.slideId === 'cover');
+    });
     const copied = await releaseStep('Create isolated target deck over MCP', () =>
       mcp.callTool({
         name: 'deck_copy',

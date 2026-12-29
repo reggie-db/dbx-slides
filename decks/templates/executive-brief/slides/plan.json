@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "id": "plan",
+  "title": "Delivery plan",
+  "notes": "Replace every {{slot}} with approved content before presenting.",
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "edge",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "pos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 900
+        }
+      },
+      {
+        "id": "kicker",
+        "pos": {
+          "x": 137,
+          "y": 89,
+          "w": 1326,
+          "h": 28
+        },
+        "type": "text",
+        "text": "Delivery plan",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "headline",
+        "pos": {
+          "x": 137,
+          "y": 129,
+          "w": 1326,
+          "h": 116
+        },
+        "type": "text",
+        "text": "{{decision headline}}",
+        "typography": {
+          "size": 44,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "accent-rule",
+        "pos": {
+          "x": 137,
+          "y": 265,
+          "w": 72,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue"
+      },
+      {
+        "id": "header-rule",
+        "pos": {
+          "x": 225,
+          "y": 265,
+          "w": 1238,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair"
+      },
+      {
+        "id": "evidence-source",
+        "pos": {
+          "x": 137,
+          "y": 789,
+          "w": 1326,
+          "h": 28
+        },
+        "type": "text",
+        "text": "{{evidence / period / scope}}",
+        "typography": {
+          "size": 18,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "phase-1",
+        "pos": {
+          "x": 457,
+          "y": 316,
+          "w": 232,
+          "h": 36
+        },
+        "type": "text",
+        "text": "Discover",
+        "typography": {
+          "size": 24,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "phase-2",
+        "pos": {
+          "x": 705,
+          "y": 316,
+          "w": 232,
+          "h": 36
+        },
+        "type": "text",
+        "text": "Prove",
+        "typography": {
+          "size": 24,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "phase-3",
+        "pos": {
+          "x": 953,
+          "y": 316,
+          "w": 232,
+          "h": 36
+        },
+        "type": "text",
+        "text": "Harden",
+        "typography": {
+          "size": 24,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "phase-4",
+        "pos": {
+          "x": 1201,
+          "y": 316,
+          "w": 232,
+          "h": 36
+        },
+        "type": "text",
+        "text": "Expand",
+        "typography": {
+          "size": 24,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "workstream-1-label",
+        "pos": {
+          "x": 137,
+          "y": 394,
+          "w": 300,
+          "h": 54,
+          "group": "workstream-1"
+        },
+        "type": "text",
+        "text": "{{workstream 1}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "workstream-1-track",
+        "pos": {
+          "x": 457,
+          "y": 394,
+          "w": 1006,
+          "h": 56,
+          "group": "workstream-1"
+        },
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8
+      },
+      {
+        "id": "workstream-1-bar",
+        "pos": {
+          "x": 457,
+          "y": 402,
+          "w": 340,
+          "h": 40,
+          "group": "workstream-1"
+        },
+        "type": "box",
+        "fill": "ink",
+        "strokeWidth": 0,
+        "radius": 8
+      },
+      {
+        "id": "workstream-2-label",
+        "pos": {
+          "x": 137,
+          "y": 474,
+          "w": 300,
+          "h": 54,
+          "group": "workstream-2"
+        },
+        "type": "text",
+        "text": "{{workstream 2}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "workstream-2-track",
+        "pos": {
+          "x": 457,
+          "y": 474,
+          "w": 1006,
+          "h": 56,
+          "group": "workstream-2"
+        },
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8
+      },
+      {
+        "id": "workstream-2-bar",
+        "pos": {
+          "x": 637,
+          "y": 482,
+          "w": 340,
+          "h": 40,
+          "group": "workstream-2"
+        },
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 8
+      },
+      {
+        "id": "workstream-3-label",
+        "pos": {
+          "x": 137,
+          "y": 554,
+          "w": 300,
+          "h": 54,
+          "group": "workstream-3"
+        },
+        "type": "text",
+        "text": "{{workstream 3}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "workstream-3-track",
+        "pos": {
+          "x": 457,
+          "y": 554,
+          "w": 1006,
+          "h": 56,
+          "group": "workstream-3"
+        },
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8
+      },
+      {
+        "id": "workstream-3-bar",
+        "pos": {
+          "x": 817,
+          "y": 562,
+          "w": 340,
+          "h": 40,
+          "group": "workstream-3"
+        },
+        "type": "box",
+        "fill": "ink",
+        "strokeWidth": 0,
+        "radius": 8
+      },
+      {
+        "id": "workstream-4-label",
+        "pos": {
+          "x": 137,
+          "y": 634,
+          "w": 300,
+          "h": 54,
+          "group": "workstream-4"
+        },
+        "type": "text",
+        "text": "{{workstream 4}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "workstream-4-track",
+        "pos": {
+          "x": 457,
+          "y": 634,
+          "w": 1006,
+          "h": 56,
+          "group": "workstream-4"
+        },
+        "type": "box",
+        "fill": "plate",
+        "stroke": "hair",
+        "radius": 8
+      },
+      {
+        "id": "workstream-4-bar",
+        "pos": {
+          "x": 997,
+          "y": 642,
+          "w": 340,
+          "h": 40,
+          "group": "workstream-4"
+        },
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 8
+      },
+      {
+        "id": "exit-gates",
+        "pos": {
+          "x": 137,
+          "y": 732,
+          "w": 1326,
+          "h": 40
+        },
+        "type": "text",
+        "text": "{{phase exit gates / owner / dates}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      }
+    ]
+  }
+}

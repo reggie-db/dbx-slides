@@ -335,6 +335,13 @@ Release archives include `decks/dbx-tools`, identified by `entrypoints.defaultDe
 An installer should resolve that path relative to the extracted archive and pass it through `--deck`.
 Without `--deck`, the server opens the bundled seed regardless of the caller's working directory.
 
+Archives also include the `blank`, `executive-brief`, `project-proposal` and `business-review`
+templates under `decks/templates`. `bun scripts/build-templates.ts` regenerates the last three from
+the business-value slide components. The `gt-brand` template is not packaged.
+
+Over MCP, `deck_asset_add` takes image bytes as a data URL in `file` (PNG, JPEG, WebP or GIF, 25 MB
+at most) or an allowlisted address in `url`. The server refuses file paths and SVG.
+
 For an iframe whose parent owns presentation selection and naming, enable
 `--disable-file-actions`. Editing and autosave continue through the native HTTP actions.
 The UI omits new/open/copy/rename/trash controls, inbound image/file upload controls and file

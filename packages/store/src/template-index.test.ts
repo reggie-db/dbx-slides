@@ -92,7 +92,12 @@ describe('decks/templates/templates.json (docs/archive/rounds/PRODUCT.md 4.3)', 
 
   it('equals the folders under the carried facts rule, Blank first, then the GT brand deck', () => {
     expect(rows).toEqual(buildTemplateIndex(REPO_DECKS));
-    expect(rows.map((row) => row.id)).toEqual([...TEMPLATE_INDEX_ORDER]);
+    expect(rows.map((row) => row.id)).toEqual([
+      ...TEMPLATE_INDEX_ORDER,
+      'business-review',
+      'executive-brief',
+      'project-proposal',
+    ]);
     const file = JSON.parse(
       readFileSync(join(REPO_DECKS, 'templates', TEMPLATE_INDEX_FILE), 'utf8'),
     ) as unknown[];

@@ -23,5 +23,35 @@
     "theme": "general-translation",
     "appearance": "dark",
     "organisation": true
+  },
+  {
+    "id": "business-review",
+    "name": "Business review",
+    "category": "work",
+    "description": "A six slide review: cover, agenda, outcomes, scorecard, ownership and next step.",
+    "cover": "cover",
+    "slides": 6,
+    "theme": "simple",
+    "appearance": "light"
+  },
+  {
+    "id": "executive-brief",
+    "name": "Executive brief",
+    "category": "work",
+    "description": "A six slide decision brief: cover, summary, value drivers, scorecard, delivery plan and decision.",
+    "cover": "cover",
+    "slides": 6,
+    "theme": "simple",
+    "appearance": "light"
+  },
+  {
+    "id": "project-proposal",
+    "name": "Project proposal",
+    "category": "work",
+    "description": "A six slide proposal: cover, agenda, current and proposed state, value drivers, milestones and next step.",
+    "cover": "cover",
+    "slides": 6,
+    "theme": "simple",
+    "appearance": "light"
   }
 ]

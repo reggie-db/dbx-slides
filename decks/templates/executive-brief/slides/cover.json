@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "cover",
+  "title": "Cover",
+  "notes": "Replace every {{slot}} with approved content before presenting.",
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "cover-panel",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "pos": {
+          "x": 1088,
+          "y": 0,
+          "w": 512,
+          "h": 900
+        }
+      },
+      {
+        "id": "organization",
+        "pos": {
+          "x": 137,
+          "y": 146,
+          "w": 850,
+          "h": 52
+        },
+        "type": "text",
+        "text": "{{organization / meeting}}",
+        "typography": {
+          "size": 26,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "deck-title",
+        "pos": {
+          "x": 137,
+          "y": 334,
+          "w": 850,
+          "h": 206
+        },
+        "type": "text",
+        "text": "{{short presentation title}}",
+        "typography": {
+          "size": 72,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "cover-accent",
+        "pos": {
+          "x": 137,
+          "y": 596,
+          "w": 96,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue"
+      },
+      {
+        "id": "presenter",
+        "pos": {
+          "x": 137,
+          "y": 654,
+          "w": 850,
+          "h": 68
+        },
+        "type": "text",
+        "text": "{{presenter / role / date}}",
+        "typography": {
+          "size": 26,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      }
+    ]
+  }
+}

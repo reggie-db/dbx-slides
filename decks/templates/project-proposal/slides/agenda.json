@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 1,
+  "id": "agenda",
+  "title": "Agenda",
+  "notes": "Replace every {{slot}} with approved content before presenting.",
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "edge",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "pos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 900
+        }
+      },
+      {
+        "id": "kicker",
+        "pos": {
+          "x": 137,
+          "y": 89,
+          "w": 1326,
+          "h": 28
+        },
+        "type": "text",
+        "text": "Agenda",
+        "typography": {
+          "size": 18,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "headline",
+        "pos": {
+          "x": 137,
+          "y": 129,
+          "w": 1326,
+          "h": 116
+        },
+        "type": "text",
+        "text": "{{meeting objective}}",
+        "typography": {
+          "size": 44,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "accent-rule",
+        "pos": {
+          "x": 137,
+          "y": 265,
+          "w": 72,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "blue"
+      },
+      {
+        "id": "header-rule",
+        "pos": {
+          "x": 225,
+          "y": 265,
+          "w": 1238,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair"
+      },
+      {
+        "id": "agenda-number-1",
+        "pos": {
+          "x": 137,
+          "y": 328,
+          "w": 80,
+          "h": 50
+        },
+        "type": "text",
+        "text": "01",
+        "typography": {
+          "size": 26,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "agenda-item-1",
+        "pos": {
+          "x": 249,
+          "y": 328,
+          "w": 1214,
+          "h": 70
+        },
+        "type": "text",
+        "text": "{{decision question 1}}",
+        "typography": {
+          "size": 34,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "agenda-rule-1",
+        "pos": {
+          "x": 137,
+          "y": 410,
+          "w": 1326,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair"
+      },
+      {
+        "id": "agenda-number-2",
+        "pos": {
+          "x": 137,
+          "y": 430,
+          "w": 80,
+          "h": 50
+        },
+        "type": "text",
+        "text": "02",
+        "typography": {
+          "size": 26,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "agenda-item-2",
+        "pos": {
+          "x": 249,
+          "y": 430,
+          "w": 1214,
+          "h": 70
+        },
+        "type": "text",
+        "text": "{{decision question 2}}",
+        "typography": {
+          "size": 34,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "agenda-rule-2",
+        "pos": {
+          "x": 137,
+          "y": 512,
+          "w": 1326,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair"
+      },
+      {
+        "id": "agenda-number-3",
+        "pos": {
+          "x": 137,
+          "y": 532,
+          "w": 80,
+          "h": 50
+        },
+        "type": "text",
+        "text": "03",
+        "typography": {
+          "size": 26,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "agenda-item-3",
+        "pos": {
+          "x": 249,
+          "y": 532,
+          "w": 1214,
+          "h": 70
+        },
+        "type": "text",
+        "text": "{{decision question 3}}",
+        "typography": {
+          "size": 34,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "agenda-rule-3",
+        "pos": {
+          "x": 137,
+          "y": 614,
+          "w": 1326,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair"
+      },
+      {
+        "id": "agenda-number-4",
+        "pos": {
+          "x": 137,
+          "y": 634,
+          "w": 80,
+          "h": 50
+        },
+        "type": "text",
+        "text": "04",
+        "typography": {
+          "size": 26,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "agenda-item-4",
+        "pos": {
+          "x": 249,
+          "y": 634,
+          "w": 1214,
+          "h": 70
+        },
+        "type": "text",
+        "text": "{{decision question 4}}",
+        "typography": {
+          "size": 34,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "agenda-rule-4",
+        "pos": {
+          "x": 137,
+          "y": 716,
+          "w": 1326,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "hair"
+      }
+    ]
+  }
+}

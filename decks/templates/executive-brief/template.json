@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "executive-brief",
+  "name": "Executive brief",
+  "description": "A six slide decision brief: cover, summary, value drivers, scorecard, delivery plan and decision.",
+  "theme": "simple",
+  "category": "work",
+  "cover": "cover",
+  "appearance": "light",
+  "deck": "deck.json",
+  "slides": "slides",
+  "assets": "assets",
+  "sections": [
+    {
+      "id": "deck",
+      "name": "Deck",
+      "slides": 6
+    }
+  ],
+  "archetypes": []
+}
