@@ -63,9 +63,8 @@ const result = await deck_import_slides({
 return { revision: result.revision, renamed: result.renamed, assets: result.assets };
 ```
 
-The import is one write: either every slide arrives or none does. Images come with the slides. When
-both decks have an image with the same id, the target's image is used, so render those slides and
-add the source image under a new id if it is the wrong one.
+The import is one write: either every slide arrives or none does. Images come with the slides. A
+different image under an id the target already uses gets a new id, and the imported slides use it.
 
 After importing, read the new slides together and settle what the decks disagree on: figures, names,
 terms and dates. Ask, or say which source you followed. Then restyle them to match.

@@ -2107,7 +2107,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'slide.import': action({
     id: 'slide.import',
     label: 'Import slides',
-    doc: 'Copies slides from another deck after the named slide in one write: the assets they use are copied into this deck, colliding slide ids are renamed, and the output lists the slides and the assets that came over.',
+    doc: 'Copies slides from another deck after the named slide in one write: the assets they use are copied into this deck, colliding slide ids are renamed, a different image under a taken id gets a new id, and the output lists the slides and the assets that came over.',
     group: 'slide',
     mutates: true,
     transports: A,

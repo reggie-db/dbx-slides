@@ -477,6 +477,10 @@ type Outline = { revision: number; sections: { id: string; slides: { id: string 
 const PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
+/** A one-pixel PNG with other bytes than PIXEL. */
+const OTHER_PIXEL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQUPjwHwADhAIgEL7FuQAAAABJRU5ErkJggg==';
+
 const contentSlide = (id: string, asset?: string) => ({
   schemaVersion: 1,
   id,
@@ -559,6 +563,17 @@ test('imports slides with their images from another deck of the same user', asyn
     info = await callTool<Outline>(alice.client, 'deck_get_info', source);
   }
 
+  // The target has another image under the same id, which its own slides must keep.
+  const start = await callTool<Outline>(alice.client, 'deck_get_info', {});
+  await callTool(alice.client, 'deck_asset_add', {
+    id: 'store',
+    file: OTHER_PIXEL,
+    role: 'detail',
+    alt: 'Another store',
+    sourceUrl: 'https://example.com/other.png',
+    license: 'Supplied',
+    baseRevision: start.revision,
+  });
   const target = await callTool<Outline>(alice.client, 'deck_get_info', {});
   const request = {
     sourceDeckId,
@@ -568,7 +583,7 @@ test('imports slides with their images from another deck of the same user', asyn
   };
   const imported = await callTool(alice.client, 'deck_import_slides', request);
   expect(imported).toMatchObject({
-    assets: ['store'],
+    assets: ['store-2'],
     renamed: [{ from: 'thesis', to: 'thesis-2' }],
     revision: target.revision + 1,
   });
@@ -587,7 +602,12 @@ test('imports slides with their images from another deck of the same user', asyn
   const { deck } = (await response.json()) as {
     deck: { assets: Record<string, { twins: Record<string, string> }> };
   };
-  const [file] = Object.values(deck.assets.store!.twins);
+  const [kept] = Object.values(deck.assets.store!.twins);
+  const [file] = Object.values(deck.assets['store-2']!.twins);
+  expect(file).not.toBe(kept);
+  expect(
+    JSON.stringify(await callTool(alice.client, 'deck_get_slide', { slideId: 'photo' })),
+  ).toContain('"asset":"store-2"');
   const image = await fetch(new URL(`.${VIEWER_PATHS.assets}alice/first/${file}`, server.baseUrl), {
     headers,
   });

@@ -3,8 +3,8 @@
 // --author and --json. Documents come from stdin or --file; patch takes --set <pointer>=<value>
 // and --unset <pointer>, or a mutation list as JSON. The freeform round adds slide set-layout
 // (slide.setLayout), which refiles the blocks when a slide changes layout (docs/freeform.md).
-import { cpSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import type { ActionContext, Dispatcher } from '@turboslide/agent/dispatch';
 import type { Layout } from '@turboslide/schema/deck';
@@ -14,7 +14,7 @@ import { DIRECTIONS, TRANSITION_NAMES, transitionSchema } from '@turboslide/sche
 import { isLayoutId } from '@turboslide/schema/layouts';
 import type { Mutation } from '@turboslide/schema/mutations';
 import { mutationSchema } from '@turboslide/schema/mutations';
-import { loadDeckDir } from '@turboslide/store/file-store';
+import { loadDeckDir, putAssetFile } from '@turboslide/store/file-store';
 
 import { flagAll, flagBoolean, flagString } from '../args.ts';
 import type { CommandContext } from '../context.ts';
@@ -377,10 +377,9 @@ export function slideImportSource(
     document: loadDeckDir(sourceDir).document,
     copyAsset: async (relative) => {
       const from = join(sourceDir, ...relative.split('/'));
-      const to = join(targetDir, ...relative.split('/'));
       if (!existsSync(from)) throw new RangeError(`${sourceDeckId} has no file ${relative}`);
-      mkdirSync(dirname(to), { recursive: true });
-      cpSync(from, to);
+      // never overwrites: another file under a name this deck holds is refused
+      putAssetFile(targetDir, relative, readFileSync(from));
     },
   };
 }

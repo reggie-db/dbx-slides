@@ -32,8 +32,8 @@ on every slide. On a primary or dark background all text is `paper` or white.
 ## Helper
 
 Copy this into the program that builds the deck. `fit` moves a filled catalog slide to these
-margins, spreads it over the content area, gives each text the largest ladder size that fits its
-box and turns a small native table into readable rows. It returns native, editable blocks.
+margins, spreads it over the content area, gives texts of the same rank the largest ladder size
+that fits all of them and turns a small native table into readable rows. It returns native, editable blocks.
 Fill the slide and recompute anything that shows data first, then call `fit`.
 
 ```js
@@ -42,8 +42,9 @@ const lines = (b, size) =>
   b.text
     .split('\n')
     .reduce((n, part) => n + Math.ceil((part.length * size * 0.54) / b.pos.w || 1), 0);
-const grow = (b, max) => {
-  const size = LADDER.find((n) => n <= max && lines(b, n) * n * 1.25 <= b.pos.h + 4) ?? 22;
+const largest = (b, max) =>
+  LADDER.find((n) => n <= max && lines(b, n) * n * 1.25 <= b.pos.h + 4) ?? 22;
+const grow = (b, max, size = largest(b, max)) => {
   b.typography = { ...b.typography, size, leading: size > 44 ? 1.1 : 1.25 };
 };
 const label = (id, text, x, y, w, h, size, color = 'ink', weight = 400, align = 'left') => ({
@@ -102,6 +103,7 @@ function fit(slide) {
   const left = Math.min(...main.map((b) => b.pos.x));
   const sx = 1420 / (Math.max(...main.map((b) => b.pos.x + b.pos.w)) - left);
   const sy = catalog ? Math.min(1.45, 555 / (bottom - top)) : 1;
+  const peers = {}; // texts of one size and weight stay one size
   for (const b of main) {
     const round = b.type === 'shape' && Math.abs(b.pos.w - b.pos.h) < 2;
     b.pos.x = 90 + (b.pos.x - left) * sx;
@@ -116,7 +118,12 @@ function fit(slide) {
     const was = b.typography?.size ?? 26;
     const max =
       { 72: 88, 58: 72, 44: 58, 34: 44, 26: 34, 24: 34, 22: 26, 20: 26, 18: 22 }[was] ?? was;
-    grow(b, max);
+    if (b.id === 'headline') grow(b, max);
+    else (peers[`${was}-${b.typography?.weight ?? 400}`] ??= []).push([b, max]);
+  }
+  for (const group of Object.values(peers)) {
+    const size = Math.min(...group.map(([b, max]) => largest(b, max)));
+    for (const [b, max] of group) grow(b, max, size);
   }
   slide.slots.main = main.flatMap((b) => (b.type === 'table' ? tableRows(b) : [b]));
   return slide;

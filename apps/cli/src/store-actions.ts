@@ -1429,23 +1429,27 @@ export async function slideApplyLayout(
   };
 }
 
+/** Visits every asset id a slide holds, nested blocks included, with a function that replaces it. */
+function eachAssetRef(slide: Slide, visit: (id: string, write: (id: string) => void) => void) {
+  const pictured = slide.kind === 'opener' || slide.kind === 'mood' || slide.kind === 'closing';
+  if (pictured) visit(slide.picture.asset, (id) => void (slide.picture.asset = id));
+  const lists =
+    slide.kind === 'content' ? Object.values(slide.slots) : pictured ? [slide.plate.blocks] : [];
+  for (const list of lists) {
+    walkBlocks(list, '', (block) => {
+      for (const ref of blockAssetRefs(block)) {
+        if (ref.assetId !== '') visit(ref.assetId, (id) => setAt(block, ref.path, id));
+      }
+      if (block.type === 'material' && block.asset !== undefined)
+        visit(block.asset, (id) => void (block.asset = id));
+    });
+  }
+}
+
 /** The asset ids a slide references: its picture and every block's asset paths, nested included. */
 export function slideAssetIds(slide: Slide): string[] {
   const ids = new Set<string>();
-  if (slide.kind === 'opener' || slide.kind === 'mood' || slide.kind === 'closing')
-    ids.add(slide.picture.asset);
-  const lists =
-    slide.kind === 'content'
-      ? Object.values(slide.slots)
-      : slide.kind === 'opener' || slide.kind === 'mood' || slide.kind === 'closing'
-        ? [slide.plate.blocks]
-        : [];
-  for (const list of lists) {
-    walkBlocks(list, '', (block) => {
-      for (const ref of blockAssetRefs(block)) if (ref.assetId !== '') ids.add(ref.assetId);
-      if (block.type === 'material' && block.asset !== undefined) ids.add(block.asset);
-    });
-  }
+  eachAssetRef(slide, (id) => ids.add(id));
   return [...ids];
 }
 
@@ -1494,23 +1498,36 @@ export async function slideImport(
   const assets: string[] = [];
   const renamed: { from: string; to: string }[] = [];
   const ids: string[] = [];
+  // the id each source asset has in this deck; another image under the same id takes a free one
+  const assetIds = new Map<string, string>();
+  const takenAssets = new Set(Object.keys(current.deck.assets));
   let working = current;
   let cursor = cursor0;
   for (const original of sources) {
     for (const assetId of slideAssetIds(original)) {
-      if (working.deck.assets[assetId] !== undefined || assets.includes(assetId)) continue;
+      if (assetIds.has(assetId)) continue;
       const asset = source.document.deck.assets[assetId];
       if (asset === undefined)
         throw new RangeError(`Asset "${assetId}" is not in ${input.sourceDeckId}`);
+      const held = current.deck.assets[assetId];
+      if (held !== undefined && jsonEqual(held.twins, asset.twins)) {
+        // copying files already there changes nothing, and is refused when their bytes differ
+        for (const relative of Object.values(asset.twins)) await source.copyAsset(relative);
+        assetIds.set(assetId, assetId);
+        continue;
+      }
       for (const relative of assetFiles(asset)) await source.copyAsset(relative);
-      const step: Mutation = { op: 'asset.set', asset };
+      const to = freeId(assetId, takenAssets);
+      const step: Mutation = { op: 'asset.set', asset: { ...asset, id: to } };
       mutations.push(step);
       working = applyMutations(working, [step]).document;
-      assets.push(assetId);
+      assetIds.set(assetId, to);
+      assets.push(to);
     }
     const id = freeId(original.id, taken);
     if (id !== original.id) renamed.push({ from: original.id, to: id });
     const copy: Slide = { ...cloneSlide(original), id };
+    eachAssetRef(copy, (from, write) => write(assetIds.get(from) ?? from));
     const step = insertAt(working, copy, cursor);
     mutations.push(...step.mutations);
     working = applyMutations(working, step.mutations).document;
