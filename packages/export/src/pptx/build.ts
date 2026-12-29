@@ -65,6 +65,8 @@ import { PAGE_EMU, PAGE_IN, compositeHex, parseCssColor, pxToEmu, szOf } from '.
 import { addSceneChart } from './chart.ts';
 import type { FontSet, FontsCatalog } from './fonts-map.ts';
 import { embedList, entryFor, pickFamily } from './fonts-map.ts';
+import { typefaceFonts } from './typefaces.ts';
+import type { TypefaceCuts } from './typefaces.ts';
 import { addPicture, addPictureBackground, addRaster, dataUri, mimeOf } from './images.ts';
 import type { PictureSource } from './images.ts';
 import { addCross, addLinkRect, addSceneLine, addSceneRect, addSceneRule } from './lines.ts';
@@ -97,6 +99,8 @@ export type BuildOptions = {
    * Honoured in native mode only; a flatten build records the request in its residual.
    */
   embedFonts?: boolean;
+  /** The brand kit's typefaces to embed (typefaces.ts loadTypefaceCuts); read under `embedFonts`. */
+  typefaces?: TypefaceCuts;
   /** The first-baseline target (pptx/baseline.ts); default libreoffice, the verify renderer. */
   baseline?: BaselineTarget;
   /** Skip the JPEG candidate of the page raster policy (a PNG-only flatten file). */
@@ -233,7 +237,12 @@ export function isContinuousTone(scene: Scene): boolean {
  * heading's face, size and color (an alpha 0 run), or the content box in the display face when the
  * slide measured no text. Kept inside the page so the geometry read-back stays in bounds.
  */
-export function hiddenTitleFor(scene: Scene, fontSet: FontSet, embedCuts = false): HiddenTitle {
+export function hiddenTitleFor(
+  scene: Scene,
+  fontSet: FontSet,
+  embedCuts = false,
+  typefaces?: TypefaceCuts,
+): HiddenTitle {
   const headings = new Set(scene.blocks.filter((b) => b.type === 'heading').map((b) => b.blockId));
   const text = scene.texts.find((t) => headings.has(t.blockId)) ?? scene.texts[0];
   const box = text?.textBox ?? DEFAULT_TITLE_BOX;
@@ -241,7 +250,7 @@ export function hiddenTitleFor(scene: Scene, fontSet: FontSet, embedCuts = false
   const y = Math.max(0, pxToEmu(box[1]));
   const cx = Math.max(1, Math.min(pxToEmu(box[2]), PAGE_EMU.width - x));
   const cy = Math.max(1, Math.min(pxToEmu(box[3]), PAGE_EMU.height - y));
-  const face = text ? faceFor(text.style, fontSet, embedCuts) : undefined;
+  const face = text ? faceFor(text.style, fontSet, embedCuts, typefaces) : undefined;
   return {
     title: scene.title ?? scene.slideId,
     name: `ts:${scene.slideId}#title`,
@@ -306,6 +315,7 @@ export async function buildPptx(scenes: Scene[], options: BuildOptions): Promise
 
   // a run in a catalog face names its cut only where the file carries the cuts (text.ts faceFor)
   const embedCuts = options.embedFonts === true && options.mode === 'native';
+  const typefaces = embedCuts ? options.typefaces : undefined;
   for (const [sceneIndex, scene] of scenes.entries()) {
     const paperHex = parseCssColor(scene.paper).hex;
     const hairHex = parseCssColor(scene.frame.rules[0]?.color ?? scene.ink).hex;
@@ -366,6 +376,7 @@ export async function buildPptx(scenes: Scene[], options: BuildOptions): Promise
     const textOptions: TextEmitOptions = {
       fontSet: options.fontSet,
       embedCuts,
+      ...(typefaces === undefined ? {} : { typefaces }),
       invisible: options.mode === 'flatten',
       hairHex,
       families,
@@ -789,7 +800,7 @@ export async function buildPptx(scenes: Scene[], options: BuildOptions): Promise
     xml = grouped.xml;
     if (scene) {
       xml = setSlideName(xml, scene.title ?? scene.slideId);
-      xml = addHiddenTitle(xml, hiddenTitleFor(scene, options.fontSet, embedCuts));
+      xml = addHiddenTitle(xml, hiddenTitleFor(scene, options.fontSet, embedCuts, typefaces));
     }
     counts.italicRuns += (xml.match(/<a:rPr\b[^>]*\si="1"/g) ?? []).length;
     counts.rotated += (xml.match(/<[ap]:xfrm\b[^>]*\srot="-?\d+"/g) ?? []).length;
@@ -827,9 +838,11 @@ export async function buildPptx(scenes: Scene[], options: BuildOptions): Promise
       /^ppt\/(slides\/slide|charts\/chart)\d+\.xml$/.test(p),
     ))
       usedFaceSlots(await readPart(zip, part), used);
+    const own = typefaceFonts(used, typefaces ?? new Map());
+    for (const { family } of own) used.delete(family);
     const list = embedList(used, options.fontsCatalog);
     warnings.push(...list.warnings);
-    const result = await embedFonts(zip, list.fonts);
+    const result = await embedFonts(zip, [...own, ...list.fonts]);
     embedded.push(...result.embedded);
     warnings.push(...result.warnings);
     residual.add(

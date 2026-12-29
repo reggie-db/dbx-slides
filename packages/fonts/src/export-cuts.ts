@@ -223,8 +223,8 @@ function weightOrder(desired: number, available: readonly number[]): number[] {
   return [...up.filter((w) => w >= desired), ...down.filter((w) => w < desired)];
 }
 
-export type ExportPick = {
-  cut: ExportCut;
+export type ExportPick<Cut = ExportCut> = {
+  cut: Cut;
   /** the run's `b="1"`: the cut is a Bold slot, or the browser synthesizes bold over a lighter cut */
   bold: boolean;
 };
@@ -235,12 +235,9 @@ export type ExportPick = {
  * browser does), and the weight the CSS matching algorithm picks among the cuts, so a variable
  * face lands on its exact weight and a static face on the cut the browser drew. Null without cuts.
  */
-export function pickExportCut(
-  cuts: readonly ExportCut[],
-  sizePx: number,
-  weight: number,
-  italic: boolean,
-): ExportPick | null {
+export function pickExportCut<
+  Cut extends Pick<ExportCut, 'band' | 'italic' | 'weight' | 'slot'> = ExportCut,
+>(cuts: readonly Cut[], sizePx: number, weight: number, italic: boolean): ExportPick<Cut> | null {
   if (cuts.length === 0) return null;
   const display = sizePx >= DISPLAY_FROM_PX && cuts.some((c) => c.band === 'display');
   const banded = cuts.filter((c) => c.band === null || c.band === (display ? 'display' : 'text'));

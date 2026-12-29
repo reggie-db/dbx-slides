@@ -68,6 +68,7 @@
     "playwright-core": "catalog:",
     "pptxgenjs": "catalog:",
     "sharp": "catalog:",
+    "wawoff2": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

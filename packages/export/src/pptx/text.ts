@@ -29,9 +29,11 @@ import { PAGE_IN, PX_PER_IN, parseCssColor, pxToIn, pxToPt } from '../units.ts';
 import { firstBaselineShiftPx } from './baseline.ts';
 import type { BaselineTarget } from './baseline.ts';
 import type { ExportCut } from '@turboslide/fonts/export-cuts';
+import { pickExportCut } from '@turboslide/fonts/export-cuts';
 
 import { catalogAdvanceExcess, faceAdvanceExcess } from './face-advance.ts';
 import type { FontSet } from './fonts-map.ts';
+import type { TypefaceCuts } from './typefaces.ts';
 import {
   BOLD_FROM,
   MONO_FAMILY,
@@ -80,6 +82,8 @@ export type TextEmitOptions = {
    * family an installed copy of the face answers to (faceFor).
    */
   embedCuts?: boolean;
+  /** The brand kit's own typefaces the file embeds; their runs name the cut of their weight. */
+  typefaces?: TypefaceCuts;
 };
 
 /**
@@ -120,10 +124,22 @@ export type RunFace = {
  * from 600 up, the family an installed copy answers to (the rows fonts.export.editable-names-face
  * and fonts.field.own-face read it); else the Inter set's pick with the bold flag from 600 up.
  */
-export function faceFor(style: SceneStyle, set: FontSet, cuts = false): RunFace {
+export function faceFor(
+  style: SceneStyle,
+  set: FontSet,
+  cuts = false,
+  typefaces?: TypefaceCuts,
+): RunFace {
   if (style.mono) return { family: MONO_FAMILY, bold: false };
   const face = catalogFace(style);
   if (face !== null) {
+    const own = pickExportCut(
+      typefaces?.get(face) ?? [],
+      style.size,
+      style.weight,
+      style.italic === true,
+    );
+    if (own !== null) return { family: own.cut.family, bold: own.bold };
     const pick = cuts ? catalogPick(face, style.size, style.weight, style.italic === true) : null;
     if (pick !== null) return { family: pick.cut.family, bold: pick.bold, cut: pick.cut };
     return { family: face, bold: style.weight >= BOLD_FROM };
@@ -133,8 +149,13 @@ export function faceFor(style: SceneStyle, set: FontSet, cuts = false): RunFace 
 }
 
 /** The family for a style (faceFor). */
-export function familyFor(style: SceneStyle, set: FontSet, cuts = false): string {
-  return faceFor(style, set, cuts).family;
+export function familyFor(
+  style: SceneStyle,
+  set: FontSet,
+  cuts = false,
+  typefaces?: TypefaceCuts,
+): string {
+  return faceFor(style, set, cuts, typefaces).family;
 }
 
 /** The Unicode code point of a bullet glyph as pptxgenjs `characterCode` wants it: four hex digits. */
@@ -176,7 +197,7 @@ function runOptions(
   lineStart: boolean,
 ): PptxGenJS.TextPropsOptions {
   const color = parseCssColor(run.style.color);
-  const face = faceFor(run.style, options.fontSet, options.embedCuts === true);
+  const face = faceFor(run.style, options.fontSet, options.embedCuts === true, options.typefaces);
   const family = face.family;
   options.families.add(family);
   const out: PptxGenJS.TextPropsOptions = {
@@ -288,7 +309,12 @@ export function guardLinkSpaces(runs: readonly SceneRun[]): SceneRun[] {
  */
 export function gapFiller(run: SceneRun, options: TextEmitOptions): PptxGenJS.TextProps | null {
   if (run.gapAfter === undefined || run.spaceWidth === undefined) return null;
-  const family = familyFor(run.style, options.fontSet, options.embedCuts === true);
+  const family = familyFor(
+    run.style,
+    options.fontSet,
+    options.embedCuts === true,
+    options.typefaces,
+  );
   options.families.add(family);
   return {
     text: ' ',

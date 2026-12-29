@@ -9,6 +9,7 @@
 // the work; apps/studio/src/server/export-batch.ts is the adapter around it.
 import type { z } from 'zod';
 
+import type { KitTypefaces } from '@turboslide/schema/brand';
 import type { exportRunInputSchema } from '@turboslide/schema/actions';
 import type { DeckDocument, Slide } from '@turboslide/schema/deck';
 import { slideBlocks, slideOrder, unskippedSlideOrder } from '@turboslide/schema/deck';
@@ -101,6 +102,8 @@ export type ExportPlan = {
   assets: AssetHash[];
   /** the deck's default speaker notes, when set (the builder writes them per slide under includeNotes) */
   defaultNotes?: string;
+  /** the brand kit's typefaces, whose files the merge embeds under embedFonts */
+  typefaces?: KitTypefaces;
 };
 
 /**

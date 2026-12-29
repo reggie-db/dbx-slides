@@ -377,7 +377,7 @@ const CATEGORY_PITCH: Readonly<Record<FontCategory, number>> = {
 };
 
 /** The slots a slot falls back to when the set has no cut for it, nearest first. */
-const SLOT_FALLBACK: Readonly<Record<FontSlot, readonly FontSlot[]>> = {
+export const SLOT_FALLBACK: Readonly<Record<FontSlot, readonly FontSlot[]>> = {
   regular: [],
   bold: ['regular'],
   italic: ['regular'],

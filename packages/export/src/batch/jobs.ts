@@ -217,6 +217,9 @@ export function createBatchExports(deps: BatchExportsDeps): BatchExports {
         ...(document.deck.defaults?.notes !== undefined
           ? { defaultNotes: document.deck.defaults.notes }
           : {}),
+        ...(document.deck.brand?.typefaces === undefined
+          ? {}
+          : { typefaces: document.deck.brand.typefaces }),
       };
       await pruneOldJobs(client, deckId, tick);
       await client.put(planKey(deckId, jobId), new TextEncoder().encode(JSON.stringify(plan)), {
@@ -366,8 +369,10 @@ export function createBatchExports(deps: BatchExportsDeps): BatchExports {
         for (const record of records.sort((a, b) => a.index - b.index)) {
           log.push(`batch ${record.index}: ${record.slides.length} slide(s) in ${record.ms} ms`);
         }
+        if (plan.typefaces !== undefined) await deps.ensureAssets?.();
         const result = await mergeParts({ partsDir: partsBase, scenes, records }, plan, {
           outDir,
+          deckDir: deps.directory,
           ...(deps.build === undefined ? {} : { build: deps.build }),
           ...(deps.fontsCatalog === undefined ? {} : { fontsCatalog: deps.fontsCatalog }),
         });

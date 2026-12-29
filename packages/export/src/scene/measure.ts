@@ -262,9 +262,15 @@ export async function measureScene(page: Page, options: MeasureSceneOptions): Pr
       // Blocks: every data-block root that is not a composite. A composite is a grid whose cells
       // hold blocks; each of those is its own block, native or raster by its own type (M5).
       const isComposite = (el: Element): boolean => el.getAttribute('data-type') === 'composite';
-      const blockEls = [...slide.querySelectorAll<HTMLElement>('[data-block]')].filter(
-        (el) => !isComposite(el),
-      );
+      // A freeform slide paints by z-index across two layers (render slide.ts renderFreeform), not
+      // in document order, and the file stacks its objects in the order they are measured.
+      const paintOrder = (el: Element): number => {
+        const free = el.closest<HTMLElement>('.free');
+        return free ? Number(free.style.zIndex) || 0 : 0;
+      };
+      const blockEls = [...slide.querySelectorAll<HTMLElement>('[data-block]')]
+        .filter((el) => !isComposite(el))
+        .sort((a, b) => paintOrder(a) - paintOrder(b));
       // A linked block sits in its `.link` wrapper (an anchor outside the editor, render
       // blocks/prompt.ts); the wrapper's first element is the block itself, so a block inside a
       // linked composite is not mistaken for a linked one (gslides-parity SPEC 7.2.7).

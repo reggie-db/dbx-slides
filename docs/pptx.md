@@ -92,6 +92,13 @@ synthesizes, and a weight with no cut is one residual line (`fonts: PT Serif wei
 as the 700 cut ...`). Until this round the run named the face alone with the bold flag from 600,
 so a SemiBold heading drew Bold where the face was installed.
 
+Under `--embed-fonts` the brand kit's own typefaces travel too (`pptx/typefaces.ts`). Each stored
+file is unpacked from woff2 or woff, named after its family and weight (`Whitney Medium`), and
+given that weight and style in its OS/2 and head tables, since web fonts often carry other numbers.
+Its embedding permission is not changed: a Preview and Print font (fsType 4) lets PowerPoint open
+the deck for viewing only where the font is not installed. A variable file is left out with a
+warning. Without `--embed-fonts` the runs name the family alone.
+
 Under `--embed-fonts` the builder reads the faces back from the written runs of every slide and
 chart, the hidden titles included (`ooxml/fonts.ts usedFaceSlots`), takes each family's file per
 slot from the Inter set or the catalog cuts (`fonts-map.ts embedList`), and writes one

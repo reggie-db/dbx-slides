@@ -39,6 +39,7 @@ import type { BaselineTarget } from './pptx/baseline.ts';
 import { loadFontsCatalog } from './pptx/fonts-map.ts';
 import type { FontSet, FontsCatalog } from './pptx/fonts-map.ts';
 import type { PageRaster } from './pptx/page-raster.ts';
+import { loadTypefaceCuts } from './pptx/typefaces.ts';
 import { buildReport, fileEntry, mergeReports } from './report.ts';
 import { extractScenes } from './scene/extract.ts';
 import type { RasterScalePolicy } from './scene/extract.ts';
@@ -180,6 +181,10 @@ export async function exportPptx(options: ExportPptxOptions): Promise<ExportPptx
         });
   const document = materialized.document;
   const { deck } = document;
+  const typefaces =
+    options.embedFonts === true && mode === 'native'
+      ? await loadTypefaceCuts(deck.brand?.typefaces, options.deckDir)
+      : undefined;
   const workDir = join(options.outDir, 'work');
   const nativeTypes =
     options.headings === 'raster'
@@ -227,6 +232,7 @@ export async function exportPptx(options: ExportPptxOptions): Promise<ExportPptx
         fontsCatalog: catalog,
         baseline: options.baseline ?? DEFAULT_BASELINE,
         ...(options.embedFonts === true ? { embedFonts: true } : {}),
+        ...(typefaces === undefined ? {} : { typefaces: typefaces.cuts }),
         ...(options.noJpeg ? { noJpeg: true } : {}),
         ...(options.svgVector === false ? { svgVector: false } : {}),
         ...(options.includeNotes === true ? { includeNotes: true } : {}),
@@ -248,7 +254,7 @@ export async function exportPptx(options: ExportPptxOptions): Promise<ExportPptx
         catalog,
         path,
         renderer: extracted.renderer,
-        extractWarnings: extracted.warnings,
+        extractWarnings: [...extracted.warnings, ...(typefaces?.warnings ?? [])],
         omitted,
       });
       await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);

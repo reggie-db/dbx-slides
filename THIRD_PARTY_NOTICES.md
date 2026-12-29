@@ -791,6 +791,9 @@ Fraunces: `ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf` and
 235,660 bytes). Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces).
 SIL Open Font License 1.1.
 
+wawoff2 2.0.1 (MIT, https://github.com/fontello/wawoff2), a build of Google's woff2 (MIT), unpacks
+brand typeface files for the PowerPoint export.
+
 The export cuts (docs/pptx.md "The catalog faces in Editable text"): the static TrueType files
 under `packages/fonts/export/catalog/<id>/`, made from the woff2 files above by
 `packages/fonts/scripts/build-export-cuts.mjs` with fontTools, for the PowerPoint export to embed

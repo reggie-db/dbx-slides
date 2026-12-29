@@ -28,6 +28,7 @@ import { buildPptx } from '../pptx/build.ts';
 import type { BuildResult } from '../pptx/build.ts';
 import { loadFontsCatalog } from '../pptx/fonts-map.ts';
 import type { FontSet, FontsCatalog } from '../pptx/fonts-map.ts';
+import { loadTypefaceCuts } from '../pptx/typefaces.ts';
 import { buildReport, fileEntry, mergeReports } from '../report.ts';
 import type { Scene } from '../scene/types.ts';
 import type { ExportPlan } from './plan.ts';
@@ -141,6 +142,8 @@ export type MergeDeps = {
   /** the builder; the real one unless a test hands in a stand in */
   build?: typeof buildPptx;
   fontsCatalog?: FontsCatalog;
+  /** the deck folder, for the brand kit's font files */
+  deckDir?: string;
   /** how often the resident memory is sampled; default every second */
   sampleMs?: number;
   /** skip the zip of both themes */
@@ -205,6 +208,10 @@ export async function mergeParts(
   const build = deps.build ?? buildPptx;
   const catalog = deps.fontsCatalog ?? loadFontsCatalog();
   const mode: ExportMode = plan.mode;
+  const typefaces =
+    plan.input.embedFonts === true && mode === 'native' && deps.deckDir !== undefined
+      ? await loadTypefaceCuts(plan.typefaces, deps.deckDir)
+      : undefined;
   const fontSet: FontSet = plan.input.fonts ?? DEFAULT_EXPORT_FONT_SET;
   await mkdir(deps.outDir, { recursive: true });
   let peak = process.memoryUsage().rss;
@@ -226,7 +233,10 @@ export async function mergeParts(
     }
     const records = parts.records ?? [];
     const renderer = records.find((record) => record.renderer !== '')?.renderer ?? '';
-    const extractWarnings = records.flatMap((record) => record.warnings);
+    const extractWarnings = [
+      ...records.flatMap((record) => record.warnings),
+      ...(typefaces?.warnings ?? []),
+    ];
     const reports: ExportReport[] = [];
     const reportPaths: Record<string, string> = {};
     const files: string[] = [];
@@ -246,6 +256,7 @@ export async function mergeParts(
         fontsCatalog: catalog,
         baseline: plan.input.baseline ?? DEFAULT_BASELINE,
         ...(plan.input.embedFonts === true ? { embedFonts: true } : {}),
+        ...(typefaces === undefined ? {} : { typefaces: typefaces.cuts }),
         ...(plan.input.includeNotes === true ? { includeNotes: true } : {}),
         ...(plan.input.svgVector === false ? { svgVector: false } : {}),
         tableMode: 'auto',
