@@ -56,6 +56,31 @@ const converted = {
 };
 
 /**
+ * Draft-07 ignores the siblings of `$ref`, so zod writes a described reference as
+ * `allOf: [{ $ref }]`. Model adapters that rewrite schemas for strict tool calling read `anyOf`
+ * and drop `allOf`, which left the property an empty object. One alternative means the same.
+ */
+function unwrapReferences(value: unknown): void {
+  if (Array.isArray(value)) {
+    for (const item of value) unwrapReferences(item);
+    return;
+  }
+  if (!isRecord(value)) return;
+  const [reference, ...others] = Array.isArray(value.allOf) ? value.allOf : [];
+  if (
+    isRecord(reference) &&
+    typeof reference.$ref === 'string' &&
+    others.length === 0 &&
+    value.anyOf === undefined
+  ) {
+    delete value.allOf;
+    if (Object.keys(value).length === 0) value.$ref = reference.$ref;
+    else value.anyOf = [reference];
+  }
+  for (const entry of Object.values(value)) unwrapReferences(entry);
+}
+
+/**
  * Zod to JSON Schema for the tool list. The draft-07 marker stays on the wire because an MCP
  * client may otherwise assume 2020-12 and reject draft-07 tuple `items` arrays before execution.
  * Repeated input schemas use references to keep the recursive presentation contracts small
@@ -71,6 +96,7 @@ export function toJsonSchema(schema: z.ZodType, io: 'input' | 'output'): JsonSch
       unrepresentable: 'any',
       ...(io === 'input' ? { reused: 'ref' as const } : {}),
     });
+    if (io === 'input') unwrapReferences(json);
     cache.set(schema, json);
   }
   return json;

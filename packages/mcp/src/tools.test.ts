@@ -184,6 +184,18 @@ describe('deriveTools', () => {
     expect(tool.outputSchema?.$schema).toBe('http://json-schema.org/draft-07/schema#');
   });
 
+  it('describes referenced inputs without allOf, which strict tool adapters drop', () => {
+    for (const spec of Object.values(ACTIONS)) {
+      if (spec.mcp === undefined) continue;
+      expect(JSON.stringify(toolEntry(spec).tool.inputSchema)).not.toContain('"allOf":[{"$ref"');
+    }
+    const { from } = toolEntry(ACTIONS['deck.create']).tool.inputSchema.properties as {
+      from: JsonSchema;
+    };
+    expect(from.description).toContain('deck_list_templates');
+    expect(from.anyOf).toEqual([{ $ref: expect.stringContaining('#/definitions/') }]);
+  });
+
   it('wraps list outputs under items and count and marks the render tools', () => {
     const lint = toolEntry(ACTIONS['lint.run']);
     expect(lint.shape).toBe('items');
