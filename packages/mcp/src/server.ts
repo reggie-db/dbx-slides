@@ -50,7 +50,7 @@ import {
   SKILLS_CAPABILITY,
   SKILL_TOOLS,
 } from './skill-protocol.ts';
-import { deriveTools, imagePathsOf, toolError, toolResult } from './tools.ts';
+import { deriveTools, imagePathsOf, toolError, toolResult, withoutGeometry } from './tools.ts';
 import type { ToolEntry, ToolImage } from './tools.ts';
 
 export const SERVER_NAME = 'turboslide';
@@ -285,7 +285,7 @@ export function createMcpServer(options: McpServerOptions): CreatedServer {
         );
       return toolResult(
         entry,
-        output,
+        withoutGeometry(entry.action, output),
         loaded.images,
         notes.length > 0 ? notes.join(' ') : undefined,
       );

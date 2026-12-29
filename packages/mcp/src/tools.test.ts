@@ -18,6 +18,7 @@ import {
   toolError,
   toolErrorBody,
   toolResult,
+  withoutGeometry,
   toJsonSchema,
   OUTPUT_PROPERTY_BUDGET,
   compactOutputSchema,
@@ -310,6 +311,15 @@ describe('tool results', () => {
     ).toEqual(['b.png', 'c.png']);
     expect(imagePathsOf('deck.info', { images: ['x.png'] })).toEqual([]);
     expect(imagePathsOf('render.slide', null)).toEqual([]);
+  });
+
+  it('leaves block measurements out of render results and keeps overflow', () => {
+    const record = { slideId: 'a', overflow: [{ blockId: 'x' }], blocks: { x: {} }, rasters: [{}] };
+    expect(withoutGeometry('render.slide', { records: [record], images: ['a.png'] })).toEqual({
+      records: [{ ...record, blocks: {}, rasters: [] }],
+      images: ['a.png'],
+    });
+    expect(withoutGeometry('lint.run', { records: [record] })).toEqual({ records: [record] });
   });
 
   it('maps the error classes of SPEC 7.1 to isError results with the status', () => {

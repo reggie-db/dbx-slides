@@ -367,6 +367,22 @@ export function imagePathsOf(action: ActionId, output: unknown): string[] {
   }
 }
 
+/**
+ * A render output without each block's measurements and rasters. A reader of the images does not
+ * need them, and they were most of the result: about 5 KB a slide. `deck_get_slide` returns the
+ * full record of a rendered slide. Overflow and page errors stay.
+ */
+export function withoutGeometry(action: ActionId, output: unknown): unknown {
+  if (action !== 'render.slide' || !isRecord(output) || !Array.isArray(output.records))
+    return output;
+  return {
+    ...output,
+    records: output.records.map((record: unknown) =>
+      isRecord(record) ? { ...record, blocks: {}, rasters: [] } : record,
+    ),
+  };
+}
+
 export type ToolImage = { data: string; mimeType: string };
 
 /** structuredContent for an action output, by the tool's shape. */

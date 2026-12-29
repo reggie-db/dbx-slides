@@ -12,8 +12,8 @@ Follow `dbx-slides-authoring` for targeting and revisions. Read [references/reci
 
 1. Find the deck with `deck_list`, confirm it with `deck_get_info`, and pass its id as `targetDeck`
    on every call. Note its sections, slide order, brand and revision.
-2. Read the slides next to the change and two typical content slides with `deck_get_slide`. Their
-   margins, type sizes, colors, footer and numbering are the style for anything new.
+2. Read and render the slides next to the change and two typical content slides. Their margins, type
+   sizes, colored panels, photos, footer and numbering are the style for anything new.
 3. List the facts the deck already states. New slides must agree with them.
 4. Save a version with `deck_version_save` before changing more than three slides.
 
@@ -29,22 +29,22 @@ Follow `dbx-slides-authoring` for targeting and revisions. Read [references/reci
 | Change a figure, name or phrase   | Edit each slide that states it, notes and charts included        |
 | Restyle slides                    | One function over the slides, `deck_replace_slide` for each      |
 
-Plan new slides with `dbx-slides-whole-deck`, but match this deck's style where the two differ.
-Do not add a second cover, agenda or closing slide inside a section.
+Plan new slides with `dbx-slides-whole-deck`, but match this deck's style where the two differ: text
+no smaller than its body text, and its colored and photo slides at the same rate, never a plain run.
 
 ## Write safely
 
 - One write at a time per deck. Use the returned revision as the next `baseRevision`.
 - `deck_set_sections` replaces the whole list. Start from the current sections, keep every slide id
   exactly once, and compare the count before and after.
-- Imported slides take the target's theme and brand. Correct fixed colors, footers and page numbers.
-- Keep slides native and editable. Edit in place and keep ids, notes and unrelated fields. Removing slides, replacing text everywhere
-  and applying a layout can lose content: do those only when asked.
+- Imported slides take the target's theme and brand. Correct fixed colors and footers.
+- Keep slides native. Edit in place and keep ids, notes and unrelated fields. Removing slides,
+  replacing text everywhere and applying a layout can lose content: do those only when asked.
 - Catch each slide's error so the rest land. After a stale revision, reread and do what is left.
 
 ## Completion
 
-Update what depends on the change: agenda, section numbers, page numbers and totals. Then compare
-with the first read: untouched slides are identical and every slide is still in a section. Render
-the changed slides and one neighbor on each side, and check they look like one deck. Finish with
-`dbx-slides-verify`. Report the slides added, changed and left alone, and the saved version.
+Update what depends on the change: agenda, section numbers, and page totals typed on every slide.
+Compare with the first read: untouched slides are identical and every slide is still in a section.
+Render the changed slides and one neighbor on each side, and check they look like one deck. Then
+run the check in the recipes and `dbx-slides-verify`. Report slides added, changed and left alone.

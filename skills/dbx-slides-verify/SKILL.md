@@ -17,7 +17,7 @@ verification tools and schemas rather than assuming every export or page tool ex
 2. Render the relevant slides in the supported light and dark appearances. CLI renders
    (`turboslide render <ids|all> --theme light,dark --out preview/ --json`) include image
    paths and `RenderRecord` geometry, font status, page errors and overflow. Over MCP,
-   use `deck_render` then `deck_sheet` with the same 2 to 4 slide ids and one theme per batch.
+   use `deck_render` (block geometry: `deck_get_slide`) then `deck_sheet` with the same 2 to 4 slide ids and one theme per batch.
    Check `isError`, inspect each batch before the next render and run `deck_lint` where available.
 3. For a contact sheet, read `sheet-<theme>.json` or the MCP cell map first, then address
    rendered slides by id. Inspect text fit, bounds, collisions, contrast, alignment, image

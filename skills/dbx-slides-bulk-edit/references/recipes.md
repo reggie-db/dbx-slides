@@ -101,3 +101,18 @@ return { revision, changed };
 For a new figure, first list every slide whose text, table, chart data or notes state the old one,
 including totals and percentages derived from it. Change the data behind a chart and any bar drawn
 to scale, not only its label.
+
+## Check after the last write
+
+Return only what needs work. The full findings of a large deck can be hundreds of kilobytes.
+
+```js
+const { ok, issues } = await deck_validate({ targetDeck });
+const { items } = await deck_lint({ targetDeck, slideIds: 'all' });
+const fix = items
+  .filter((f) => f.severity === 3 || f.rule === 'copy/empty-placeholder')
+  .map(({ rule, slideId, blockId, proposal }) => ({ rule, slideId, blockId, proposal }));
+const others = {};
+for (const f of items) if (f.severity < 3) others[f.rule] = (others[f.rule] ?? 0) + 1;
+return { ok, issues, fix, others };
+```
