@@ -188,3 +188,42 @@ export function markdownTable(
   const [head, ...body] = table;
   return [line(head ?? []), rule, ...body.map(line)].join('\n');
 }
+
+/** One nesting level past this is named, not spelled out. */
+const MAX_FIELD_DEPTH = 3;
+
+/**
+ * A field's type with the fields of nested objects spelled out, so an agent can write the value
+ * without a second schema. `names` replaces a label that repeats with the name it is defined under.
+ */
+export function fieldType(
+  node: JsonSchema | undefined,
+  defs: JsonSchema = {},
+  names: ReadonlyMap<string, string> = new Map(),
+  depth = 0,
+): string {
+  const render = (value: unknown): string => fieldType(asRecord(value), defs, names, depth + 1);
+  const spell = (): string => {
+    if (node === undefined) return 'unknown';
+    if (typeof node.$ref === 'string') {
+      const target = asRecord(defs[node.$ref.split('/').pop() ?? '']);
+      return target === undefined ? typeLabel(node, defs) : render(target);
+    }
+    const union = (node.anyOf ?? node.oneOf) as unknown[] | undefined;
+    if (Array.isArray(union)) return [...new Set(union.map(render))].join(' | ');
+    if (node.type === 'array' && !Array.isArray(node.prefixItems)) {
+      const label = render(node.items);
+      return topLevelUnion(label) ? `(${label})[]` : `${label}[]`;
+    }
+    const properties = asRecord(node.properties);
+    if (node.type !== 'object' || properties === undefined) return typeLabel(node, defs);
+    if (depth >= MAX_FIELD_DEPTH) return typeLabel(node, defs);
+    const required = new Set((node.required as string[] | undefined) ?? []);
+    const fields = Object.entries(properties)
+      .filter(([name]) => name !== 'ext')
+      .map(([name, value]) => `${name}${required.has(name) ? '' : '?'}: ${render(value)}`);
+    return fields.length === 0 ? 'record' : `{ ${fields.join('; ')} }`;
+  };
+  const label = spell();
+  return names.get(label) ?? label;
+}

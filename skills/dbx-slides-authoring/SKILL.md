@@ -17,8 +17,8 @@ Use the connected server's discovered schemas (`dbx-slides-api`). Hosts may pref
    Use catalog components for most slides. Read their cards and native slide JSON; fill matching
    template slides in place instead of hand-composing text layouts. Replace every `{{slot}}`.
 3. Creation does not retarget the session. Pass the returned deck id as `targetDeck` on every
-   deck call when supported. Confirm `deck_get_info({ targetDeck })` before the first edit.
-   Never stage changes in an unrelated deck. Preserve the existing brand unless asked to change it.
+   deck call when supported and confirm `deck_get_info({ targetDeck })` before the first edit.
+   Never stage in an unrelated deck. Keep the existing brand unless asked to change it.
 
 ## Apply the requested brand
 
@@ -29,23 +29,18 @@ Use the connected server's discovered schemas (`dbx-slides-api`). Hosts may pref
   GIF data URL (not SVG), a file reference the host returned for a saved image, or `url` on an
   allowlisted HTTPS host. Never invent or redraw a logo. Report missing artwork in chat. Reread
   the revision after each addition.
-- A logo alone is not imagery. When the saved kit or the user supplies product, app or place
-  images, add at least one and give it a picture block on the cover or a content slide. Keep its
-  aspect ratio and crop nothing that carries text. If none is usable, say so in chat.
-- A small raster mark suits the footer. Do not scale an image past its own pixel size; choose a
-  larger source from the kit for the cover.
-- Place imagery in picture blocks. On starter covers, insert a logo picture after `cover-panel`
-  at its original aspect ratio. On title slides set `/mark` to `{kind: "picture", assetId}`.
-  For a recurring logo set `/footer` to `{logo: "picture", assetId}` preserving any footer text.
+- A logo alone is not imagery: show a supplied product, app or place image at its aspect ratio and
+  no larger than its pixels. Report if none is usable.
+- Place imagery in picture blocks. On starter covers, insert a logo picture after `cover-panel`.
+  On title slides set `/mark` to `{kind: "picture", assetId}`. For a recurring logo set `/footer`
+  to `{logo: "picture", assetId}`, preserving any footer text.
 
 ## Edit the actual target
 
-- Batch independent reads. Combine related same-slide mutations in `deck_update_slide`, await it
+- Batch independent reads ([batching](references/batching.md), [workflow](references/workflow.md)). Combine related same-slide mutations in `deck_update_slide`, await it
   and carry the returned revision as `baseRevision` into the next write. On conflict reread.
 - Preserve ids, required fields and unrelated metadata. Revise in place; never restore to retry.
-- When asked to invent content, mention it in chat. Unless requested, keep “fictional”,
-  “illustrative”, “unofficial” and similar disclaimers off slides and out of deck names.
-- See [references/workflow.md](references/workflow.md) and [references/batching.md](references/batching.md).
+- Mention invented content in chat, not on slides or in deck names, unless asked.
 
 ## Completion
 
