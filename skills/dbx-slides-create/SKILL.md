@@ -14,10 +14,11 @@ Use `dbx-slides-authoring` for explicit targeting and ordered multi-slide writes
 - Read [references/grammar.md](references/grammar.md) for the native slide kinds, layouts,
   block shapes, text rules and lint findings. Its GT-theme plate rules apply to that theme;
   do not apply its logo, colors or visual identity to another deck.
-- Select a compatible template or `dbx-slides-business-value` component before composing
-  geometry from scratch. Preserve the current deck theme and any approved brand kit.
-- For a redesign, do not default to the Simple theme or arbitrary freeform geometry. Read the
-  presentation-design layouts and selected business-value component resources first.
+- For a new deck, call `deck_list_templates` and pass a suitable `from` to `deck_create`.
+  If none fits, explain why. Read `dbx-slides-business-value`'s `references/catalog.json` and
+  recipe index. Use its native components for most slides and apply the saved kit and artwork
+  as described in `dbx-slides-authoring`. Never draw a substitute logo.
+- For a redesign, read the presentation-design layouts and selected component resources first.
 - Give slides stable slug ids; address blocks by `slideId#blockId` and fields by JSON pointer.
   Preserve ids, required fields, existing assets and unrelated `ext` metadata when revising.
 - Keep text, images, charts, tables and diagrams editable as supported native blocks. Use
@@ -39,6 +40,8 @@ same-slide mutations and carry each returned deck revision to the next write.
 Resolve all placeholders and illustrative data, including chart series and geometric proportions.
 Recompute data-dependent geometry from approved inputs; if the server cannot do so, use a
 simpler native layout rather than preserving false values. Preserve units and dates.
+For requested invented content, disclose it in chat. Omit disclaimers from slides and deck names
+unless the user requests them.
 
 ## Completion
 
