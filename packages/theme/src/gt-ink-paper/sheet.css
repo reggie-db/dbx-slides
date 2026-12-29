@@ -231,13 +231,14 @@
   position: absolute;
   left: 200px;
   right: 200px;
-  bottom: 19px;
+  bottom: 16px;
   z-index: 2;
   pointer-events: none;
   text-align: center;
   font-family: var(--text);
   font-size: 13px;
-  line-height: 1;
+  /* 3px above and below the 13px line, so overflow does not clip descenders */
+  line-height: 19px;
   letter-spacing: 0.02em;
   color: var(--ink-2);
   white-space: nowrap;
