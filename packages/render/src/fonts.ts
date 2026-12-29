@@ -13,6 +13,7 @@
 // the theme's face. Inter is never emitted here: the base stylesheet (inter.css) carries it.
 // Browser safe: no `node:` import.
 import type { Deck, Slide } from '@turboslide/schema/deck';
+import { TYPEFACE_PREFIX } from '@turboslide/schema/brand';
 import type { FontId } from '@turboslide/schema/fonts';
 import { DEFAULT_FONT_ID, FONT_IDS } from '@turboslide/schema/fonts';
 import type { LightFile } from '@turboslide/fonts/catalog-light';
@@ -70,6 +71,36 @@ export function fontFaceRules(id: FontId, src: FontSrc = routeFontSrc): string {
       ].join('\n'),
     )
     .join('\n');
+}
+
+const TYPEFACE_FORMATS: Readonly<Record<string, string>> = {
+  woff2: 'woff2',
+  woff: 'woff',
+  ttf: 'truetype',
+  otf: 'opentype',
+};
+
+/** The @font-face rules of the brand kit's custom typefaces; `url` answers a deck file's address. */
+export function typefaceFaceRules(kit: Deck['brand'], url: (path: string) => string): string {
+  const rules = new Set<string>();
+  for (const typeface of [kit?.typefaces?.display, kit?.typefaces?.text]) {
+    if (typeface === undefined) continue;
+    for (const face of typeface.faces) {
+      const format = TYPEFACE_FORMATS[face.src.slice(face.src.lastIndexOf('.') + 1)];
+      rules.add(
+        [
+          '@font-face {',
+          `  font-family: '${TYPEFACE_PREFIX}${typeface.family}';`,
+          `  font-style: ${face.style};`,
+          `  font-weight: ${typeof face.weight === 'number' ? face.weight : `${face.weight.min} ${face.weight.max}`};`,
+          '  font-display: swap;',
+          `  src: url('${url(face.src)}') format('${format}');`,
+          '}',
+        ].join('\n'),
+      );
+    }
+  }
+  return [...rules].join('\n');
 }
 
 /** The sheet root rule defining `--ts-font-<id>` for the used families; empty for none. */

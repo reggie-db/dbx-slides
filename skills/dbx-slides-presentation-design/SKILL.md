@@ -25,7 +25,7 @@ description: Design and refine editable presentation slides with clear reading o
 - Keep text, tables, chart data, diagrams and shapes editable. Do not flatten a slide to hide
   layout problems or turn a slide-sized screenshot into the design.
 - Resolve colors through semantic roles. Pair each surface with readable text and separators.
-  Use catalog fonts and remeasure after font changes.
+  Use the brand's typeface files or catalog fonts, and remeasure after font changes.
 - Preserve claims, units, denominators and artwork during style changes. If the user asks for
   invented content, say so in chat. Omit disclaimers from slides and names unless requested.
 - Prefer one chart that answers one question. Label important values, units and periods.

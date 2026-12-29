@@ -32,6 +32,7 @@ import {
   themeIdOf,
 } from '@turboslide/schema/brand';
 import { SEMANTIC_PALETTE, isColorToken, isHexColor } from '@turboslide/schema/color';
+import { TYPEFACE_PREFIX } from '@turboslide/schema/brand';
 import type { Deck } from '@turboslide/schema/deck';
 import type { FontId } from '@turboslide/schema/fonts';
 import { DEFAULT_FONT_ID } from '@turboslide/schema/fonts';
@@ -121,6 +122,7 @@ export function hasKitOverrides(deck: Pick<Deck, 'brand'>): boolean {
   return (
     kit.colors !== undefined ||
     kit.fonts !== undefined ||
+    kit.typefaces !== undefined ||
     kit.frame !== undefined ||
     kitDrawsFooter(kit)
   );
@@ -437,14 +439,22 @@ export function themeCss(deck: ThemeDeck, options: ThemeCssOptions = {}): string
     rules.push(...colourRules(kit, 'light', theme, root), ...colourRules(kit, 'dark', theme, root));
     const declarations: string[] = [];
     const fonts = kit.fonts;
-    if (fonts?.display !== undefined) {
+    const custom = kit.typefaces;
+    const customStack = (role: 'display' | 'text', family: string): string =>
+      `'${TYPEFACE_PREFIX}${family}', ${fontStack(fonts?.[role] ?? theme.fonts[role])}`;
+    if (custom?.display !== undefined) {
+      declarations.push(`--display: ${customStack('display', custom.display.family)}`);
+      declarations.push(`--${DISPLAY_FEATURES_TOKEN}: ${DISPLAY_FEATURES_OFF}`);
+    } else if (fonts?.display !== undefined) {
       declarations.push(`--display: ${fontStack(fonts.display)}`);
       // the display features travel with the face (3.1 item 5) and the theme: a kit in Fraunces
       // or Playfair Display computes `normal` on every heading, a kit that names Inter keeps cv11
       // and ss01 in General Translation alone
       declarations.push(`--${DISPLAY_FEATURES_TOKEN}: ${displayFeatures(fonts.display, themeId)}`);
     }
-    if (fonts?.text !== undefined) declarations.push(`--text: ${fontStack(fonts.text)}`);
+    if (custom?.text !== undefined)
+      declarations.push(`--text: ${customStack('text', custom.text.family)}`);
+    else if (fonts?.text !== undefined) declarations.push(`--text: ${fontStack(fonts.text)}`);
     if (declarations.length > 0) rules.push({ selector: root, declarations });
   }
   rules.push(...frameRules(deck, root));

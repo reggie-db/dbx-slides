@@ -11,6 +11,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { createDispatcher } from '@turboslide/agent/dispatch';
 import type { ActionContext, Dispatcher } from '@turboslide/agent/dispatch';
+import { catalogFamilyName } from '@turboslide/export/pptx/fonts-map';
+import { typefaceFaceRules } from '@turboslide/render/fonts';
+import { themeCss } from '@turboslide/render/theme-css';
+import { kitTypefaceFiles, TYPEFACE_PREFIX } from '@turboslide/schema/brand';
 import { FONT_IDS } from '@turboslide/schema/fonts';
 import { openFileStore } from '@turboslide/store/file-store';
 import { createDeck } from '@turboslide/store/templates';
@@ -54,6 +58,59 @@ describe('the brand kit actions over a deck folder', () => {
   });
   afterAll(() => {
     rmSync(root, { recursive: true, force: true });
+  });
+
+  test('a typeface outside the catalog is stored as a file and drawn by the sheet', async () => {
+    const dir = createDeck(join(root, 'decks'), { name: 'Typeface', from: 'blank' }).dir;
+    const faces = createDispatcher();
+    registerBrandActions(faces, { store: openFileStore({ dir }), lint: lintLists() });
+    const bytes = Buffer.from('wOF2 typeface bytes');
+    const set = (await faces.dispatch(
+      'brand.set',
+      {
+        path: '/typefaces/text',
+        value: {
+          family: 'Whitney',
+          faces: [
+            {
+              src: `data:font/woff2;base64,${bytes.toString('base64')}`,
+              weight: 400,
+              style: 'normal',
+            },
+          ],
+        },
+        baseRevision: 0,
+      },
+      context,
+    )) as BrandSetResult;
+    const src = set.brand.typefaces?.text?.faces[0]?.src ?? '';
+    expect(src).toMatch(/^assets\/typeface\..+\.woff2$/);
+    expect(set.value).toEqual({
+      family: 'Whitney',
+      faces: [{ src, weight: 400, style: 'normal' }],
+    });
+    expect(readFileSync(join(dir, src))).toEqual(bytes);
+    expect(kitTypefaceFiles(set.brand)).toEqual([src]);
+    const deck = { brand: set.brand, theme: 'general-translation' as const };
+    expect(themeCss(deck)).toContain(`--text: '${TYPEFACE_PREFIX}Whitney', 'Inter'`);
+    expect(typefaceFaceRules(set.brand, (path) => `/base/${path}`)).toContain(
+      `src: url('/base/${src}') format('woff2')`,
+    );
+    expect(catalogFamilyName(`"${TYPEFACE_PREFIX}Whitney", sans-serif`)).toBe('Whitney');
+    await expect(
+      faces.dispatch(
+        'brand.set',
+        {
+          path: '/typefaces/display',
+          value: {
+            family: 'Not a font',
+            faces: [{ src: 'data:font/woff2;base64,AAAAAAAA', weight: 400, style: 'normal' }],
+          },
+          baseRevision: 1,
+        },
+        context,
+      ),
+    ).rejects.toThrow('woff2, woff, ttf or otf');
   });
 
   test('brand.get answers an empty record for a deck without one', async () => {

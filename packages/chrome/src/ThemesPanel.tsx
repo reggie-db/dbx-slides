@@ -283,7 +283,7 @@ export function kitSummary(kit: BrandKit | undefined): string | null {
     for (const role of Object.keys(kit.colors?.[appearance] ?? {})) roles.add(role);
   if (roles.size > 0) parts.push(`${roles.size} color${roles.size === 1 ? '' : 's'}`);
   if (kit.mark !== undefined || kit.footer?.logo !== undefined) parts.push('logo');
-  if (kit.fonts !== undefined) parts.push('fonts');
+  if (kit.fonts !== undefined || kit.typefaces !== undefined) parts.push('fonts');
   if (kit.footer?.text !== undefined) parts.push('footer text');
   if (kit.counter !== undefined) parts.push('slide numbers');
   if (kit.frame !== undefined) parts.push('frame');

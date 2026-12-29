@@ -26,6 +26,7 @@ import { catalogFont } from '@turboslide/fonts/catalog';
 import type { ExportCut, ExportPick } from '@turboslide/fonts/export-cuts';
 import { exportPlanFor, pickExportCut } from '@turboslide/fonts/export-cuts';
 import { FONT_NAMES } from '@turboslide/fonts/names';
+import { TYPEFACE_PREFIX } from '@turboslide/schema/brand';
 import type { ExportFontSet } from '@turboslide/schema/export';
 import type { FontCategory, FontId } from '@turboslide/schema/fonts';
 
@@ -319,6 +320,7 @@ export function firstFamily(computed: string): string {
  */
 export function catalogFamilyName(computed: string): string | null {
   const first = firstFamily(computed);
+  if (first.startsWith(TYPEFACE_PREFIX)) return first.slice(TYPEFACE_PREFIX.length);
   if (first === '' || first === 'Inter') return null;
   return CATALOG_NAMES.has(first) ? first : null;
 }

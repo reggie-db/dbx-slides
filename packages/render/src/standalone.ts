@@ -103,7 +103,7 @@ export function renderStandalone(
   const assetSrc = (assetId: AssetId, _theme: Theme, path: string): string => {
     const uri = build.assetUris[path];
     if (!uri) {
-      missing.push(`${assetId}: ${path}`);
+      missing.push(assetId === '' ? path : `${assetId}: ${path}`);
       return path;
     }
     if (!counted.has(path)) {

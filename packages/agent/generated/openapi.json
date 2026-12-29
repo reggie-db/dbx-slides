@@ -4622,7 +4622,7 @@
       "post": {
         "operationId": "slide.import",
         "summary": "Import slides",
-        "description": "Copies slides from another deck after the named slide in one write: the assets they use are copied into this deck, colliding slide ids are renamed, and the output lists the slides and the assets that came over.",
+        "description": "Copies slides from another deck after the named slide in one write: the assets they use are copied into this deck, colliding slide ids are renamed, a different image under a taken id gets a new id, and the output lists the slides and the assets that came over.",
         "externalDocs": {
           "url": "/docs/reference/slide"
         },
@@ -14279,7 +14279,7 @@
       "post": {
         "operationId": "brand.set",
         "summary": "Set a brand kit field",
-        "description": "Writes one value of the brand kit by JSON pointer (/colors/light/primary, /fonts/display, /mark, /footer/logo, /footer/text, /counter/format, /frame/rails, /positions/mark, /lexicon, /appearance, /name) as one deck.set mutation under /brand, the write every Brand kit panel control makes; an absent value removes the field. The record is validated before the commit.",
+        "description": "Writes one value of the brand kit by JSON pointer (/colors/light/primary, /fonts/display, /typefaces/text, /mark, /footer/logo, /footer/text, /counter/format, /frame/rails, /positions/mark, /lexicon, /appearance, /name) as one deck.set mutation under /brand, the write every Brand kit panel control makes; an absent value removes the field. /typefaces/display and /typefaces/text take a typeface outside the catalog as {family, faces: [{src: a woff2, woff, ttf or otf data URL, weight, style}]}; it is drawn instead of the /fonts face of that role. The record is validated before the commit.",
         "externalDocs": {
           "url": "/docs/reference/deck"
         },
@@ -26043,6 +26043,154 @@
                       "newsreader",
                       "fraunces"
                     ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "typefaces": {
+                "type": "object",
+                "properties": {
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -52308,6 +52456,154 @@
                 },
                 "additionalProperties": false
               },
+              "typefaces": {
+                "type": "object",
+                "properties": {
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
               "mark": {
                 "type": "object",
                 "properties": {
@@ -54064,6 +54360,154 @@
                             "newsreader",
                             "fraunces"
                           ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "typefaces": {
+                      "type": "object",
+                      "properties": {
+                        "display": {
+                          "type": "object",
+                          "properties": {
+                            "family": {
+                              "type": "string",
+                              "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                            },
+                            "faces": {
+                              "minItems": 1,
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "src": {
+                                    "type": "string",
+                                    "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                                  },
+                                  "weight": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "min": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000
+                                          },
+                                          "max": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000
+                                          }
+                                        },
+                                        "required": [
+                                          "min",
+                                          "max"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "style": {
+                                    "type": "string",
+                                    "enum": [
+                                      "normal",
+                                      "italic",
+                                      "oblique"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "src",
+                                  "weight",
+                                  "style"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "family",
+                            "faces"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "text": {
+                          "type": "object",
+                          "properties": {
+                            "family": {
+                              "type": "string",
+                              "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                            },
+                            "faces": {
+                              "minItems": 1,
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "src": {
+                                    "type": "string",
+                                    "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                                  },
+                                  "weight": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "min": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000
+                                          },
+                                          "max": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000
+                                          }
+                                        },
+                                        "required": [
+                                          "min",
+                                          "max"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "style": {
+                                    "type": "string",
+                                    "enum": [
+                                      "normal",
+                                      "italic",
+                                      "oblique"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "src",
+                                  "weight",
+                                  "style"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "family",
+                            "faces"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "additionalProperties": false
@@ -63236,6 +63680,154 @@
                 },
                 "additionalProperties": false
               },
+              "typefaces": {
+                "type": "object",
+                "properties": {
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
               "mark": {
                 "type": "object",
                 "properties": {
@@ -63394,8 +63986,8 @@
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^\\/(name|appearance|colors|fonts|mark|footer|counter|frame|positions|lexicon)(\\/[A-Za-z0-9_-]+){0,2}$",
-            "description": "A JSON pointer into the kit: /colors/<light|dark>/<text|background|caption|hint|primary|accent>, /fonts/<display|text>, /mark, /footer/<logo|assetId|text>, /counter/<show|format|skipTitle>, /frame/<rails|rules|crosses>, /positions/<mark|footerLogo>, /lexicon, /appearance, /name"
+            "pattern": "^\\/(name|appearance|colors|fonts|typefaces|mark|footer|counter|frame|positions|lexicon)(\\/[A-Za-z0-9_-]+){0,2}$",
+            "description": "A JSON pointer into the kit: /colors/<light|dark>/<text|background|caption|hint|primary|accent>, /fonts/<display|text>, /typefaces/<display|text>, /mark, /footer/<logo|assetId|text>, /counter/<show|format|skipTitle>, /frame/<rails|rules|crosses>, /positions/<mark|footerLogo>, /lexicon, /appearance, /name"
           },
           "value": {
             "description": "The new value; omit it to remove the field"
@@ -63586,6 +64178,154 @@
                 },
                 "additionalProperties": false
               },
+              "typefaces": {
+                "type": "object",
+                "properties": {
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
               "mark": {
                 "type": "object",
                 "properties": {
@@ -63742,7 +64482,7 @@
           "path": {
             "description": "One field to remove; the whole record when omitted",
             "type": "string",
-            "pattern": "^\\/(name|appearance|colors|fonts|mark|footer|counter|frame|positions|lexicon)(\\/[A-Za-z0-9_-]+){0,2}$"
+            "pattern": "^\\/(name|appearance|colors|fonts|typefaces|mark|footer|counter|frame|positions|lexicon)(\\/[A-Za-z0-9_-]+){0,2}$"
           },
           "baseRevision": {
             "type": "integer",
@@ -63921,6 +64661,154 @@
                       "newsreader",
                       "fraunces"
                     ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "typefaces": {
+                "type": "object",
+                "properties": {
+                  "display": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "text": {
+                    "type": "object",
+                    "properties": {
+                      "family": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N} ._-]{1,80}$"
+                      },
+                      "faces": {
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^assets\\/[A-Za-z0-9][A-Za-z0-9._-]*\\.(woff2|woff|ttf|otf)$"
+                            },
+                            "weight": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "min": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    },
+                                    "max": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000
+                                    }
+                                  },
+                                  "required": [
+                                    "min",
+                                    "max"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "italic",
+                                "oblique"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "weight",
+                            "style"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "faces"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false

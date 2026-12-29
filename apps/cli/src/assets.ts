@@ -130,6 +130,8 @@ export async function inlineAssets(
   deckDir: string,
   assets: Record<string, Asset>,
   quality?: number,
+  /** The brand kit's font files, inlined as they are. */
+  fontFiles: string[] = [],
 ): Promise<{
   uris: Record<string, string>;
   inlined: InlinedAsset[];
@@ -158,6 +160,14 @@ export async function inlineAssets(
       } catch (error) {
         failed.push({ path: twin, error: error instanceof Error ? error.message : String(error) });
       }
+    }
+  }
+  for (const path of fontFiles) {
+    try {
+      const bytes = await readFile(join(deckDir, path));
+      uris[path] = dataUri(`font/${extname(path).slice(1)}`, bytes);
+    } catch (error) {
+      failed.push({ path, error: error instanceof Error ? error.message : String(error) });
     }
   }
   return { uris, inlined, failed };

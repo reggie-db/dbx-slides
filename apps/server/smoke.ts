@@ -250,7 +250,7 @@ try {
   await page.locator('[data-control="menubar.file"]').click();
   await expect(page.locator('[data-control="menu.file.open"]')).toBeVisible();
   await expect(page.locator('[data-control="menu.file.rename"]')).toBeVisible();
-  await expect(page.locator('[data-control="menu.file.importSlides"]')).toHaveCount(0);
+  await expect(page.locator('[data-control="menu.file.importSlides"]')).toHaveCount(1);
   await page.keyboard.press('Escape');
 
   await page.locator('[data-control="menubar.view"]').click();
@@ -378,7 +378,7 @@ try {
       }),
       'the hidden Open shortcut must not invoke the browser file picker',
     );
-    await expect(frame.locator('[data-control="menu.file.importSlides"]')).toHaveCount(0);
+    await expect(frame.locator('[data-control="menu.file.importSlides"]')).toHaveCount(1);
     await frame.locator('[data-control="menubar.file"]').click();
     await frame.locator('[data-control="menubar.insert"]').click();
     await expect(frame.locator('[data-menu-item="insert.image.upload"]')).toHaveCount(0);

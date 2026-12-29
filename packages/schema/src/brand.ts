@@ -87,6 +87,21 @@ export type KitFooter = { logo?: LogoKind; assetId?: AssetId; text?: string };
 export type KitCounter = { show?: boolean; format?: CounterFormat; skipTitle?: boolean };
 export type KitFrame = { rails?: boolean; rules?: boolean; crosses?: boolean };
 export type KitFonts = { display?: FontId; text?: FontId };
+/** One file of a custom typeface: a woff2, woff, ttf or otf under the deck's `assets/`. */
+export type KitTypefaceFace = {
+  src: string;
+  weight: number | { min: number; max: number };
+  style: 'normal' | 'italic' | 'oblique';
+};
+/** A typeface outside the catalog, such as a company's own, with its files. */
+export type KitTypeface = { family: string; faces: KitTypefaceFace[] };
+export type KitTypefaces = { display?: KitTypeface; text?: KitTypeface };
+
+/**
+ * Marks a custom face's CSS name, so the sheet never picks up an installed font of the same
+ * name and a PowerPoint writer can tell the face from a fallback and name it without the mark.
+ */
+export const TYPEFACE_PREFIX = 'ts-typeface ';
 export type KitPositions = { mark?: SlotPosition; footerLogo?: SlotPosition };
 
 /**
@@ -103,6 +118,8 @@ export type BrandKit = {
     dark?: Partial<Record<KitColor, HexColor>>;
   };
   fonts?: KitFonts;
+  /** Drawn instead of the `fonts` face of the same role, which stays the fallback. */
+  typefaces?: KitTypefaces;
   mark?: KitMark;
   footer?: KitFooter;
   counter?: KitCounter;
@@ -127,12 +144,41 @@ const logoBoxSchema = z.strictObject({
   h: z.number().positive().max(900),
 });
 
+/** The deck path of one stored font file. */
+export const TYPEFACE_FILE = /^assets\/[A-Za-z0-9][A-Za-z0-9._-]*\.(woff2|woff|ttf|otf)$/;
+/** The most files one typeface carries. */
+export const MAX_TYPEFACE_FACES = 12;
+
+const typefaceWeight = z.number().int().min(1).max(1000);
+
+const typefaceSchema = z.strictObject({
+  family: z
+    .string()
+    .regex(/^[\p{L}\p{N} ._-]{1,80}$/u, 'a font family name of letters, digits, spaces, . _ -'),
+  faces: z
+    .array(
+      z.strictObject({
+        src: z.string().regex(TYPEFACE_FILE, 'a font file under assets/'),
+        weight: z.union([
+          typefaceWeight,
+          z.strictObject({ min: typefaceWeight, max: typefaceWeight }),
+        ]),
+        style: z.enum(['normal', 'italic', 'oblique']),
+      }),
+    )
+    .min(1)
+    .max(MAX_TYPEFACE_FACES),
+});
+
 export const brandKitSchema = z.strictObject({
   name: z.string().min(1).max(120).optional(),
   appearance: z.enum(KIT_APPEARANCES).optional(),
   colors: z.strictObject({ light: kitColorMap, dark: kitColorMap }).optional(),
   fonts: z
     .strictObject({ display: z.enum(FONT_IDS).optional(), text: z.enum(FONT_IDS).optional() })
+    .optional(),
+  typefaces: z
+    .strictObject({ display: typefaceSchema.optional(), text: typefaceSchema.optional() })
     .optional(),
   mark: z
     .strictObject({
@@ -177,6 +223,7 @@ export const BRAND_ROOTS = [
   'appearance',
   'colors',
   'fonts',
+  'typefaces',
   'mark',
   'footer',
   'counter',
@@ -497,6 +544,8 @@ export function brandWriteLabel(pointer: string): string {
     }
     case 'fonts':
       return `Brand kit: ${second === 'display' ? 'Display font' : second === 'text' ? 'Text font' : 'Fonts'}`;
+    case 'typefaces':
+      return `Brand kit: ${second === 'display' ? 'Display typeface' : second === 'text' ? 'Text typeface' : 'Typefaces'}`;
     case 'mark':
       return 'Brand kit: Logo';
     case 'footer':
@@ -516,6 +565,14 @@ export function brandWriteLabel(pointer: string): string {
     default:
       return 'Brand kit';
   }
+}
+
+/** The font files the kit's typefaces name, relative to the deck folder. */
+export function kitTypefaceFiles(kit: BrandKit | undefined): string[] {
+  const faces = [kit?.typefaces?.display, kit?.typefaces?.text].flatMap(
+    (typeface) => typeface?.faces ?? [],
+  );
+  return [...new Set(faces.map((face) => face.src))];
 }
 
 /** The families the kit's two roles name, in role order, for the used family lists. */

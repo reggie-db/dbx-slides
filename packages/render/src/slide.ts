@@ -28,7 +28,7 @@ import type { SlotPosition } from '@turboslide/schema/brand';
 import { GT_THEME_ID, themeFactsOf, themeIdOf } from '@turboslide/schema/brand';
 import { themeRecord } from '@turboslide/theme/themes';
 import type { FontSrc } from './fonts.ts';
-import { deckFontsCss, routeFontSrc } from './fonts.ts';
+import { deckFontsCss, typefaceFaceRules, routeFontSrc } from './fonts.ts';
 import {
   THEME_COVER_ATTRIBUTE,
   THEME_CSS_CLASS,
@@ -504,6 +504,9 @@ export function kitStyle(deck: Deck, slide: Slide, options: RenderOptions): stri
   const css = [
     themeCss(deck),
     deckFontsCss(deck, options.deckSlides ?? [slide], options.fontSrc ?? routeFontSrc),
+    typefaceFaceRules(deck.brand, (path) =>
+      options.assetSrc ? options.assetSrc('', options.theme, path) : `${options.assetBase}${path}`,
+    ),
   ]
     .filter((part) => part !== '')
     .join('\n');

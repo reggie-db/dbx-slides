@@ -23,7 +23,7 @@ Use the connected server's discovered schemas (`dbx-slides-api`). Hosts may pref
 ## Apply the requested brand
 
 - Read the host's saved brand kit and `deck_brand_get`. Apply approved color roles and faces with
-  `deck_brand_set` using `deck_fonts_list` for supported fonts. Check both appearances.
+  `deck_brand_set` using `deck_fonts_list`, or the brand's own font files ([workflow](references/workflow.md)). Check both appearances.
 - Add the approved logo and relevant imagery with `deck_asset_add`. Supply a unique `id`, `role`,
   `alt`, `sourceUrl` and `license` from the source, plus `file` as a PNG, JPEG, WebP or
   GIF data URL (not SVG), a file reference the host returned for a saved image, or `url` on an

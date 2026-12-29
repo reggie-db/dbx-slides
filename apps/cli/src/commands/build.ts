@@ -9,6 +9,7 @@ import type { DeckDocument } from '@turboslide/schema/deck';
 
 import { flagNumber, flagString } from '../args.ts';
 import { inlineAssets } from '../assets.ts';
+import { kitTypefaceFiles } from '@turboslide/schema/brand';
 import type { CommandContext } from '../context.ts';
 import { findDeckDir, loadDeck, resolveOut } from '../deck-files.ts';
 import { renderStandaloneFile } from '../deps/render.ts';
@@ -24,7 +25,12 @@ export async function buildStandaloneFile(
   // the standalone file carries no CSP: DOMPurify sanitizes its markup (docs/html-layers.md 3)
   await loadPurifierFor(document.deck, Object.values(document.slides));
   const { out, quality, ...renderOptions } = options;
-  const assets = await inlineAssets(dir, document.deck.assets, quality);
+  const assets = await inlineAssets(
+    dir,
+    document.deck.assets,
+    quality,
+    kitTypefaceFiles(document.deck.brand),
+  );
   const built = renderStandaloneFile(document, assets.uris, renderOptions);
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, built.html, 'utf8');

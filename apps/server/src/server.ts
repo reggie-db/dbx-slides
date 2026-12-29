@@ -16,6 +16,7 @@ import {
 import { errorResponse, refuse } from '@turboslide/agent/http/errors';
 import { outlineOf, registerReadActions } from '@turboslide/agent/http/readers';
 import { inlineAssets } from '@turboslide/cli/assets';
+import { kitTypefaceFiles } from '@turboslide/schema/brand';
 import { registerBrandActions } from '@turboslide/cli/brand-actions';
 import { headlessCanvasMeasurer } from '@turboslide/cli/deps/canvas';
 import { registerAssetActions } from '@turboslide/materials/actions';
@@ -126,7 +127,12 @@ export async function renderViewer(directory: string, basePath = '/'): Promise<s
   }
   if (loaded.order.length === 0) throw new Error('The deck has no slides');
   await loadPurifierFor(loaded.deck, Object.values(loaded.slides));
-  const assets = await inlineAssets(directory, loaded.deck.assets);
+  const assets = await inlineAssets(
+    directory,
+    loaded.deck.assets,
+    undefined,
+    kitTypefaceFiles(loaded.deck.brand),
+  );
   if (assets.failed.length > 0) {
     throw new Error(assets.failed.map((asset) => `${asset.path}: ${asset.error}`).join('\n'));
   }
@@ -1213,9 +1219,10 @@ export async function startServer(options: ServerOptions) {
           const loaded = loadDeck(deck.directory);
           const prefix = decodeURIComponent(assetBase(id, identity.user));
           const allowed = new Map(
-            Object.values(loaded.deck.assets)
-              .flatMap((asset) => assetFiles(asset))
-              .map((assetFile) => [`${prefix}${assetFile}`, assetFile]),
+            [
+              ...Object.values(loaded.deck.assets).flatMap((asset) => assetFiles(asset)),
+              ...kitTypefaceFiles(loaded.deck.brand),
+            ].map((assetFile) => [`${prefix}${assetFile}`, assetFile]),
           );
           let assetFile: string | undefined;
           try {

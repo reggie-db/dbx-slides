@@ -35,7 +35,15 @@ after an interruption, reconnect to the existing run rather than starting anothe
 
 A selected or generated brand has not necessarily changed the presentation. Confirm the actual
 deck's supported theme, brand fields, assets and fonts after application. A research package
-is not automatically a compatible native brand kit. Theme structure and the optional dbx-tools
+is not automatically a compatible native brand kit.
+
+When the brand's own typeface is not in `deck_fonts_list` and its files are available, call
+`deck_brand_set` for `/typefaces/display` and `/typefaces/text` with
+`{family, faces: [{src, weight, style}]}`. Each `src` is a woff2, woff, ttf or otf data URL, or a
+file reference the host returned. The kit stores the files with the deck and draws the typeface
+instead of the `/fonts` face of that role. PowerPoint files name it without embedding it.
+
+Theme structure and the optional dbx-tools
 preset are owned by `dbx-slides-business-value`, not repeated here.
 
 ## Preserve and recover

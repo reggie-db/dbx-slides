@@ -20,6 +20,9 @@ import {
 } from '@turboslide/schema/brand';
 import type { Deck, DeckDocument } from '@turboslide/schema/deck';
 import { catalogSummary } from '@turboslide/fonts/summary';
+import { assetDigest } from '@turboslide/headless/capture/intake';
+
+import { fontDataUrlBytes } from './typeface.ts';
 
 import { commit } from './store-actions.ts';
 import type { StoreActionDeps, WriteContext } from './store-actions.ts';
@@ -71,8 +74,11 @@ export function brandResetPlan(
 export async function brandSet(
   deps: StoreActionDeps,
   ctx: WriteContext,
-  input: BrandSetInput,
+  request: BrandSetInput,
 ): Promise<BrandSetResult> {
+  const input = request.path.startsWith('/typefaces')
+    ? { ...request, value: await storeTypefaces(deps, request.value) }
+    : request;
   const { document } = await deps.store.read();
   const plan = brandSetPlan(document.deck, input);
   const committed = await commit(
@@ -109,6 +115,29 @@ export async function brandReset(
     revision: committed.revision,
     changed: true,
   };
+}
+
+/**
+ * Stores every font sent as a data URL and returns the value with each `src` naming its file,
+ * so the record and the answer never carry the bytes. Anything else passes through for the
+ * schema to judge.
+ */
+async function storeTypefaces(deps: StoreActionDeps, value: unknown): Promise<unknown> {
+  if (typeof value === 'string') {
+    if (!value.startsWith('data:')) return value;
+    const font = fontDataUrlBytes(value);
+    const relative = `assets/typeface.${assetDigest(font.bytes)}.${font.extension}`;
+    return (await deps.store.putAsset(relative, font.bytes)).relative;
+  }
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (const entry of value) out.push(await storeTypefaces(deps, entry));
+    return out;
+  }
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value)) out[key] = await storeTypefaces(deps, entry);
+  return out;
 }
 
 /** The one implementation of font.list: the catalog summary in the action's output shape. */

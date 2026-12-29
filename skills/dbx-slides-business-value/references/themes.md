@@ -20,6 +20,8 @@ Every field is optional. Discover the target's current contract before applying 
 - `name`, `appearance`: identity name and initial `light` or `dark` appearance.
 - `colors.light`, `colors.dark`: `text`, `background`, `caption`, `hint`, `primary`, `accent`.
 - `fonts`: `display` and `text`, each a native catalog font ID.
+- `typefaces`: `display` and `text`, each a family outside the catalog with its font files. It is
+  drawn instead of the `fonts` face of that role.
 - `mark`, `footer`: native logo kind, registered asset reference and permitted slot settings.
 - `counter`: visibility, supported format and title-slide behavior.
 - `frame`: `rails`, `rules`, `crosses` switches.

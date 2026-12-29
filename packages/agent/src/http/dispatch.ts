@@ -202,7 +202,11 @@ export function takesIdempotencyKey(spec: ActionSpec): boolean {
 }
 
 /** The actions whose bodies may carry an upload and get the larger cap. */
-const ASSET_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>(['asset.add', 'asset.capture']);
+const ASSET_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
+  'asset.add',
+  'asset.capture',
+  'brand.set',
+]);
 
 export function bodyLimitFor(spec: ActionSpec): number {
   return ASSET_ACTIONS.has(spec.id) ? ASSET_BODY_LIMIT : WRITE_BODY_LIMIT;

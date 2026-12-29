@@ -4203,7 +4203,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'brand.set': action({
     id: 'brand.set',
     label: 'Set a brand kit field',
-    doc: 'Writes one value of the brand kit by JSON pointer (/colors/light/primary, /fonts/display, /mark, /footer/logo, /footer/text, /counter/format, /frame/rails, /positions/mark, /lexicon, /appearance, /name) as one deck.set mutation under /brand, the write every Brand kit panel control makes; an absent value removes the field. The record is validated before the commit.',
+    doc: 'Writes one value of the brand kit by JSON pointer (/colors/light/primary, /fonts/display, /typefaces/text, /mark, /footer/logo, /footer/text, /counter/format, /frame/rails, /positions/mark, /lexicon, /appearance, /name) as one deck.set mutation under /brand, the write every Brand kit panel control makes; an absent value removes the field. /typefaces/display and /typefaces/text take a typeface outside the catalog as {family, faces: [{src: a woff2, woff, ttf or otf data URL, weight, style}]}; it is drawn instead of the /fonts face of that role. The record is validated before the commit.',
     group: 'deck',
     mutates: true,
     transports: A,
@@ -4213,7 +4213,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
         .string()
         .regex(BRAND_POINTER)
         .describe(
-          'A JSON pointer into the kit: /colors/<light|dark>/<text|background|caption|hint|primary|accent>, /fonts/<display|text>, /mark, /footer/<logo|assetId|text>, /counter/<show|format|skipTitle>, /frame/<rails|rules|crosses>, /positions/<mark|footerLogo>, /lexicon, /appearance, /name',
+          'A JSON pointer into the kit: /colors/<light|dark>/<text|background|caption|hint|primary|accent>, /fonts/<display|text>, /typefaces/<display|text>, /mark, /footer/<logo|assetId|text>, /counter/<show|format|skipTitle>, /frame/<rails|rules|crosses>, /positions/<mark|footerLogo>, /lexicon, /appearance, /name',
         ),
       value: z.unknown().optional().describe('The new value; omit it to remove the field'),
       baseRevision,
