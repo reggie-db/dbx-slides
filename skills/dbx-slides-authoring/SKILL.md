@@ -26,8 +26,14 @@ Use the connected server's discovered schemas (`dbx-slides-api`). Hosts may pref
   `deck_brand_set` using `deck_fonts_list` for supported fonts. Check both appearances.
 - Add the approved logo and relevant imagery with `deck_asset_add`. Supply a unique `id`, `role`,
   `alt`, `sourceUrl` and `license` from the source, plus `file` as a PNG, JPEG, WebP or
-  GIF data URL (not SVG) or `url` on an allowlisted HTTPS host. Never invent or redraw a logo.
-  Report missing artwork in chat. Reread the revision after each addition.
+  GIF data URL (not SVG), a file reference the host returned for a saved image, or `url` on an
+  allowlisted HTTPS host. Never invent or redraw a logo. Report missing artwork in chat. Reread
+  the revision after each addition.
+- A logo alone is not imagery. When the saved kit or the user supplies product, app or place
+  images, add at least one and give it a picture block on the cover or a content slide. Keep its
+  aspect ratio and crop nothing that carries text. If none is usable, say so in chat.
+- A small raster mark suits the footer. Do not scale an image past its own pixel size; choose a
+  larger source from the kit for the cover.
 - Place imagery in picture blocks. On starter covers, insert a logo picture after `cover-panel`
   at its original aspect ratio. On title slides set `/mark` to `{kind: "picture", assetId}`.
   For a recurring logo set `/footer` to `{logo: "picture", assetId}` preserving any footer text.
