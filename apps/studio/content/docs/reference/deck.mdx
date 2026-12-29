@@ -22,11 +22,11 @@ It takes no input.
 
 **New deck.** Creates a deck under decks/ from a template of the index (template.list), the deployment default when `from` is absent (Blank: one title slide in the Simple theme, light), and returns its id, revision and counts.
 
-| Field  | Type   | Required | Description                                                                                                                                                                                                                                                                                |
-| ------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name` | string | yes      | The deck title; the id is its slug unless `id` is given                                                                                                                                                                                                                                    |
-| `from` | string | no       | A template id of the index (template.list): 'blank' writes one title slide in the Simple theme; 'gt-brand' copies the General Translation brand deck (95 slides, 8 sections, the assets); a saved template copies its folder. The deployment default (template.list `default`) when absent |
-| `id`   | string | no       | The deck id under decks/; derived from the name when absent                                                                                                                                                                                                                                |
+| Field  | Type   | Required | Description                                                                                                        |
+| ------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `name` | string | yes      | The deck title; the id is its slug unless `id` is given                                                            |
+| `from` | string | no       | Choose an id from deck_list_templates. 'blank' creates one title slide. Omitting from uses the deployment default. |
+| `id`   | string | no       | The deck id under decks/; derived from the name when absent                                                        |
 
 - Command line: `turboslide deck create <name> --from <from> --id <id>`
 - MCP tool: `deck_create`

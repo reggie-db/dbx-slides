@@ -17,6 +17,8 @@ export type RenderTheme = 'light' | 'dark';
 export type RenderActionEnv = ActionCommandEnv & {
   dir: string;
   derived: string;
+  /** Refresh a hosted mirror before a render. A host that sets it ignores the caller's `out` path. */
+  prepareHosted?: () => Promise<void>;
 };
 
 export function renderDir(env: RenderActionEnv): string {
@@ -42,8 +44,10 @@ export function registerRenderActions(dispatcher: Dispatcher, env: RenderActionE
       format?: 'png' | 'jpg';
       out?: string;
     };
+    await env.prepareHosted?.();
     const fallback = renderDir(env);
-    const outDir = out === undefined ? fallback : resolveOut(env.cwd, out, fallback);
+    const outDir =
+      out === undefined || env.prepareHosted ? fallback : resolveOut(env.cwd, out, fallback);
     const { result } = await runActionCommand(env, render, [
       ...slideIdsArgv(slideIds),
       '--deck',
@@ -84,7 +88,7 @@ export function registerRenderActions(dispatcher: Dispatcher, env: RenderActionE
       '--render',
       renderDir(env),
       '--out',
-      out === undefined ? outDir : resolveOut(env.cwd, out, outDir),
+      out === undefined || env.prepareHosted ? outDir : resolveOut(env.cwd, out, outDir),
     ];
     if (themes !== undefined) argv.push('--theme', themes.join(','));
     if (cols !== undefined) argv.push('--cols', String(cols));

@@ -964,7 +964,7 @@
     },
     "asset.add": {
       "label": "Add asset",
-      "doc": "Adds a file, a data URL or a fetched URL as an asset with its role, alt, license fields and optional two-tone treatment; returns the asset with twins and metrics.",
+      "doc": "Adds an image with alt text and provenance. On the embedded server use a new id and pass file as a data URL (PNG, JPEG, WebP or GIF, not SVG) or url on an allowlisted https host, never a local path. Read the deck revision again after adding.",
       "mutates": true,
       "milestone": "M5",
       "group": "asset"
@@ -999,7 +999,7 @@
     },
     "render.sheet": {
       "label": "Contact sheet",
-      "doc": "Renders a contact sheet per theme with a JSON cell map from cell boxes to slide ids.",
+      "doc": "Builds a contact sheet and cell map from the last render. Run deck_render first, then deck_sheet with the same 2 to 4 slide ids and one theme at a time to avoid timeouts.",
       "mutates": false,
       "milestone": "M1",
       "group": "render"

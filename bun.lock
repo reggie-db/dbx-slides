@@ -111,6 +111,7 @@
         "@turboslide/cli": "workspace:*",
         "@turboslide/export": "workspace:*",
         "@turboslide/fonts": "workspace:*",
+        "@turboslide/materials": "workspace:*",
         "@turboslide/mcp": "workspace:*",
         "@turboslide/render": "workspace:*",
         "@turboslide/schema": "workspace:*",

@@ -26,7 +26,7 @@ description: The actions of the render group, with their input fields and their 
 
 ## render.sheet [#render.sheet]
 
-**Contact sheet.** Renders a contact sheet per theme with a JSON cell map from cell boxes to slide ids.
+**Contact sheet.** Builds a contact sheet and cell map from the last render. Run deck_render first, then deck_sheet with the same 2 to 4 slide ids and one theme at a time to avoid timeouts.
 
 | Field      | Type                  | Required | Description           |
 | ---------- | --------------------- | -------- | --------------------- |

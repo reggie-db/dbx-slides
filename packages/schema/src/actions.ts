@@ -1414,7 +1414,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
       from: slugSchema
         .optional()
         .describe(
-          "A template id of the index (template.list): 'blank' writes one title slide in the Simple theme; 'gt-brand' copies the General Translation brand deck (95 slides, 8 sections, the assets); a saved template copies its folder. The deployment default (template.list `default`) when absent",
+          "Choose an id from deck_list_templates. 'blank' creates one title slide. Omitting from uses the deployment default.",
         ),
       id: slugSchema
         .optional()
@@ -2408,7 +2408,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'asset.add': action({
     id: 'asset.add',
     label: 'Add asset',
-    doc: 'Adds a file, a data URL or a fetched URL as an asset with its role, alt, license fields and optional two-tone treatment; returns the asset with twins and metrics.',
+    doc: 'Adds an image with alt text and provenance. On the embedded server use a new id and pass file as a data URL (PNG, JPEG, WebP or GIF, not SVG) or url on an allowlisted https host, never a local path. Read the deck revision again after adding.',
     group: 'asset',
     mutates: true,
     transports: A,
@@ -2666,7 +2666,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'render.sheet': action({
     id: 'render.sheet',
     label: 'Contact sheet',
-    doc: 'Renders a contact sheet per theme with a JSON cell map from cell boxes to slide ids.',
+    doc: 'Builds a contact sheet and cell map from the last render. Run deck_render first, then deck_sheet with the same 2 to 4 slide ids and one theme at a time to avoid timeouts.',
     group: 'render',
     mutates: false,
     transports: A,

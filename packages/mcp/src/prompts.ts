@@ -113,7 +113,7 @@ export function deckReviewPrompt(
     '',
     '## Evidence',
     '',
-    `1. Read the contact sheet by its cell map first: \`deck://sheet/light/map\` and \`deck://sheet/dark/map\` map cell boxes to slide ids, \`deck://sheet/<theme>\` is the image. If there is no sheet yet, call \`deck_render\` with slideIds \`all\` and both themes, then \`deck_sheet\`.`,
+    `1. Read the contact sheet by its cell map first: \`deck://sheet/light/map\` and \`deck://sheet/dark/map\` map cell boxes to slide ids, \`deck://sheet/<theme>\` is the image. Call \`deck_render\` then \`deck_sheet\` with the same 2 to 4 slide ids and one theme at a time. Inspect the images before the next batch.`,
     '2. Then read the renders you need: `deck://render/<slideId>/<theme>`, or the images `deck_render` returns.',
     '3. Read the structured record before the pixels: `deck_get_slide` returns the slide, its assets and its last render record with block boxes, line counts, font sizes and weights, the font status, page errors and overflow. `deck_lint` returns the mechanical findings; do not repeat a finding the linter already made.',
     '4. Address slides by id and blocks by `slideId#blockId`. Never address by number alone.',

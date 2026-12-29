@@ -16,6 +16,9 @@ import {
 import { errorResponse, refuse } from '@turboslide/agent/http/errors';
 import { outlineOf, registerReadActions } from '@turboslide/agent/http/readers';
 import { inlineAssets } from '@turboslide/cli/assets';
+import { registerBrandActions } from '@turboslide/cli/brand-actions';
+import { headlessCanvasMeasurer } from '@turboslide/cli/deps/canvas';
+import { registerAssetActions } from '@turboslide/materials/actions';
 import { buildRunAnswer, buildStandaloneFile } from '@turboslide/cli/commands/build';
 import { registerDeckActions } from '@turboslide/cli/deck-actions';
 import type { DeckCopyInput, DeckIdInput, DeckListInput } from '@turboslide/cli/deck-actions';
@@ -451,15 +454,23 @@ export async function startServer(options: ServerOptions) {
       let cached = backends.get(id);
       if (cached === undefined) {
         cached = (async () => {
-          const { store } = await ensureDeck(id);
+          const { store, directory: mirror } = await ensureDeck(id);
           const dispatcher = createDispatcher();
-          const deps = { store, lint: lintLists() };
-          const root = exportRoot(stateDir, identity, id);
           const ensureAssets = async () => {
-            if (hosted !== null) await hosted.ensureAssets(id);
+            if (hosted !== null) await ensureDeck(id);
           };
+          const measure = headlessCanvasMeasurer(mirror, () => loadDeck(mirror).slides);
+          const deps = {
+            store,
+            lint: lintLists(),
+            measureCanvas: async (...args: Parameters<typeof measure>) => {
+              await ensureAssets();
+              return measure(...args);
+            },
+          };
+          const root = exportRoot(stateDir, identity, id);
           const exports = createBatchExports({
-            directory: decks.get(id)!.directory,
+            directory: mirror,
             store,
             client:
               scoped ??
@@ -472,8 +483,33 @@ export async function startServer(options: ServerOptions) {
           });
           registerStoreActions(dispatcher, deps);
           registerDeckActions(dispatcher, { ...deps, decksDir });
+          registerBrandActions(dispatcher, deps);
+          // Capture accepts caller-selected hosts and asset.dither reads local source paths.
+          // Only expose operations that write through the scoped store and hosted intake.
+          registerAssetActions(
+            {
+              register(action, handler) {
+                if (action === 'asset.add' || action === 'slide.setBackgroundPicture') {
+                  dispatcher.register(action, handler);
+                } else if (action === 'picture.materialize') {
+                  dispatcher.register(action, async (input, ctx) => {
+                    await ensureAssets();
+                    return handler(input, ctx);
+                  });
+                }
+              },
+            },
+            {
+              store: { ...store, dir: mirror },
+              allowPaths: false,
+              hosted: true,
+              addOnly: true,
+              dispatch: dispatcher.dispatch,
+            },
+          );
           const renderEnv: RenderActionEnv = {
-            dir: decks.get(id)!.directory,
+            dir: mirror,
+            prepareHosted: ensureAssets,
             derived: join(stateDir, 'mcp-derived', digest(identity.principalId), digest(id)),
             cwd: process.cwd(),
             processEnv: process.env,
@@ -482,7 +518,7 @@ export async function startServer(options: ServerOptions) {
           };
           registerRenderActions(dispatcher, renderEnv);
           registerExportAction(dispatcher, {
-            directory: decks.get(id)!.directory,
+            directory: mirror,
             root,
             store,
             exports,
@@ -492,17 +528,13 @@ export async function startServer(options: ServerOptions) {
           // fetched through the export file route like a PowerPoint file.
           dispatcher.register('build.run', async (raw) => {
             const input = buildRunInputSchema.parse(raw);
-            if (input.quality !== undefined) {
-              throw new TypeError(
-                'Custom HTML build quality is not supported by the direct server',
-              );
-            }
             pruneExportRoot(root);
             await ensureAssets();
             const document = (await store.read()).document;
-            const built = await buildStandaloneFile(decks.get(id)!.directory, document, {
+            const built = await buildStandaloneFile(mirror, document, {
               out: join(root, randomUUID(), `${id}.html`),
               budgetMB: input.budgetMB ?? 16,
+              quality: input.quality,
               includeSkipped: input.includeSkipped,
               includeNotes: input.includeNotes,
               runtime,
@@ -1156,10 +1188,11 @@ export async function startServer(options: ServerOptions) {
           }
           await context.ensureDeck(id);
           const loaded = loadDeck(deck.directory);
+          const prefix = decodeURIComponent(assetBase(id, identity.user));
           const allowed = new Map(
             Object.values(loaded.deck.assets)
               .flatMap((asset) => assetFiles(asset))
-              .map((assetFile) => [`${assetBase(id, identity.user)}${assetFile}`, assetFile]),
+              .map((assetFile) => [`${prefix}${assetFile}`, assetFile]),
           );
           let assetFile: string | undefined;
           try {
@@ -1171,7 +1204,8 @@ export async function startServer(options: ServerOptions) {
             const candidate = resolve(deck.directory, assetFile);
             if (!existsSync(candidate)) return new Response('Not found', { status: 404, headers });
             const target = realpathSync(candidate);
-            const within = relative(deck.directory, target);
+            // A hosted mirror may sit under a symlink, such as macOS's temporary folder.
+            const within = relative(realpathSync(deck.directory), target);
             if (within !== '..' && !within.startsWith(`..${sep}`) && !within.startsWith(sep)) {
               return new Response(request.method === 'HEAD' ? null : Bun.file(target), { headers });
             }

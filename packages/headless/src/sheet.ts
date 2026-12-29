@@ -11,6 +11,7 @@ import type { Browser } from 'playwright-core';
 
 import type { Box, RenderTheme } from './contracts.ts';
 import { fileUrl } from './document.ts';
+import { waitForReady } from './ready.ts';
 
 export type SheetCell = {
   slideId: string;
@@ -183,13 +184,10 @@ export async function renderContactSheet(
   try {
     const page = await context.newPage();
     await page.goto(fileUrl(htmlPath), { waitUntil: 'load' });
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all(
-        [...document.querySelectorAll('img')].map((img) => img.decode().catch(() => undefined)),
-      );
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    });
+    // A hosted compositor may never deliver animation frames. Use the slide renderer's
+    // bounded font, image and frame wait rather than hanging the whole MCP request.
+    const ready = await waitForReady(page, { rootSelector: '.sheet', timeoutMs: 5000 });
+    if (ready.brokenImages.length) throw new Error('A contact sheet image failed to decode');
     const measured = await page.evaluate(() => {
       const box = (el: Element): [number, number, number, number] => {
         const r = el.getBoundingClientRect();

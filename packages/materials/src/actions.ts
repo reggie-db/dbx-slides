@@ -131,6 +131,8 @@ export type AssetActionDeps = {
   allowPaths?: boolean;
   /** The hosted intake rules (SPEC-3 8.5); the process policy when absent. */
   hosted?: boolean;
+  /** Restrict asset.add to new records on transports with additive edit approval. */
+  addOnly?: boolean;
   /** Reads a presigned upload by key (the studio's upload route); `asset.add { upload }` needs it. */
   readUpload?: (key: string) => Promise<Uint8Array | null>;
   /** The byte cap of the caller's tier (SPEC-3 8.5). */
@@ -250,11 +252,13 @@ export async function commitAssetsAtHead(
   for (let attempt = 0; attempt <= ASSET_HEAD_RETRIES; attempt += 1) {
     const current = (await deps.store.read()).document;
     const head = current.deck.revision;
-    if (head !== baseRevision) {
+    if (head !== baseRevision || deps.addOnly) {
       const taken = assets.find((asset) => current.deck.assets[asset.id] !== undefined);
       if (taken !== undefined) {
         throw new ConflictError(
-          `asset.add: baseRevision ${baseRevision} is stale; the document is at revision ${head} and already holds an asset "${taken.id}"`,
+          deps.addOnly
+            ? `asset.add: asset "${taken.id}" already exists; choose a new id`
+            : `asset.add: baseRevision ${baseRevision} is stale; the document is at revision ${head} and already holds an asset "${taken.id}"`,
           { currentRevision: head, current },
         );
       }
@@ -274,6 +278,8 @@ export async function commitAssetsAtHead(
 function intakeOptions(deps: AssetActionDeps) {
   return {
     deckDir: deps.store.dir,
+    // an additive transport never overwrites a file another record may name
+    ...(deps.addOnly === true ? { digestNames: true } : {}),
     ...(deps.cwd !== undefined ? { cwd: deps.cwd } : {}),
     ...(deps.allowHosts !== undefined ? { allowHosts: deps.allowHosts } : {}),
     ...(deps.allowPaths !== undefined ? { allowPaths: deps.allowPaths } : {}),
@@ -290,12 +296,21 @@ export async function assetAdd(
   input: AssetAddInput,
 ): Promise<Asset> {
   const { baseRevision, replaceSource, ...request } = input;
+  if (deps.addOnly && replaceSource !== undefined)
+    throw new TypeError('asset.add: replacing a source is not supported here; use a new asset id');
   if (replaceSource !== undefined)
     return assetReplaceSource(deps, ctx, baseRevision, replaceSource, request);
   const result = await addAsset(request, intakeOptions(deps));
   for (const line of result.warnings) deps.log?.(line);
-  const committed = await commitAssetsAtHead(deps, ctx, baseRevision, [result.asset]);
-  return committed.assets[0] ?? result.asset;
+  let added = result.asset;
+  // a data URL is named after its role, so a second unnamed one takes the next free id
+  if (deps.addOnly === true && request.id === undefined) {
+    const held = (await deps.store.read()).document.deck.assets;
+    for (let n = 2; held[added.id] !== undefined; n += 1)
+      added = { ...result.asset, id: `${result.asset.id}-${n}` };
+  }
+  const committed = await commitAssetsAtHead(deps, ctx, baseRevision, [added]);
+  return committed.assets[0] ?? added;
 }
 
 /**

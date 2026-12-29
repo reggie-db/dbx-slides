@@ -79,6 +79,7 @@ export async function inlineAssetFile(
   deckDir: string,
   asset: Asset,
   twinPath: string,
+  quality?: number,
 ): Promise<InlinedAsset> {
   const file = join(deckDir, twinPath);
   const rule = inlineRuleFor(asset);
@@ -100,17 +101,21 @@ export async function inlineAssetFile(
         ),
       );
     } else {
-      const jpeg = await sharp(raw).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer();
+      const jpeg = await sharp(raw)
+        .jpeg({ quality: quality ?? 88, chromaSubsampling: '4:4:4' })
+        .toBuffer();
       uri = dataUri('image/jpeg', new Uint8Array(jpeg));
     }
   } else if (rule === 'resample-1280') {
     const jpeg = await sharp(raw)
       .resize({ width: 1280, withoutEnlargement: true })
-      .jpeg({ quality: 78 })
+      .jpeg({ quality: quality ?? 78 })
       .toBuffer();
     uri = dataUri('image/jpeg', new Uint8Array(jpeg));
   } else {
-    const jpeg = await sharp(raw).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer();
+    const jpeg = await sharp(raw)
+      .jpeg({ quality: quality ?? 88, chromaSubsampling: '4:4:4' })
+      .toBuffer();
     uri = dataUri('image/jpeg', new Uint8Array(jpeg));
   }
   return { path: twinPath, rule, bytes: uri.length, uri };
@@ -124,6 +129,7 @@ export async function inlineAssetFile(
 export async function inlineAssets(
   deckDir: string,
   assets: Record<string, Asset>,
+  quality?: number,
 ): Promise<{
   uris: Record<string, string>;
   inlined: InlinedAsset[];
@@ -142,10 +148,11 @@ export async function inlineAssets(
         : 'neutral' in vector
           ? [vector.neutral]
           : [vector.light, vector.dark];
-    for (const twin of new Set([...twins, ...vectors])) {
+    const variants = Object.values(asset.variants ?? {}).flatMap((v) => Object.values(v.twins));
+    for (const twin of new Set([...twins, ...vectors, ...variants])) {
       if (uris[twin]) continue;
       try {
-        const item = await inlineAssetFile(deckDir, asset, twin);
+        const item = await inlineAssetFile(deckDir, asset, twin, quality);
         uris[twin] = item.uri;
         inlined.push(item);
       } catch (error) {

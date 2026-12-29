@@ -11481,7 +11481,7 @@
       "post": {
         "operationId": "asset.add",
         "summary": "Add asset",
-        "description": "Adds a file, a data URL or a fetched URL as an asset with its role, alt, license fields and optional two-tone treatment; returns the asset with twins and metrics.",
+        "description": "Adds an image with alt text and provenance. On the embedded server use a new id and pass file as a data URL (PNG, JPEG, WebP or GIF, not SVG) or url on an allowlisted https host, never a local path. Read the deck revision again after adding.",
         "externalDocs": {
           "url": "/docs/reference/asset"
         },
@@ -12312,7 +12312,7 @@
       "post": {
         "operationId": "render.sheet",
         "summary": "Contact sheet",
-        "description": "Renders a contact sheet per theme with a JSON cell map from cell boxes to slide ids.",
+        "description": "Builds a contact sheet and cell map from the last render. Run deck_render first, then deck_sheet with the same 2 to 4 slide ids and one theme at a time to avoid timeouts.",
         "externalDocs": {
           "url": "/docs/reference/render"
         },
@@ -52620,7 +52620,7 @@
             "description": "The deck title; the id is its slug unless `id` is given"
           },
           "from": {
-            "description": "A template id of the index (template.list): 'blank' writes one title slide in the Simple theme; 'gt-brand' copies the General Translation brand deck (95 slides, 8 sections, the assets); a saved template copies its folder. The deployment default (template.list `default`) when absent",
+            "description": "Choose an id from deck_list_templates. 'blank' creates one title slide. Omitting from uses the deployment default.",
             "type": "string",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           },

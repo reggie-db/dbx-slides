@@ -137,6 +137,7 @@ export const DESTRUCTIVE_ACTIONS: ReadonlySet<ActionId> = new Set<ActionId>([
   'block.remove',
   'version.restore',
   'asset.dither',
+  'brand.reset',
   'fix.run',
   // the Google Slides parity round
   'deck.trash',
@@ -168,6 +169,7 @@ export function mcpApprovalMetadata(spec: ActionSpec) {
   return spec.mutates &&
     !DESTRUCTIVE_ACTIONS.has(spec.id) &&
     (['slide', 'block', 'asset', 'version'].includes(spec.group) ||
+      spec.id === 'brand.set' ||
       spec.id === 'deck.set' ||
       spec.id === 'deck.rename')
     ? { 'turboslide.dev/approval-scope': 'deck-edit' as const }

@@ -25,6 +25,9 @@
       "path": "../../packages/headless"
     },
     {
+      "path": "../../packages/materials"
+    },
+    {
       "path": "../../packages/mcp"
     },
     {

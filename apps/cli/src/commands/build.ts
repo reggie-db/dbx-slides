@@ -19,12 +19,12 @@ import { formatBytes } from '../output.ts';
 export async function buildStandaloneFile(
   dir: string,
   document: DeckDocument,
-  options: Parameters<typeof renderStandaloneFile>[2] & { out: string },
+  options: Parameters<typeof renderStandaloneFile>[2] & { out: string; quality?: number },
 ) {
   // the standalone file carries no CSP: DOMPurify sanitizes its markup (docs/html-layers.md 3)
   await loadPurifierFor(document.deck, Object.values(document.slides));
-  const assets = await inlineAssets(dir, document.deck.assets);
-  const { out, ...renderOptions } = options;
+  const { out, quality, ...renderOptions } = options;
+  const assets = await inlineAssets(dir, document.deck.assets, quality);
   const built = renderStandaloneFile(document, assets.uris, renderOptions);
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, built.html, 'utf8');

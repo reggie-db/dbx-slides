@@ -1461,6 +1461,9 @@ export function assetFiles(asset: Asset): string[] {
   const files = new Set(Object.values(asset.twins));
   const vector = vectorOf(asset);
   if (vector !== undefined) for (const file of Object.values(vector)) files.add(file);
+  for (const variant of Object.values(asset.variants ?? {})) {
+    for (const file of Object.values(variant.twins)) files.add(file);
+  }
   if (asset.sourceFile !== undefined) files.add(asset.sourceFile);
   if (asset.thumb !== undefined) files.add(asset.thumb.file);
   return [...files];

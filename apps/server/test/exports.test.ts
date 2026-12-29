@@ -115,7 +115,7 @@ test('build.run writes a scoped standalone HTML download, not the requested serv
   const route = `${VIEWER_PATHS.actions}build.run?deck=export-deck`;
   expect(await (await request(route)).json()).toMatchObject({ implemented: true });
   const requested = join(root, 'outside.html');
-  const response = await request(route, { out: requested, includeNotes: true });
+  const response = await request(route, { out: requested, includeNotes: true, quality: 92 });
   const raw: unknown = await response.json();
   expect(response.status, JSON.stringify(raw)).toBe(200);
   const built = buildRunOutputSchema.parse(raw);
