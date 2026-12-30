@@ -138,7 +138,13 @@ try {
         document.body.dataset.notes = `${document.body.dataset.notes ?? ''}${event.data.status} `;
     });
     const target = document.querySelector('iframe')!.contentWindow!;
-    const tokens = { fontFamily: 'Georgia, serif', radius: '10px', background: 'rgb(9, 8, 7)' };
+    const tokens = {
+      fontFamily: 'Georgia, serif',
+      radius: '10px',
+      background: 'rgb(9, 8, 7)',
+      foreground: 'rgb(240, 241, 242)',
+      mutedForeground: 'rgb(160, 161, 162)',
+    };
     target.postMessage({ type: 'dbx-slides:theme', theme: 'dark', tokens }, location.origin);
   });
   await expect(embeddedViewer.locator('.toolbar .ib').first()).toHaveCSS(
@@ -147,6 +153,11 @@ try {
   );
   await expect(embeddedViewer.locator('body')).toHaveCSS('font-family', 'Georgia, serif');
   await expect(embeddedViewer.locator('body')).toHaveCSS('background-color', 'rgb(9, 8, 7)');
+  await expect(embeddedViewer.getByRole('button', { name: 'Export', exact: true })).toHaveCSS(
+    'color',
+    'rgb(240, 241, 242)',
+  );
+  await expect(embeddedViewer.locator('.toolbar .count')).toHaveCSS('color', 'rgb(160, 161, 162)');
   await expect(embeddedViewer.locator('#stage')).not.toHaveCSS('background-color', 'rgb(9, 8, 7)');
   let finishExport: () => void = () => undefined;
   const viewerExport = `**${VIEWER_PATHS.actions}export.run?**`;
@@ -177,6 +188,40 @@ try {
   await expect(page.locator('body')).toHaveAttribute('data-notes', 'working error ');
   await page.unroute(viewerExport);
   const viewerFrame = page.frames().find((candidate) => candidate.parentFrame() !== null)!;
+  for (const [format, label] of [
+    ['pptx', 'PowerPoint'],
+    ['pdf', 'PDF'],
+  ]) {
+    const received = page.waitForEvent('download');
+    await embeddedViewer.getByRole('button', { name: label, exact: true }).click();
+    const download = await received;
+    assert(download.suggestedFilename().endsWith(`.${format}`));
+    assert.equal(await download.failure(), null);
+    const bytes = await readFile((await download.path())!);
+    assert.equal(
+      bytes.subarray(0, format === 'pdf' ? 4 : 2).toString(),
+      format === 'pdf' ? '%PDF' : 'PK',
+    );
+    await expect(embeddedViewer.locator('#download')).toBeHidden();
+    await expect(embeddedViewer.getByRole('link', { name: 'Save the file' })).toHaveCount(0);
+
+    await embeddedViewer.getByRole('button', { name: 'Export', exact: true }).click();
+    await viewerFrame.evaluate(() => {
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        HTMLAnchorElement.prototype.click = click;
+        throw new Error('Automatic download blocked');
+      };
+    });
+    await embeddedViewer.getByRole('button', { name: label, exact: true }).click();
+    const fallback = embeddedViewer.getByRole('link', { name: 'Save the file' });
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveAttribute('download', new RegExp(`\\.${format}$`));
+    const manualReceived = page.waitForEvent('download');
+    await fallback.click();
+    assert.equal(await (await manualReceived).failure(), null);
+    await expect(embeddedViewer.getByRole('button', { name: label, exact: true })).toBeEnabled();
+  }
   await viewerFrame.evaluate(() => {
     Object.defineProperty(document.documentElement, 'requestFullscreen', {
       configurable: true,
@@ -483,7 +528,9 @@ try {
             primary: 'rgb(255, 54, 33)',
             primaryForeground: 'rgb(255, 255, 254)',
             notificationBackground: 'rgb(1, 2, 3)',
-            foreground: 'var(--host-only)',
+            foreground: 'rgb(17, 24, 39)',
+            mutedForeground: 'rgb(100, 116, 139)',
+            monoFontFamily: 'var(--host-only)',
           },
         },
         location.origin,
@@ -496,7 +543,18 @@ try {
       'font-family',
       'Georgia, serif',
     );
-    await expect(frame.locator('body')).toHaveCSS('color', 'rgb(7, 7, 7)');
+    await expect(frame.locator('body')).toHaveCSS('color', 'rgb(17, 24, 39)');
+    await expect(frame.locator('[data-control="menubar.file"]')).toHaveCSS(
+      'color',
+      'rgb(17, 24, 39)',
+    );
+    await expect(frame.locator('.ts-tb-zoom-field')).toHaveCSS('color', 'rgb(17, 24, 39)');
+    assert.equal(
+      await frame
+        .locator('.pt-filter input')
+        .evaluate((element) => getComputedStyle(element, '::placeholder').color),
+      'rgb(100, 116, 139)',
+    );
     assert(
       !(
         await frame

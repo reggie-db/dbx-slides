@@ -18,7 +18,7 @@ export const SlidesThemeTokensSchema = z.object({
     .describe('Absolute or root-relative stylesheets that declare the font faces named above'),
   radius: cssValue.optional().describe('Corner of buttons, fields and notifications, such as 8px'),
   background: cssValue.optional(),
-  foreground: cssValue.optional(),
+  foreground: cssValue.optional().describe('Body text and enabled menu and toolbar controls'),
   muted: cssValue.optional().describe('Ground of a hovered control'),
   mutedForeground: cssValue.optional().describe('Secondary text and icons'),
   border: cssValue.optional(),

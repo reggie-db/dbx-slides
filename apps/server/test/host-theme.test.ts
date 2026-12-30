@@ -28,3 +28,16 @@ test('leaves out values the browser rejects or cannot resolve inside the frame',
     ),
   ).toEqual({});
 });
+
+test('keeps enabled controls in foreground ink instead of the muted label color', () => {
+  expect(
+    hostThemeVariables({ foreground: '#111827', mutedForeground: '#64748b' }, supported),
+  ).toEqual({
+    '--pt-ink': '#111827',
+    '--pt-ink-2': '#111827',
+    '--pt-titanium': '#64748b',
+  });
+  expect(hostThemeVariables({ mutedForeground: '#64748b' }, supported)).toEqual({
+    '--pt-titanium': '#64748b',
+  });
+});

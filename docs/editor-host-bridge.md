@@ -146,6 +146,9 @@ the deck's own colors and typefaces. The viewer has no filled buttons, code text
 it ignores `primary`, `muted`, `monoFontFamily` and the error fields. For rules the tokens do not
 cover, use the server's `headerStyle` option.
 
+`foreground` colors body text and enabled menu and toolbar controls. `mutedForeground` colors
+secondary labels, placeholders and supporting icons; it does not dim enabled controls.
+
 ## Notifications
 
 The frame draws its own notifications by default. To draw them in the parent, for example as

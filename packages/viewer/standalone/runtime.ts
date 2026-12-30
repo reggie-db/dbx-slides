@@ -685,9 +685,19 @@
       link.href = `api/${FILE_ROUTE}?${new URLSearchParams({ deck, file: file.path })}`;
       link.download = file.path.split(/[\\/]/).pop() || `deck.${format}`;
       link.textContent = 'Save the file';
-      report('success', `Saved ${link.download}`);
+      link.hidden = true;
       status.appendChild(link);
-      link.click();
+      try {
+        link.click();
+      } catch {
+        report('error', 'The automatic download could not start');
+        link.hidden = false;
+        status.appendChild(link);
+        return;
+      }
+      link.remove();
+      report('success', `Saved ${link.download}`);
+      toggleDownload(false);
     } catch (error) {
       report('error', error instanceof Error ? error.message : 'The download failed');
     } finally {
@@ -747,8 +757,8 @@
       }),
     ],
     ['background', 'color', (v) => ({ '--paper': v })],
-    ['foreground', 'color', (v) => ({ '--ink': v })],
-    ['mutedForeground', 'color', (v) => ({ '--ink-2': v, '--titanium': v })],
+    ['foreground', 'color', (v) => ({ '--ink': v, '--ink-2': v })],
+    ['mutedForeground', 'color', (v) => ({ '--titanium': v })],
     [
       'border',
       'color',

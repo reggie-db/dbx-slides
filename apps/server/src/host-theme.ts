@@ -20,9 +20,9 @@ const TOKENS: Record<ValueToken, [string, (value: string) => Record<string, stri
     }),
   ],
   background: ['color', (value) => ({ '--pt-paper': value })],
-  foreground: ['color', (value) => ({ '--pt-ink': value })],
+  foreground: ['color', (value) => ({ '--pt-ink': value, '--pt-ink-2': value })],
   muted: ['color', (value) => ({ '--pt-plate': value })],
-  mutedForeground: ['color', (value) => ({ '--pt-ink-2': value, '--pt-titanium': value })],
+  mutedForeground: ['color', (value) => ({ '--pt-titanium': value })],
   border: ['color', (value) => ({ '--pt-hair': value, '--pt-hair-soft': mix(value, 50) })],
   primary: ['color', (value) => ({ '--pt-solid': value })],
   primaryForeground: [
