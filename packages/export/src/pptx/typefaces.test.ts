@@ -73,6 +73,16 @@ describe('the brand typefaces an export embeds', () => {
     expect(warnings[1]).toContain('variable font');
   });
 
+  test('a typeface known by name alone is named and carries no file', async () => {
+    expect(await loadTypefaceCuts({ text: { family: 'Whitney' } }, dir)).toEqual({
+      cuts: new Map([['Whitney', []]]),
+      warnings: [],
+    });
+    const family = `"${TYPEFACE_PREFIX}Whitney", Whitney, Inter, sans-serif`;
+    const style = { family, size: 24, weight: 400, mono: false, features: 'normal' } as SceneStyle;
+    expect(faceFor(style, 'standard', true, new Map([['Whitney', []]])).family).toBe('Whitney');
+  });
+
   test('a run names the file of its weight, and only named families are embedded', async () => {
     const { cuts } = await loadTypefaceCuts(kit, dir);
     const style = {

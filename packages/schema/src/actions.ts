@@ -4203,7 +4203,7 @@ export const ACTIONS: Readonly<Record<ActionId, ActionSpec>> = {
   'brand.set': action({
     id: 'brand.set',
     label: 'Set a brand kit field',
-    doc: 'Writes one value of the brand kit by JSON pointer (/colors/light/primary, /fonts/display, /typefaces/text, /mark, /footer/logo, /footer/text, /counter/format, /frame/rails, /positions/mark, /lexicon, /appearance, /name) as one deck.set mutation under /brand, the write every Brand kit panel control makes; an absent value removes the field. /typefaces/display and /typefaces/text take a typeface outside the catalog as {family, faces: [{src: a woff2, woff, ttf or otf data URL, weight, style}]}; it is drawn instead of the /fonts face of that role. The record is validated before the commit.',
+    doc: 'Writes one value of the brand kit by JSON pointer (/colors/light/primary, /fonts/display, /typefaces/text, /mark, /footer/logo, /footer/text, /counter/format, /frame/rails, /positions/mark, /lexicon, /appearance, /name) as one deck.set mutation under /brand, the write every Brand kit panel control makes; an absent value removes the field. /fonts/display and /fonts/text take a font.list id, a family name or a whole CSS font-family value: a name outside the catalog is kept, drawn where it is installed and named in exports, over the first catalog face the value lists or the theme’s. /typefaces/display and /typefaces/text take a typeface outside the catalog with its files as {family, faces: [{src: a woff2, woff, ttf or otf data URL, weight, style}]}; it is drawn instead of the /fonts face of that role. The record is validated before the commit.',
     group: 'deck',
     mutates: true,
     transports: A,

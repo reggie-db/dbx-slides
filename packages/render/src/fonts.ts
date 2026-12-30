@@ -85,7 +85,7 @@ export function typefaceFaceRules(kit: Deck['brand'], url: (path: string) => str
   const rules = new Set<string>();
   for (const typeface of [kit?.typefaces?.display, kit?.typefaces?.text]) {
     if (typeface === undefined) continue;
-    for (const face of typeface.faces) {
+    for (const face of typeface.faces ?? []) {
       const format = TYPEFACE_FORMATS[face.src.slice(face.src.lastIndexOf('.') + 1)];
       rules.add(
         [

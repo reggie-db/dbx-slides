@@ -184,7 +184,7 @@ export async function loadTypefaceCuts(
     if (typeface === undefined || cuts.has(typeface.family)) continue;
     const list: TypefaceCut[] = [];
     cuts.set(typeface.family, list);
-    for (const face of typeface.faces) {
+    for (const face of typeface.faces ?? []) {
       try {
         if (typeof face.weight !== 'number')
           throw new TypeError('a variable font has no single weight to embed');

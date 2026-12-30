@@ -22,6 +22,7 @@ import {
   brandWriteLabel,
   brandWriteMutation,
   frameOf,
+  roleFace,
   themeFactsOf,
   themeIdOf,
 } from '@turboslide/schema/brand';
@@ -506,6 +507,17 @@ export function ThemesPanel({ document, render, commit, onNotice, onClose }: The
     }
     return commit(mutations, label).catch(fail);
   };
+  /** A picked catalog face takes the place of the brand's own typeface in that role. */
+  const pickFont = (role: 'display' | 'text', id: FontId | null): Promise<unknown> =>
+    writeKitAll(
+      [
+        ...(kit?.typefaces?.[role] === undefined
+          ? []
+          : [[`/typefaces/${role}`, undefined] as [string, unknown]]),
+        [`/fonts/${role}`, id ?? undefined],
+      ],
+      brandWriteLabel(`/fonts/${role}`),
+    );
 
   const pickAppearance = (appearance: Appearance) => {
     if (appearance === current) return;
@@ -1044,9 +1056,10 @@ export function ThemesPanel({ document, render, commit, onNotice, onClose }: The
             control="panel.brand.font.display"
             label={words.display}
             doc={words.displayDoc}
-            value={kit?.fonts?.display ?? null}
+            value={kit?.typefaces?.display === undefined ? (kit?.fonts?.display ?? null) : null}
+            inherited={roleFace(deck, 'display')}
             disabled={commit === undefined}
-            onPick={(id: FontId | null) => void writeKit('/fonts/display', id ?? undefined)}
+            onPick={(id: FontId | null) => void pickFont('display', id)}
             className="ts-brand-font"
           />
         </div>
@@ -1056,9 +1069,10 @@ export function ThemesPanel({ document, render, commit, onNotice, onClose }: The
             control="panel.brand.font.text"
             label={words.text}
             doc={words.textDoc}
-            value={kit?.fonts?.text ?? null}
+            value={kit?.typefaces?.text === undefined ? (kit?.fonts?.text ?? null) : null}
+            inherited={roleFace(deck, 'text')}
             disabled={commit === undefined}
-            onPick={(id: FontId | null) => void writeKit('/fonts/text', id ?? undefined)}
+            onPick={(id: FontId | null) => void pickFont('text', id)}
             className="ts-brand-font"
           />
         </div>

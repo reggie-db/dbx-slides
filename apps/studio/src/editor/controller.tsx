@@ -4353,12 +4353,15 @@ export function createEditorController(init: {
   on<BrandSetInput>('brand.set', async (input) => {
     checkBase(input.baseRevision);
     const plan = brandSetPlan(snapshot.document.deck, input);
-    const committed = await commit(plan.mutations as Mutation[], plan.label);
+    const revision =
+      plan.mutations.length === 0
+        ? reportedRevision()
+        : (await commit(plan.mutations as Mutation[], plan.label)).revision;
     return {
       path: input.path,
       ...(input.value !== undefined ? { value: input.value } : {}),
       brand: snapshot.document.deck.brand ?? {},
-      revision: committed.revision,
+      revision,
     };
   });
   on<BrandResetInput>('brand.reset', async (input) => {

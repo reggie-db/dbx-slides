@@ -171,6 +171,24 @@ describe('FontField on a fixed kind’s field', () => {
     expect(usedFamilies(document)).toEqual(['geist', 'manrope', 'fraunces']);
   });
 
+  it('names the brand typeface or theme face that draws the text, never a default Inter', () => {
+    const branded = documentWith((each) => {
+      each.deck.brand = { typefaces: { text: { family: 'Whitney' } }, fonts: { text: 'lato' } };
+    });
+    const lead = field(branded, slideOfKind(branded, 'title').id, 'lead');
+    expect(lead.textContent?.trim()).toBe('Whitney');
+    fireEvent.click(lead);
+    expect(rowOf('inter').textContent).toContain('Whitney');
+    cleanup();
+    const themed = documentWith((each) => {
+      each.deck.theme = 'coral';
+    });
+    const title = slideOfKind(themed, 'title').id;
+    expect(field(themed, title, 'heading').textContent?.trim()).toBe('Fraunces');
+    cleanup();
+    expect(field(themed, title, 'lead').textContent?.trim()).toBe('DM Sans');
+  });
+
   it('writes one slide.update carrying the field record at the shallowest missing ancestor, then the field alone', () => {
     dispatch.mockClear();
     const document = documentWith();

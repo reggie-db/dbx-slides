@@ -93,8 +93,11 @@ export type KitTypefaceFace = {
   weight: number | { min: number; max: number };
   style: 'normal' | 'italic' | 'oblique';
 };
-/** A typeface outside the catalog, such as a company's own, with its files. */
-export type KitTypeface = { family: string; faces: KitTypefaceFace[] };
+/**
+ * A typeface outside the catalog, such as a company's own. Without files only its name is known: an
+ * installed copy draws it, else the `fonts` face of the role does, and exports still name it.
+ */
+export type KitTypeface = { family: string; faces?: KitTypefaceFace[] };
 export type KitTypefaces = { display?: KitTypeface; text?: KitTypeface };
 
 /**
@@ -167,7 +170,8 @@ const typefaceSchema = z.strictObject({
       }),
     )
     .min(1)
-    .max(MAX_TYPEFACE_FACES),
+    .max(MAX_TYPEFACE_FACES)
+    .optional(),
 });
 
 export const brandKitSchema = z.strictObject({
@@ -573,6 +577,18 @@ export function kitTypefaceFiles(kit: BrandKit | undefined): string[] {
     (typeface) => typeface?.faces ?? [],
   );
   return [...new Set(faces.map((face) => face.src))];
+}
+
+export type RoleFace = { family: string } | { id: FontId };
+
+/** The face a role draws in: the kit's own typeface by name, or a catalog face of the kit or theme. */
+export function roleFace(
+  deck: { brand?: BrandKit; theme?: string },
+  role: keyof KitFonts,
+): RoleFace {
+  const custom = deck.brand?.typefaces?.[role];
+  if (custom !== undefined) return { family: custom.family };
+  return { id: deck.brand?.fonts?.[role] ?? themeFactsOf(deck.theme).fonts[role] };
 }
 
 /** The families the kit's two roles name, in role order, for the used family lists. */

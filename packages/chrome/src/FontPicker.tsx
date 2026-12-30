@@ -8,6 +8,8 @@ import {
   slideFieldTypography,
 } from '@turboslide/schema/field-typography';
 import type { FontId } from '@turboslide/schema/fonts';
+import { roleFace } from '@turboslide/schema/brand';
+import type { RoleFace } from '@turboslide/schema/brand';
 import { DEFAULT_FONT_ID, isFontId } from '@turboslide/schema/fonts';
 import { slideFieldOf } from '@turboslide/schema/mutations';
 
@@ -20,7 +22,7 @@ import {
   FONT_CATEGORY_LABELS,
   FONT_PICKER,
   brandFamilies,
-  controlLabel,
+  faceLabel,
   familyLabel,
   familyOf,
   fixedFieldDoc,
@@ -487,6 +489,10 @@ export type FontDropdownProps = {
   doc: string;
   /** the family shown; null for the theme's face */
   value: FontId | null;
+  /** the face a null value draws in */
+  inherited: RoleFace;
+  /** picking the default row returns to the inherited face, so a typeface takes that row's name */
+  returnsToInherited?: boolean;
   onPick: (id: FontId | null) => void;
   disabled?: boolean;
   disabledReason?: string;
@@ -502,6 +508,8 @@ export function FontDropdown({
   label,
   doc,
   value,
+  inherited,
+  returnsToInherited = false,
   onPick,
   disabled = false,
   disabledReason,
@@ -511,7 +519,13 @@ export function FontDropdown({
   const { input } = shell;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const rows = catalogFontRows();
+  const ownFamily = returnsToInherited && 'family' in inherited ? inherited.family : null;
+  const rows = useMemo(() => {
+    const catalog = catalogFontRows();
+    return ownFamily === null
+      ? catalog
+      : catalog.map((row) => (row.id === DEFAULT_FONT_ID ? { ...row, name: ownFamily } : row));
+  }, [ownFamily]);
   const error = null;
   const used = useMemo(() => usedFamilies(input.document), [input.document]);
   const brand = useMemo(
@@ -538,7 +552,9 @@ export function FontDropdown({
           doc: disabled && disabledReason !== undefined ? disabledReason : doc,
         })}
       >
-        <span className="pt-lb ts-font-label">{familyLabel(value ?? DEFAULT_FONT_ID, rows)}</span>
+        <span className="pt-lb ts-font-label">
+          {value === null ? faceLabel(inherited, rows) : familyLabel(value, rows)}
+        </span>
         <Icon name="chevron-down" />
       </button>
       {open && button.current !== null ? (
@@ -548,7 +564,7 @@ export function FontDropdown({
           error={error}
           brand={brand}
           used={used}
-          picked={value}
+          picked={value ?? ('id' in inherited ? inherited.id : null)}
           onPick={onPick}
           onClose={() => setOpen(false)}
           control={control}
@@ -617,6 +633,8 @@ export function FontField({
       : role !== null
         ? kitFamily
         : familyOf(block);
+  const drawnRole = role ?? (block?.type === 'heading' ? 'display' : 'text');
+  const inherited = roleFace(input.document.deck, drawnRole);
   const apply = (next: FontId | null) => {
     if (field !== null && slide !== undefined) {
       const current = (slideFieldTypography(slide, field) ?? {}) as Record<string, unknown>;
@@ -662,7 +680,7 @@ export function FontField({
           {...tipProps(tip)}
         >
           <span className="pt-lb ts-font-label">
-            {role !== null ? familyLabel(family ?? DEFAULT_FONT_ID) : controlLabel(block)}
+            {family === null ? faceLabel(inherited) : familyLabel(family)}
           </span>
         </span>
       </span>
@@ -673,6 +691,8 @@ export function FontField({
       label={tip.name}
       doc={tip.doc ?? FONT_PICKER.doc}
       value={family}
+      inherited={inherited}
+      returnsToInherited
       onPick={apply}
       disabled={!enabled}
       {...(tip.doc !== undefined ? { disabledReason: tip.doc } : {})}

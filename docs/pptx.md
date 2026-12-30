@@ -97,7 +97,8 @@ file is unpacked from woff2 or woff, named after its family and weight (`Whitney
 given that weight and style in its OS/2 and head tables, since web fonts often carry other numbers.
 Its embedding permission is not changed: a Preview and Print font (fsType 4) lets PowerPoint open
 the deck for viewing only where the font is not installed. A variable file is left out with a
-warning. Without `--embed-fonts` the runs name the family alone.
+warning. Without `--embed-fonts`, or for a typeface the kit knows by name alone, the runs name the
+family and carry no file.
 
 Under `--embed-fonts` the builder reads the faces back from the written runs of every slide and
 chart, the hidden titles included (`ooxml/fonts.ts usedFaceSlots`), takes each family's file per

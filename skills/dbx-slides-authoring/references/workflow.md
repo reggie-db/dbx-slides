@@ -37,7 +37,13 @@ A selected or generated brand has not necessarily changed the presentation. Conf
 deck's supported theme, brand fields, assets and fonts after application. A research package
 is not automatically a compatible native brand kit.
 
-When the brand's own typeface is not in `deck_fonts_list` and its files are available, call
+Set `/fonts/display` and `/fonts/text` with `deck_brand_set` to the brand's font names. Each takes
+a `deck_fonts_list` id, a family name or the brand's whole CSS stack, such as
+`'Whitney', 'DM Sans', sans-serif`. The first name is kept and named in exports even when the
+catalog lacks it; slides draw it where it is installed, else the first catalog font in the stack,
+else the theme's. Never replace a brand's font name with Inter.
+
+When the brand's own typeface is not in `deck_fonts_list` and its files are available, also call
 `deck_brand_set` for `/typefaces/display` and `/typefaces/text` with
 `{family, faces: [{src, weight, style}]}`. Each `src` is a woff2, woff, ttf or otf data URL, or a
 file reference the host returned. The kit stores the files with the deck and draws the typeface

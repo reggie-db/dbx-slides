@@ -15,7 +15,7 @@ const USAGE = `usage:
   turboslide brand set <path> <value>       a JSON value or a bare string; --unset removes the field
   turboslide brand reset [path]             the whole record, or one field
 paths: /colors/<light|dark>/<text|background|caption|hint|primary|accent>, /fonts/<display|text>,
-  /mark, /footer/<logo|assetId|text>, /counter/<show|format|skipTitle>, /frame/<rails|rules|crosses>,
+  /typefaces/<display|text>, /mark, /footer/<logo|assetId|text>, /counter/<show|format|skipTitle>, /frame/<rails|rules|crosses>,
   /positions/<mark|footerLogo>, /lexicon, /appearance, /name`;
 
 /** A value as JSON when it parses, else the bare string (a hex, a face id, a word). */

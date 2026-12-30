@@ -14,13 +14,14 @@ import type { ActionContext, Dispatcher } from '@turboslide/agent/dispatch';
 import { catalogFamilyName } from '@turboslide/export/pptx/fonts-map';
 import { typefaceFaceRules } from '@turboslide/render/fonts';
 import { themeCss } from '@turboslide/render/theme-css';
+import type { BrandKit } from '@turboslide/schema/brand';
 import { kitTypefaceFiles, TYPEFACE_PREFIX } from '@turboslide/schema/brand';
 import { FONT_IDS } from '@turboslide/schema/fonts';
 import { openFileStore } from '@turboslide/store/file-store';
 import { createDeck } from '@turboslide/store/templates';
 
 import type { BrandGetResult, BrandResetResult, BrandSetResult } from './brand-actions.ts';
-import { registerBrandActions } from './brand-actions.ts';
+import { brandSetPlan, namedFamilies, registerBrandActions } from './brand-actions.ts';
 import { lintLists } from './deps/theme.ts';
 import type { StoreActionDeps } from './store-actions.ts';
 
@@ -83,7 +84,7 @@ describe('the brand kit actions over a deck folder', () => {
       },
       context,
     )) as BrandSetResult;
-    const src = set.brand.typefaces?.text?.faces[0]?.src ?? '';
+    const src = set.brand.typefaces?.text?.faces?.[0]?.src ?? '';
     expect(src).toMatch(/^assets\/typeface\..+\.woff2$/);
     expect(set.value).toEqual({
       family: 'Whitney',
@@ -111,6 +112,41 @@ describe('the brand kit actions over a deck folder', () => {
         context,
       ),
     ).rejects.toThrow('woff2, woff, ttf or otf');
+  });
+
+  test('a font role keeps the name it is given and falls back to a face the sheet can draw', () => {
+    const set = (value: unknown, brand?: BrandKit, path = '/fonts/text') =>
+      brandSetPlan(brand === undefined ? {} : { brand }, { path, value, baseRevision: 0 }).brand;
+    expect(namedFamilies(`"Acme, Inc", 'DM Sans', ui-sans-serif, system-ui, sans-serif`)).toEqual([
+      'Acme, Inc',
+      'DM Sans',
+    ]);
+    expect(set('dm-sans')).toEqual({ fonts: { text: 'dm-sans' } });
+    expect(set("'dm sans', sans-serif")).toEqual({ fonts: { text: 'dm-sans' } });
+    const whitney = set("'Whitney', 'Lato', sans-serif");
+    expect(whitney).toEqual({
+      typefaces: { text: { family: 'Whitney' } },
+      fonts: { text: 'lato' },
+    });
+    const deck = { brand: whitney, theme: 'simple' as const };
+    expect(themeCss(deck)).toContain(`--text: '${TYPEFACE_PREFIX}Whitney', 'Whitney', 'Lato'`);
+    expect(typefaceFaceRules(whitney, (path) => path)).toBe('');
+    // no catalog face named: the theme's stands behind it
+    const alone = set('Whitney');
+    expect(alone).toEqual({ typefaces: { text: { family: 'Whitney' } } });
+    expect(themeCss({ brand: alone, theme: 'simple' })).toContain("'Whitney', 'Inter'");
+    // files already stored for the name stay
+    const face = { src: 'assets/w.woff2', weight: 400, style: 'normal' as const };
+    const stored: BrandKit = { typefaces: { text: { family: 'Whitney', faces: [face] } } };
+    expect(set("'whitney', sans-serif", stored)).toEqual(stored);
+    expect(
+      brandSetPlan({ brand: stored }, { path: '/fonts/text', value: 'Whitney', baseRevision: 0 })
+        .mutations,
+    ).toEqual([]);
+    expect(set("'Lora', serif", stored)).toEqual({ typefaces: {}, fonts: { text: 'lora' } });
+    // nothing named leaves the theme's face
+    expect(set('system-ui, sans-serif')).toEqual({});
+    expect(set('sans-serif', { fonts: { text: 'lora' } })).toEqual({ fonts: {} });
   });
 
   test('brand.get answers an empty record for a deck without one', async () => {

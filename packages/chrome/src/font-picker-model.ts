@@ -18,7 +18,7 @@
 // `--display` and `--text` from the kit), which is what the control's label reads then. A picture
 // kind's plate and photograph carry no text of their own, so on them the control still reads the
 // kit's face and says where it is set (the features round's fix round, VERIFICATION.md F.5 F8).
-import type { BrandKit, KitFonts } from '@turboslide/schema/brand';
+import type { BrandKit, KitFonts, RoleFace } from '@turboslide/schema/brand';
 import type { Block } from '@turboslide/schema/blocks';
 import type { DeckDocument } from '@turboslide/schema/deck';
 import { slideBlocks } from '@turboslide/schema/deck';
@@ -162,6 +162,7 @@ export function fixedFieldRole(field: Block): KitFontRole {
  * null for the theme's face when the kit is silent or names the theme's own (`inter`).
  */
 export function fixedFieldFamily(kit: BrandKit | undefined, role: KitFontRole): FontId | null {
+  if (kit?.typefaces?.[role] !== undefined) return null;
   const family = kit?.fonts?.[role];
   return family !== undefined && family !== DEFAULT_FONT_ID ? family : null;
 }
@@ -171,10 +172,9 @@ export function fixedFieldDoc(role: KitFontRole): string {
   return role === 'display' ? FONT_PICKER.fixedDisplayDoc : FONT_PICKER.fixedTextDoc;
 }
 
-/** The label the toolbar control shows for a block: the family name, else the theme's face. */
-export function controlLabel(block: Block | undefined, rows?: readonly FontRow[] | null): string {
-  const family = familyOf(block);
-  return familyLabel(family ?? DEFAULT_FONT_ID, rows);
+/** The name a Font control shows for the face a role draws in. */
+export function faceLabel(face: RoleFace, rows?: readonly FontRow[] | null): string {
+  return 'family' in face ? face.family : familyLabel(face.id, rows);
 }
 
 /** The family ids a block names, on itself and on the blocks a composite's cells hold. */

@@ -19,6 +19,9 @@ import {
   checkBrandKit,
 } from '@turboslide/schema/brand';
 import type { Deck, DeckDocument } from '@turboslide/schema/deck';
+import type { FontId } from '@turboslide/schema/fonts';
+import { FONT_IDS, isFontId } from '@turboslide/schema/fonts';
+import { FONT_NAMES } from '@turboslide/fonts/names';
 import { catalogSummary } from '@turboslide/fonts/summary';
 import { assetDigest } from '@turboslide/headless/capture/intake';
 
@@ -43,16 +46,68 @@ export function brandGet(deck: Pick<Deck, 'brand' | 'revision'>): BrandGetResult
   return { brand: deck.brand ?? {}, own: deck.brand !== undefined, revision: deck.revision };
 }
 
+/** CSS keywords and platform aliases, which name no typeface. */
+const GENERIC_FAMILY =
+  /^(?:serif|sans-serif|monospace|cursive|fantasy|math|emoji|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|inherit|initial|unset)$/i;
+
+/** The typefaces a CSS `font-family` value names, in order. */
+export function namedFamilies(stack: string): string[] {
+  return [...stack.matchAll(/"([^"]*)"|'([^']*)'|([^,'"]+)/g)]
+    .map((match) => (match[1] ?? match[2] ?? match[3] ?? '').trim().replace(/\s+/g, ' '))
+    .filter((name) => name !== '' && !GENERIC_FAMILY.test(name));
+}
+
+function catalogId(name: string): FontId | undefined {
+  return FONT_IDS.find((id) => FONT_NAMES[id].toLowerCase() === name.toLowerCase());
+}
+
+/**
+ * A font role given by name, as a brand package spells it (`'Whitney', 'DM Sans', sans-serif`),
+ * as the writes that keep the name: a catalog face by its id; any other as the role's typeface,
+ * over the first catalog face behind it. Files already stored for that typeface stay. A value
+ * that names nothing leaves the role to the theme. Null for an id, which is written as it is.
+ */
+function namedFontWrites(
+  deck: Pick<Deck, 'brand'>,
+  { path, value }: BrandSetInput,
+): [string, unknown][] | null {
+  const role = path === '/fonts/display' ? 'display' : path === '/fonts/text' ? 'text' : null;
+  if (role === null || typeof value !== 'string' || isFontId(value)) return null;
+  const families = namedFamilies(value);
+  // a lone lowercase slug is a mistyped catalog id, which the schema refuses
+  if (families.length === 1 && /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(value)) return null;
+  const [first] = families;
+  const custom = first !== undefined && catalogId(first) === undefined ? first : undefined;
+  const drawn = families.map(catalogId).find((id) => id !== undefined);
+  const current = deck.brand?.typefaces?.[role];
+  const writes: [string, unknown][] = [];
+  if (custom === undefined) {
+    if (current !== undefined) writes.push([`/typefaces/${role}`, undefined]);
+  } else if (current?.family.toLowerCase() !== custom.toLowerCase()) {
+    writes.push([`/typefaces/${role}`, { family: custom }]);
+  }
+  if (drawn !== undefined) writes.push([path, drawn]);
+  else if (custom === undefined && deck.brand?.fonts?.[role] !== undefined)
+    writes.push([path, undefined]);
+  return writes;
+}
+
 /**
  * The plan of brand.set: the pointer write and the record it leaves, refused as a TypeError (400)
  * when the pointer is outside the kit or the record after the write does not validate.
  */
 export function brandSetPlan(deck: Pick<Deck, 'brand'>, input: BrandSetInput): BrandPlan {
-  const mutation = brandWriteMutation(deck, input.path, input.value);
-  const after = brandAfter(deck, mutation);
-  const checked = checkBrandKit(after ?? {});
+  const mutations: BrandMutation[] = [];
+  let brand = deck.brand;
+  for (const [path, value] of namedFontWrites(deck, input) ?? [[input.path, input.value]]) {
+    const host = brand === undefined ? {} : { brand };
+    const mutation = brandWriteMutation(host, path, value);
+    mutations.push(mutation);
+    brand = brandAfter(host, mutation);
+  }
+  const checked = checkBrandKit(brand ?? {});
   if ('refused' in checked) throw new TypeError(`brand.set: ${checked.refused}`);
-  return { mutations: [mutation], label: brandWriteLabel(input.path), brand: checked.kit };
+  return { mutations, label: brandWriteLabel(input.path), brand: checked.kit };
 }
 
 /** The plan of brand.reset: the record or one field removed; no mutation when there is nothing to remove. */
@@ -81,6 +136,13 @@ export async function brandSet(
     : request;
   const { document } = await deps.store.read();
   const plan = brandSetPlan(document.deck, input);
+  if (plan.mutations.length === 0)
+    return {
+      path: input.path,
+      ...(input.value !== undefined ? { value: input.value } : {}),
+      brand: plan.brand,
+      revision: document.deck.revision,
+    };
   const committed = await commit(
     deps,
     { ...ctx, note: ctx.note ?? plan.label },

@@ -32,6 +32,7 @@ import {
   themeIdOf,
 } from '@turboslide/schema/brand';
 import { SEMANTIC_PALETTE, isColorToken, isHexColor } from '@turboslide/schema/color';
+import type { KitTypeface } from '@turboslide/schema/brand';
 import { TYPEFACE_PREFIX } from '@turboslide/schema/brand';
 import type { Deck } from '@turboslide/schema/deck';
 import type { FontId } from '@turboslide/schema/fonts';
@@ -440,10 +441,14 @@ export function themeCss(deck: ThemeDeck, options: ThemeCssOptions = {}): string
     const declarations: string[] = [];
     const fonts = kit.fonts;
     const custom = kit.typefaces;
-    const customStack = (role: 'display' | 'text', family: string): string =>
-      `'${TYPEFACE_PREFIX}${family}', ${fontStack(fonts?.[role] ?? theme.fonts[role])}`;
+    const customStack = (role: 'display' | 'text', { family, faces }: KitTypeface): string => {
+      const own = [`'${TYPEFACE_PREFIX}${family}'`];
+      // without files, an installed copy is the only way to draw it
+      if (faces === undefined) own.push(`'${family}'`);
+      return [...own, fontStack(fonts?.[role] ?? theme.fonts[role])].join(', ');
+    };
     if (custom?.display !== undefined) {
-      declarations.push(`--display: ${customStack('display', custom.display.family)}`);
+      declarations.push(`--display: ${customStack('display', custom.display)}`);
       declarations.push(`--${DISPLAY_FEATURES_TOKEN}: ${DISPLAY_FEATURES_OFF}`);
     } else if (fonts?.display !== undefined) {
       declarations.push(`--display: ${fontStack(fonts.display)}`);
@@ -453,7 +458,7 @@ export function themeCss(deck: ThemeDeck, options: ThemeCssOptions = {}): string
       declarations.push(`--${DISPLAY_FEATURES_TOKEN}: ${displayFeatures(fonts.display, themeId)}`);
     }
     if (custom?.text !== undefined)
-      declarations.push(`--text: ${customStack('text', custom.text.family)}`);
+      declarations.push(`--text: ${customStack('text', custom.text)}`);
     else if (fonts?.text !== undefined) declarations.push(`--text: ${fontStack(fonts.text)}`);
     if (declarations.length > 0) rules.push({ selector: root, declarations });
   }

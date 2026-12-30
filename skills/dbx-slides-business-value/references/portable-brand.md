@@ -37,10 +37,11 @@ when the source package carries verified appearance-specific values compatible w
 otherwise retain the theme's dark appearance. `primaryHover`, application surfaces, density, and UI
 control tokens have no native slide-kit equivalent and stay unapplied.
 
-A CSS font stack is not a native font catalog id. Match an evidenced family only when `font.list`
-contains the intended face and the rendered output confirms it loaded. When the brand supplies the
-font files, store them with `/typefaces/display` and `/typefaces/text`. Otherwise retain the deck's
-current native font. Import verified logo or icon bytes through native asset actions, preserve aspect
+Write the brand's `typography.sans` stack to `/fonts/text` and its `display` stack (or `sans`) to
+`/fonts/display`. A catalog family is used directly. Any other name is kept and named in exports,
+drawn where it is installed and otherwise in the first catalog face of the stack or the theme's.
+When the brand supplies the font files, also store them with `/typefaces/display` and
+`/typefaces/text`. Without files, report that viewers lacking the font see the fallback. Import verified logo or icon bytes through native asset actions, preserve aspect
 ratio and backing requirements, then reference the returned asset id from `/mark` or `/footer`. Never
 redraw, recolor, strip a backing plate, or fabricate a dark asset.
 
