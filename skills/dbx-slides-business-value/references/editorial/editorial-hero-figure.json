@@ -1,0 +1,47 @@
+{
+  "id": "editorial-hero-figure",
+  "family": "outcome-triptych",
+  "name": "Hero figure",
+  "description": "Lead with one very large number, its meaning and three supporting rows",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    { "block": "hero-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "hero-unit", "slot": "main", "pointer": "/text", "text": "{{unit and meaning}}" },
+    { "block": "fact-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "fact-1-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting measure}}"
+    },
+    { "block": "fact-2-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "fact-2-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{supporting measure}}"
+    },
+    { "block": "claim", "slot": "main", "pointer": "/text", "text": "{{what the figure means}}" },
+    {
+      "block": "claim-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{evidence and scope}}"
+    },
+    { "block": "row-1-label", "slot": "main", "pointer": "/text", "text": "{{label 1}}" },
+    { "block": "row-1-detail", "slot": "main", "pointer": "/text", "text": "{{detail}}" },
+    { "block": "row-2-label", "slot": "main", "pointer": "/text", "text": "{{label 2}}" },
+    { "block": "row-2-detail", "slot": "main", "pointer": "/text", "text": "{{detail}}" },
+    { "block": "row-3-label", "slot": "main", "pointer": "/text", "text": "{{label 3}}" },
+    { "block": "row-3-detail", "slot": "main", "pointer": "/text", "text": "{{detail}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "hero-value is 250 px: use up to four characters, or reduce its size to fit 720 px.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

@@ -32,7 +32,7 @@ import { CATALOG, LAYOUT_CATALOG, SLIDE_KIND_CATALOG } from '@turboslide/schema/
 import { ICON_COLORS, ICON_NAMES } from '@turboslide/schema/icons';
 import { rulesInOrder } from '@turboslide/schema/rules';
 import { z } from 'zod';
-import { toJsonSchema } from './tools.ts';
+import { renderMimeType, toJsonSchema } from './tools.ts';
 
 export type Theme = 'light' | 'dark';
 export const THEMES: ReadonlyArray<Theme> = ['light', 'dark'];
@@ -443,7 +443,7 @@ export async function readResource(
       const bytes = await deps.readFile(render.image);
       return {
         contents: [
-          { uri, mimeType: 'image/png', blob: base64(bytes) },
+          { uri, mimeType: renderMimeType(bytes), blob: base64(bytes) },
           {
             uri: `${uri}/record`,
             mimeType: 'application/json',
@@ -464,7 +464,9 @@ export async function readResource(
       };
       if (parsed.part === 'map') return { contents: [mapContent] };
       const bytes = await deps.readFile(sheet.image);
-      return { contents: [{ uri, mimeType: 'image/png', blob: base64(bytes) }, mapContent] };
+      return {
+        contents: [{ uri, mimeType: renderMimeType(bytes), blob: base64(bytes) }, mapContent],
+      };
     }
     case 'lint': {
       requireBound(parsed.deckId);

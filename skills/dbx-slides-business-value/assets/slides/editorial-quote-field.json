@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "editorial-quote-field",
+  "title": "{{decision headline}}",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "quote-field",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 0, "y": 0, "w": 420, "h": 900 }
+      },
+      {
+        "id": "section-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "paper",
+        "pos": { "x": 80, "y": 86, "w": 34, "h": 2 }
+      },
+      {
+        "id": "section",
+        "type": "text",
+        "text": "{{section}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 130, "y": 70, "w": 270, "h": 32 }
+      },
+      {
+        "id": "fact-value",
+        "type": "text",
+        "text": "{{value}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 104, "weight": 500, "tracking": -0.03, "leading": 1 },
+        "pos": { "x": 80, "y": 200, "w": 320, "h": 120 }
+      },
+      {
+        "id": "fact-label",
+        "type": "text",
+        "text": "{{related fact}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 334, "w": 310, "h": 130 }
+      },
+      {
+        "id": "quote-mark",
+        "type": "text",
+        "text": "“",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 380, "weight": 500, "tracking": -0.03, "leading": 1 },
+        "pos": { "x": 68, "y": 580, "w": 320, "h": 300 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{exact quotation}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 84, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 500, "y": 130, "w": 1020, "h": 440 },
+        "valign": "bottom"
+      },
+      {
+        "id": "speaker-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "accent",
+        "pos": { "x": 500, "y": 620, "w": 72, "h": 2 }
+      },
+      {
+        "id": "speaker",
+        "type": "text",
+        "text": "{{name or role}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 30, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 500, "y": 648, "w": 1020, "h": 44 }
+      },
+      {
+        "id": "speaker-context",
+        "type": "text",
+        "text": "{{organization, place and date}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 500, "y": 696, "w": 1020, "h": 40 }
+      }
+    ]
+  },
+  "notes": "{{source, period and evidence limits}}"
+}

@@ -12,10 +12,10 @@
       "name": "Deck",
       "slideIds": [
         "cover",
-        "agenda",
-        "outcomes",
-        "scorecard",
-        "ownership",
+        "result",
+        "trend",
+        "value",
+        "priorities",
         "decision"
       ]
     }

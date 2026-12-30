@@ -1,0 +1,48 @@
+{
+  "id": "editorial-priority-map",
+  "family": "use-case-matrix",
+  "name": "Priority map",
+  "description": "Place options on two measures and say where to start",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "axis-y", "slot": "main", "pointer": "/text", "text": "{{higher on this measure}}" },
+    {
+      "block": "axis-x-low",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{lower on this measure}}"
+    },
+    {
+      "block": "axis-x-high",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{higher on this measure}}"
+    },
+    { "block": "point-1-label", "slot": "main", "pointer": "/text", "text": "{{option 1}}" },
+    { "block": "point-2-label", "slot": "main", "pointer": "/text", "text": "{{option 2}}" },
+    { "block": "point-3-label", "slot": "main", "pointer": "/text", "text": "{{option 3}}" },
+    { "block": "takeaway", "slot": "main", "pointer": "/text", "text": "{{where to start}}" },
+    {
+      "block": "takeaway-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{why this option comes first}}"
+    },
+    { "block": "next", "slot": "main", "pointer": "/text", "text": "{{when to revisit}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Place each point at x = 80 + feasibility * 860 and y = 770 - value * 430, both from 0 to 1, with its label 26 px to the right. Move map-focus to the quadrant you recommend.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

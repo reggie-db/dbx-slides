@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "executive-brief",
   "name": "Executive brief",
-  "description": "A six slide decision brief: cover, summary, value drivers, scorecard, delivery plan and decision.",
+  "description": "A six slide decision brief: cover, main claim, current and proposed state, scorecard, roadmap and decision.",
   "theme": "simple",
   "category": "work",
   "cover": "cover",

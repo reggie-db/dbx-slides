@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "id": "editorial-focus-comparison",
+  "title": "{{decision headline}}",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "section-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "accent",
+        "pos": { "x": 80, "y": 74, "w": 34, "h": 2 }
+      },
+      {
+        "id": "section",
+        "type": "text",
+        "text": "{{section}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 130, "y": 58, "w": 1300, "h": 32 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 54, "weight": 500, "tracking": -0.025, "leading": 1.08 },
+        "pos": { "x": 80, "y": 104, "w": 1440, "h": 124 },
+        "valign": "bottom"
+      },
+      {
+        "id": "subtitle",
+        "type": "text",
+        "text": "{{scope and qualification}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 240, "w": 1440, "h": 64 }
+      },
+      {
+        "id": "focus-column",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 1000, "y": 320, "w": 520, "h": 470 }
+      },
+      {
+        "id": "focus-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "accent",
+        "pos": { "x": 1000, "y": 320, "w": 520, "h": 2 }
+      },
+      {
+        "id": "item-heading",
+        "type": "text",
+        "text": "{{comparison}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 340, "w": 430, "h": 34 }
+      },
+      {
+        "id": "today-heading",
+        "type": "text",
+        "text": "{{current state}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 540, "y": 340, "w": 420, "h": 34 }
+      },
+      {
+        "id": "focus-heading",
+        "type": "text",
+        "text": "{{proposed state}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1028, "y": 340, "w": 460, "h": 34 }
+      },
+      {
+        "id": "row-1-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "ink",
+        "pos": { "x": 80, "y": 390, "w": 890, "h": 1 }
+      },
+      {
+        "id": "row-1-item",
+        "type": "text",
+        "text": "{{item 1}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 28, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 408, "w": 430, "h": 70 }
+      },
+      {
+        "id": "row-1-today",
+        "type": "text",
+        "text": "{{current}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 540, "y": 408, "w": 420, "h": 72 }
+      },
+      {
+        "id": "row-1-focus",
+        "type": "text",
+        "text": "{{proposed}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1028, "y": 408, "w": 460, "h": 72 }
+      },
+      {
+        "id": "row-2-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "hair",
+        "pos": { "x": 80, "y": 490, "w": 890, "h": 1 }
+      },
+      {
+        "id": "row-2-item",
+        "type": "text",
+        "text": "{{item 2}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 28, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 508, "w": 430, "h": 70 }
+      },
+      {
+        "id": "row-2-today",
+        "type": "text",
+        "text": "{{current}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 540, "y": 508, "w": 420, "h": 72 }
+      },
+      {
+        "id": "row-2-focus",
+        "type": "text",
+        "text": "{{proposed}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1028, "y": 508, "w": 460, "h": 72 }
+      },
+      {
+        "id": "row-3-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "hair",
+        "pos": { "x": 80, "y": 590, "w": 890, "h": 1 }
+      },
+      {
+        "id": "row-3-item",
+        "type": "text",
+        "text": "{{item 3}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 28, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 608, "w": 430, "h": 70 }
+      },
+      {
+        "id": "row-3-today",
+        "type": "text",
+        "text": "{{current}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 540, "y": 608, "w": 420, "h": 72 }
+      },
+      {
+        "id": "row-3-focus",
+        "type": "text",
+        "text": "{{proposed}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1028, "y": 608, "w": 460, "h": 72 }
+      },
+      {
+        "id": "row-4-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "hair",
+        "pos": { "x": 80, "y": 690, "w": 890, "h": 1 }
+      },
+      {
+        "id": "row-4-item",
+        "type": "text",
+        "text": "{{item 4}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 28, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 708, "w": 430, "h": 70 }
+      },
+      {
+        "id": "row-4-today",
+        "type": "text",
+        "text": "{{current}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 540, "y": 708, "w": 420, "h": 72 }
+      },
+      {
+        "id": "row-4-focus",
+        "type": "text",
+        "text": "{{proposed}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 1028, "y": 708, "w": 460, "h": 72 }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 17, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 820, "w": 1320, "h": 46 }
+      }
+    ]
+  },
+  "notes": "{{source, period and evidence limits}}"
+}

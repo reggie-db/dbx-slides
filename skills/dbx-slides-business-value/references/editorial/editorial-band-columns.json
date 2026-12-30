@@ -1,0 +1,66 @@
+{
+  "id": "editorial-band-columns",
+  "family": "ownership-matrix",
+  "name": "Band columns",
+  "description": "Show three to five owners, risks or workstreams under a color band",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "column-1-title", "slot": "main", "pointer": "/text", "text": "{{item 1}}" },
+    {
+      "block": "column-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{action or response}}"
+    },
+    {
+      "block": "column-1-owner-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{owner label}}"
+    },
+    { "block": "column-1-owner", "slot": "main", "pointer": "/text", "text": "{{owner}}" },
+    { "block": "column-2-title", "slot": "main", "pointer": "/text", "text": "{{item 2}}" },
+    {
+      "block": "column-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{action or response}}"
+    },
+    {
+      "block": "column-2-owner-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{owner label}}"
+    },
+    { "block": "column-2-owner", "slot": "main", "pointer": "/text", "text": "{{owner}}" },
+    { "block": "column-3-title", "slot": "main", "pointer": "/text", "text": "{{item 3}}" },
+    {
+      "block": "column-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{action or response}}"
+    },
+    {
+      "block": "column-3-owner-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{owner label}}"
+    },
+    { "block": "column-3-owner", "slot": "main", "pointer": "/text", "text": "{{owner}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "For n columns set each width to (1440 - 32 * (n - 1)) / n and start column i at x = 80 + i * (width + 32).",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

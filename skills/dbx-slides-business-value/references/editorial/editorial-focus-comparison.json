@@ -1,0 +1,39 @@
+{
+  "id": "editorial-focus-comparison",
+  "family": "before-after",
+  "name": "Focus comparison",
+  "description": "Compare current and proposed states row by row with the proposal highlighted",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "item-heading", "slot": "main", "pointer": "/text", "text": "{{comparison}}" },
+    { "block": "today-heading", "slot": "main", "pointer": "/text", "text": "{{current state}}" },
+    { "block": "focus-heading", "slot": "main", "pointer": "/text", "text": "{{proposed state}}" },
+    { "block": "row-1-item", "slot": "main", "pointer": "/text", "text": "{{item 1}}" },
+    { "block": "row-1-today", "slot": "main", "pointer": "/text", "text": "{{current}}" },
+    { "block": "row-1-focus", "slot": "main", "pointer": "/text", "text": "{{proposed}}" },
+    { "block": "row-2-item", "slot": "main", "pointer": "/text", "text": "{{item 2}}" },
+    { "block": "row-2-today", "slot": "main", "pointer": "/text", "text": "{{current}}" },
+    { "block": "row-2-focus", "slot": "main", "pointer": "/text", "text": "{{proposed}}" },
+    { "block": "row-3-item", "slot": "main", "pointer": "/text", "text": "{{item 3}}" },
+    { "block": "row-3-today", "slot": "main", "pointer": "/text", "text": "{{current}}" },
+    { "block": "row-3-focus", "slot": "main", "pointer": "/text", "text": "{{proposed}}" },
+    { "block": "row-4-item", "slot": "main", "pointer": "/text", "text": "{{item 4}}" },
+    { "block": "row-4-today", "slot": "main", "pointer": "/text", "text": "{{current}}" },
+    { "block": "row-4-focus", "slot": "main", "pointer": "/text", "text": "{{proposed}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Remove unused rows together with their rules and shorten focus-column to match.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

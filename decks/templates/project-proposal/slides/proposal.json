@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "id": "proposal",
+  "title": "Proposal",
+  "notes": "Replace every {{slot}} with approved content before presenting.",
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "image-panel",
+        "pos": {
+          "x": 0,
+          "y": 0,
+          "w": 680,
+          "h": 900
+        },
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0
+      },
+      {
+        "id": "section-rule",
+        "pos": {
+          "x": 760,
+          "y": 86,
+          "w": 34,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "ink-2"
+      },
+      {
+        "id": "section",
+        "pos": {
+          "x": 810,
+          "y": 70,
+          "w": 710,
+          "h": 32
+        },
+        "type": "text",
+        "text": "{{section}}",
+        "typography": {
+          "size": 20,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "headline",
+        "pos": {
+          "x": 760,
+          "y": 130,
+          "w": 760,
+          "h": 206
+        },
+        "type": "text",
+        "text": "{{decision headline}}",
+        "typography": {
+          "size": 58,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "ink",
+        "valign": "bottom",
+        "padding": 0
+      },
+      {
+        "id": "point-1-rule",
+        "pos": {
+          "x": 760,
+          "y": 372,
+          "w": 760,
+          "h": 1
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "ink"
+      },
+      {
+        "id": "point-1-number",
+        "pos": {
+          "x": 760,
+          "y": 396,
+          "w": 90,
+          "h": 50
+        },
+        "type": "text",
+        "text": "01",
+        "typography": {
+          "size": 40,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "blue",
+        "padding": 0
+      },
+      {
+        "id": "point-1-label",
+        "pos": {
+          "x": 870,
+          "y": 394,
+          "w": 650,
+          "h": 42
+        },
+        "type": "text",
+        "text": "{{point 1}}",
+        "typography": {
+          "size": 30,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "point-1-detail",
+        "pos": {
+          "x": 870,
+          "y": 438,
+          "w": 650,
+          "h": 64
+        },
+        "type": "text",
+        "text": "{{what the audience should know}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "point-2-rule",
+        "pos": {
+          "x": 760,
+          "y": 510,
+          "w": 760,
+          "h": 1
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "hair"
+      },
+      {
+        "id": "point-2-number",
+        "pos": {
+          "x": 760,
+          "y": 534,
+          "w": 90,
+          "h": 50
+        },
+        "type": "text",
+        "text": "02",
+        "typography": {
+          "size": 40,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "blue",
+        "padding": 0
+      },
+      {
+        "id": "point-2-label",
+        "pos": {
+          "x": 870,
+          "y": 532,
+          "w": 650,
+          "h": 42
+        },
+        "type": "text",
+        "text": "{{point 2}}",
+        "typography": {
+          "size": 30,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "point-2-detail",
+        "pos": {
+          "x": 870,
+          "y": 576,
+          "w": 650,
+          "h": 64
+        },
+        "type": "text",
+        "text": "{{what the audience should know}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "point-3-rule",
+        "pos": {
+          "x": 760,
+          "y": 648,
+          "w": 760,
+          "h": 1
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "hair"
+      },
+      {
+        "id": "point-3-number",
+        "pos": {
+          "x": 760,
+          "y": 672,
+          "w": 90,
+          "h": 50
+        },
+        "type": "text",
+        "text": "03",
+        "typography": {
+          "size": 40,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "blue",
+        "padding": 0
+      },
+      {
+        "id": "point-3-label",
+        "pos": {
+          "x": 870,
+          "y": 670,
+          "w": 650,
+          "h": 42
+        },
+        "type": "text",
+        "text": "{{point 3}}",
+        "typography": {
+          "size": 30,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink",
+        "padding": 0
+      },
+      {
+        "id": "point-3-detail",
+        "pos": {
+          "x": 870,
+          "y": 714,
+          "w": 650,
+          "h": 64
+        },
+        "type": "text",
+        "text": "{{what the audience should know}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "evidence-source",
+        "pos": {
+          "x": 760,
+          "y": 820,
+          "w": 700,
+          "h": 34
+        },
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "typography": {
+          "size": 18,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      }
+    ]
+  }
+}

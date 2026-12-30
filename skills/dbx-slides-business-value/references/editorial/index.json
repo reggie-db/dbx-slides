@@ -3,6 +3,7 @@
     "id": "editorial-ranked-value",
     "family": "benchmark-chart",
     "name": "Ranked value exhibit",
+    "description": "Rank up to six options by one measure with long horizontal bars",
     "card": "references/editorial/editorial-ranked-value.json",
     "slide": "assets/slides/editorial-ranked-value.json"
   },
@@ -10,6 +11,7 @@
     "id": "editorial-route-comparison",
     "family": "use-case-matrix",
     "name": "Route comparison",
+    "description": "Compare two or three options by total size and the part that is ready",
     "card": "references/editorial/editorial-route-comparison.json",
     "slide": "assets/slides/editorial-route-comparison.json"
   },
@@ -17,6 +19,7 @@
     "id": "editorial-evidence-lanes",
     "family": "readiness-gate",
     "name": "Evidence and build gates",
+    "description": "Show what is known and what is still missing for each input",
     "card": "references/editorial/editorial-evidence-lanes.json",
     "slide": "assets/slides/editorial-evidence-lanes.json"
   },
@@ -24,7 +27,136 @@
     "id": "editorial-delivery-timeline",
     "family": "phased-plan",
     "name": "Delivery timeline",
+    "description": "Show overlapping workstreams and gates on one calendar",
     "card": "references/editorial/editorial-delivery-timeline.json",
     "slide": "assets/slides/editorial-delivery-timeline.json"
+  },
+  {
+    "id": "editorial-photo-cover",
+    "family": "cover",
+    "name": "Photo cover",
+    "description": "Open the deck on a full-bleed photograph with the title on a color field",
+    "card": "references/editorial/editorial-photo-cover.json",
+    "slide": "assets/slides/editorial-photo-cover.json"
+  },
+  {
+    "id": "editorial-photo-band",
+    "family": "section-divider",
+    "name": "Photo band",
+    "description": "Open a part of the deck with a wide photograph above its claim and three supports",
+    "card": "references/editorial/editorial-photo-band.json",
+    "slide": "assets/slides/editorial-photo-band.json"
+  },
+  {
+    "id": "editorial-opening-cover",
+    "family": "cover",
+    "name": "Split cover",
+    "description": "Open the deck with a color field, a large title and a full-height picture",
+    "card": "references/editorial/editorial-opening-cover.json",
+    "slide": "assets/slides/editorial-opening-cover.json"
+  },
+  {
+    "id": "editorial-color-statement",
+    "family": "power-statement",
+    "name": "Color statement",
+    "description": "Make the main claim on a full color field with three short supports",
+    "card": "references/editorial/editorial-color-statement.json",
+    "slide": "assets/slides/editorial-color-statement.json"
+  },
+  {
+    "id": "editorial-hero-figure",
+    "family": "outcome-triptych",
+    "name": "Hero figure",
+    "description": "Lead with one very large number, its meaning and three supporting rows",
+    "card": "references/editorial/editorial-hero-figure.json",
+    "slide": "assets/slides/editorial-hero-figure.json"
+  },
+  {
+    "id": "editorial-priority-map",
+    "family": "use-case-matrix",
+    "name": "Priority map",
+    "description": "Place options on two measures and say where to start",
+    "card": "references/editorial/editorial-priority-map.json",
+    "slide": "assets/slides/editorial-priority-map.json"
+  },
+  {
+    "id": "editorial-chart-insight",
+    "family": "benchmark-chart",
+    "name": "Chart and insight",
+    "description": "Show a trend or comparison in a native chart beside the figure that matters",
+    "card": "references/editorial/editorial-chart-insight.json",
+    "slide": "assets/slides/editorial-chart-insight.json"
+  },
+  {
+    "id": "editorial-metric-mosaic",
+    "family": "proof-scorecard",
+    "name": "Metric mosaic",
+    "description": "Show four measures with their baselines and emphasize one",
+    "card": "references/editorial/editorial-metric-mosaic.json",
+    "slide": "assets/slides/editorial-metric-mosaic.json"
+  },
+  {
+    "id": "editorial-value-waterfall",
+    "family": "cost-bridge",
+    "name": "Value waterfall",
+    "description": "Explain how separate changes move a starting value to a result",
+    "card": "references/editorial/editorial-value-waterfall.json",
+    "slide": "assets/slides/editorial-value-waterfall.json"
+  },
+  {
+    "id": "editorial-color-roadmap",
+    "family": "milestone-journey",
+    "name": "Color roadmap",
+    "description": "Show three phases with dates and exit gates on a full color field",
+    "card": "references/editorial/editorial-color-roadmap.json",
+    "slide": "assets/slides/editorial-color-roadmap.json"
+  },
+  {
+    "id": "editorial-focus-comparison",
+    "family": "before-after",
+    "name": "Focus comparison",
+    "description": "Compare current and proposed states row by row with the proposal highlighted",
+    "card": "references/editorial/editorial-focus-comparison.json",
+    "slide": "assets/slides/editorial-focus-comparison.json"
+  },
+  {
+    "id": "editorial-picture-story",
+    "family": "evidence-panel",
+    "name": "Picture story",
+    "description": "Explain a product, place or experience beside a full-height picture",
+    "card": "references/editorial/editorial-picture-story.json",
+    "slide": "assets/slides/editorial-picture-story.json"
+  },
+  {
+    "id": "editorial-quote-field",
+    "family": "attributed-quote",
+    "name": "Quote field",
+    "description": "Give one real quotation a page of its own in large type",
+    "card": "references/editorial/editorial-quote-field.json",
+    "slide": "assets/slides/editorial-quote-field.json"
+  },
+  {
+    "id": "editorial-band-columns",
+    "family": "ownership-matrix",
+    "name": "Band columns",
+    "description": "Show three to five owners, risks or workstreams under a color band",
+    "card": "references/editorial/editorial-band-columns.json",
+    "slide": "assets/slides/editorial-band-columns.json"
+  },
+  {
+    "id": "editorial-share-breakdown",
+    "family": "capacity-allocation",
+    "name": "Share breakdown",
+    "description": "Divide a budget, capacity or total into two to four parts",
+    "card": "references/editorial/editorial-share-breakdown.json",
+    "slide": "assets/slides/editorial-share-breakdown.json"
+  },
+  {
+    "id": "editorial-split-close",
+    "family": "decision-close",
+    "name": "Split close",
+    "description": "End with the decision on a color field and three next actions",
+    "card": "references/editorial/editorial-split-close.json",
+    "slide": "assets/slides/editorial-split-close.json"
   }
 ]

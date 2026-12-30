@@ -26,10 +26,11 @@ export function editorialSlide(heading: EditorialHeading, blocks: Block[]): Slid
         rule('section-rule', 80, 74, 34, 'accent'),
         text('section', heading.section, pos(130, 58, 1300, 32), 18, 'ink-2', 500),
         {
-          ...text('headline', heading.title, pos(80, 112, 1440, 120), 54, 'ink', 500),
+          ...text('headline', heading.title, pos(80, 104, 1440, 124), 54, 'ink', 500),
           typography: { size: 54, weight: 500, tracking: -0.025, leading: 1.08 },
+          valign: 'bottom', // a one-line headline stays next to its subtitle
         },
-        text('subtitle', heading.subtitle, pos(80, 242, 1440, 64), 25, 'ink-2'),
+        text('subtitle', heading.subtitle, pos(80, 240, 1440, 64), 25, 'ink-2'),
         ...blocks,
         text('evidence-source', heading.source, pos(80, 820, 1320, 46), 17, 'ink-2'),
       ],
@@ -207,6 +208,7 @@ export function deliveryTimeline(
   const left = 450;
   const width = 1050;
   const step = width / periods;
+  const pitch = Math.min(110, 396 / rows.length);
   const blocks: Block[] = [];
   for (let i = 0; i <= periods; i++) {
     const x = left + i * step;
@@ -224,23 +226,23 @@ export function deliveryTimeline(
     }
   }
   rows.forEach((row, i) => {
-    const y = 398 + i * 74;
+    const y = 374 + i * pitch + (pitch - 46) / 2;
     blocks.push(
-      text(`work-${i}-name`, row.label, pos(80, y - 4, 340, 62), 25, 'ink', 500),
+      text(`work-${i}-name`, row.label, pos(80, y + 6, 340, 40), 27, 'ink', 500),
       {
         id: `work-${i}-bar`,
         type: 'box',
-        fill: i === 1 ? 'accent' : 'ink',
+        fill: 'blue',
         strokeWidth: 0,
         padding: 0,
-        pos: pos(left + (row.start - 1) * step, y, (row.end - row.start + 1) * step, 42),
+        pos: pos(left + (row.start - 1) * step, y, (row.end - row.start + 1) * step, 46),
       },
       text(
         `work-${i}-gate`,
         row.gate,
-        pos(left + (row.start - 1) * step + 14, y + 4, (row.end - row.start + 1) * step - 28, 34),
+        pos(left + (row.start - 1) * step + 14, y + 10, (row.end - row.start + 1) * step - 28, 28),
         19,
-        i === 1 ? 'ink' : 'paper',
+        'paper',
         500,
       ),
     );

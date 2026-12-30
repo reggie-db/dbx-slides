@@ -1,0 +1,19 @@
+{
+  "id": "editorial-opening-cover",
+  "family": "cover",
+  "name": "Split cover",
+  "description": "Open the deck with a color field, a large title and a full-height picture",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "date", "slot": "main", "pointer": "/text", "text": "{{date}}" }
+  ],
+  "dataEdits": "image-panel is a color field for a real picture. Replace it with { id, type: \"picture\", asset: <asset id>, alt, mask: \"rect\", position: \"center\", pos } at the same pos, choosing position so nothing important is cut. Use only a picture of the subject itself, never an unrelated stock scene. A phone or app store capture is tall: set the picture to x 1184, w 416, h 900, remove image-panel and widen the headline and meta-rule to 1000. Never leave a strip of field beside a picture. With no suitable picture keep the field.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

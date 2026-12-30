@@ -2,6 +2,7 @@
   "id": "editorial-ranked-value",
   "family": "benchmark-chart",
   "name": "Ranked value exhibit",
+  "description": "Rank up to six options by one measure with long horizontal bars",
   "requiredSlots": [
     { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
     { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
@@ -43,6 +44,6 @@
       "text": "{{source, period and evidence limits}}"
     }
   ],
-  "dataEdits": "Recompute every bar from approved values on one zero-based scale.",
+  "dataEdits": "Recompute every bar: w = value / largest value * 690. Give accent only to the rows the headline names and ink-2 to the rest. Use one to six rows spaced min(94, 440 / rows) apart.",
   "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
 }

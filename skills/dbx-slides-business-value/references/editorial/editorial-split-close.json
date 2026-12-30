@@ -1,0 +1,49 @@
+{
+  "id": "editorial-split-close",
+  "family": "decision-close",
+  "name": "Split close",
+  "description": "End with the decision on a color field and three next actions",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    {
+      "block": "actions-heading",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{what happens next}}"
+    },
+    { "block": "action-1-title", "slot": "main", "pointer": "/text", "text": "{{action 1}}" },
+    {
+      "block": "action-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{owner and result}}"
+    },
+    { "block": "action-2-title", "slot": "main", "pointer": "/text", "text": "{{action 2}}" },
+    {
+      "block": "action-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{owner and result}}"
+    },
+    { "block": "action-3-title", "slot": "main", "pointer": "/text", "text": "{{action 3}}" },
+    {
+      "block": "action-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{owner and result}}"
+    },
+    { "block": "owner-label", "slot": "main", "pointer": "/text", "text": "{{owner label}}" },
+    { "block": "owner-value", "slot": "main", "pointer": "/text", "text": "{{owner}}" },
+    { "block": "date-label", "slot": "main", "pointer": "/text", "text": "{{date label}}" },
+    { "block": "date-value", "slot": "main", "pointer": "/text", "text": "{{date}}" }
+  ],
+  "dataEdits": "No data edits. Rename the owner and date labels when others fit better.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

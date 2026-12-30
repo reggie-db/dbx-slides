@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "id": "editorial-metric-mosaic",
+  "title": "{{decision headline}}",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "section-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "accent",
+        "pos": { "x": 80, "y": 74, "w": 34, "h": 2 }
+      },
+      {
+        "id": "section",
+        "type": "text",
+        "text": "{{section}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 130, "y": 58, "w": 1300, "h": 32 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 54, "weight": 500, "tracking": -0.025, "leading": 1.08 },
+        "pos": { "x": 80, "y": 104, "w": 1440, "h": 124 },
+        "valign": "bottom"
+      },
+      {
+        "id": "subtitle",
+        "type": "text",
+        "text": "{{scope and qualification}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 240, "w": 1440, "h": 64 }
+      },
+      {
+        "id": "metric-1-cell",
+        "type": "box",
+        "fill": "plate",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 80, "y": 326, "w": 720, "h": 236, "group": "metric-1" }
+      },
+      {
+        "id": "metric-1-label",
+        "type": "text",
+        "text": "{{measure 1}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 112, "y": 350, "w": 650, "h": 36, "group": "metric-1" }
+      },
+      {
+        "id": "metric-1-value",
+        "type": "text",
+        "text": "{{value}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 84, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 112, "y": 392, "w": 390, "h": 96, "group": "metric-1" }
+      },
+      {
+        "id": "metric-1-baseline",
+        "type": "text",
+        "text": "{{baseline}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 520, "y": 424, "w": 250, "h": 62, "group": "metric-1" }
+      },
+      {
+        "id": "metric-1-method",
+        "type": "text",
+        "text": "{{how it is measured}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 112, "y": 506, "w": 650, "h": 34, "group": "metric-1" }
+      },
+      {
+        "id": "metric-2-cell",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 800, "y": 326, "w": 720, "h": 236, "group": "metric-2" }
+      },
+      {
+        "id": "metric-2-label",
+        "type": "text",
+        "text": "{{measure 2}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 832, "y": 350, "w": 650, "h": 36, "group": "metric-2" }
+      },
+      {
+        "id": "metric-2-value",
+        "type": "text",
+        "text": "{{value}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 84, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 832, "y": 392, "w": 390, "h": 96, "group": "metric-2" }
+      },
+      {
+        "id": "metric-2-baseline",
+        "type": "text",
+        "text": "{{baseline}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1240, "y": 424, "w": 250, "h": 62, "group": "metric-2" }
+      },
+      {
+        "id": "metric-2-method",
+        "type": "text",
+        "text": "{{how it is measured}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 832, "y": 506, "w": 650, "h": 34, "group": "metric-2" }
+      },
+      {
+        "id": "metric-3-cell",
+        "type": "box",
+        "fill": "plate",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 80, "y": 562, "w": 720, "h": 236, "group": "metric-3" }
+      },
+      {
+        "id": "metric-3-label",
+        "type": "text",
+        "text": "{{measure 3}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 112, "y": 586, "w": 650, "h": 36, "group": "metric-3" }
+      },
+      {
+        "id": "metric-3-value",
+        "type": "text",
+        "text": "{{value}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 84, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 112, "y": 628, "w": 390, "h": 96, "group": "metric-3" }
+      },
+      {
+        "id": "metric-3-baseline",
+        "type": "text",
+        "text": "{{baseline}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 520, "y": 660, "w": 250, "h": 62, "group": "metric-3" }
+      },
+      {
+        "id": "metric-3-method",
+        "type": "text",
+        "text": "{{how it is measured}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 112, "y": 742, "w": 650, "h": 34, "group": "metric-3" }
+      },
+      {
+        "id": "metric-4-cell",
+        "type": "box",
+        "fill": "plate",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 800, "y": 562, "w": 720, "h": 236, "group": "metric-4" }
+      },
+      {
+        "id": "metric-4-label",
+        "type": "text",
+        "text": "{{measure 4}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 832, "y": 586, "w": 650, "h": 36, "group": "metric-4" }
+      },
+      {
+        "id": "metric-4-value",
+        "type": "text",
+        "text": "{{value}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 84, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 832, "y": 628, "w": 390, "h": 96, "group": "metric-4" }
+      },
+      {
+        "id": "metric-4-baseline",
+        "type": "text",
+        "text": "{{baseline}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 1240, "y": 660, "w": 250, "h": 62, "group": "metric-4" }
+      },
+      {
+        "id": "metric-4-method",
+        "type": "text",
+        "text": "{{how it is measured}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 23, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 832, "y": 742, "w": 650, "h": 34, "group": "metric-4" }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 17, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 820, "w": 1320, "h": 46 }
+      }
+    ]
+  },
+  "notes": "{{source, period and evidence limits}}"
+}

@@ -29,7 +29,8 @@
         "color": "ink",
         "padding": 0,
         "typography": { "size": 54, "weight": 500, "tracking": -0.025, "leading": 1.08 },
-        "pos": { "x": 80, "y": 112, "w": 1440, "h": 120 }
+        "pos": { "x": 80, "y": 104, "w": 1440, "h": 124 },
+        "valign": "bottom"
       },
       {
         "id": "subtitle",
@@ -38,7 +39,7 @@
         "color": "ink-2",
         "padding": 0,
         "typography": { "size": 25, "weight": 400, "leading": 1.25 },
-        "pos": { "x": 80, "y": 242, "w": 1440, "h": 64 }
+        "pos": { "x": 80, "y": 240, "w": 1440, "h": 64 }
       },
       {
         "id": "period-0-rule",
@@ -245,16 +246,16 @@
         "text": "{{align}}",
         "color": "ink",
         "padding": 0,
-        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 80, "y": 394, "w": 340, "h": 62 }
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 406.5, "w": 340, "h": 40 }
       },
       {
         "id": "work-0-bar",
         "type": "box",
-        "fill": "ink",
+        "fill": "blue",
         "strokeWidth": 0,
         "padding": 0,
-        "pos": { "x": 450, "y": 398, "w": 175, "h": 42 }
+        "pos": { "x": 450, "y": 400.5, "w": 175, "h": 46 }
       },
       {
         "id": "work-0-gate",
@@ -263,7 +264,7 @@
         "color": "paper",
         "padding": 0,
         "typography": { "size": 19, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 464, "y": 402, "w": 147, "h": 34 }
+        "pos": { "x": 464, "y": 410.5, "w": 147, "h": 28 }
       },
       {
         "id": "work-1-name",
@@ -271,25 +272,25 @@
         "text": "{{build}}",
         "color": "ink",
         "padding": 0,
-        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 80, "y": 468, "w": 340, "h": 62 }
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 505.5, "w": 340, "h": 40 }
       },
       {
         "id": "work-1-bar",
         "type": "box",
-        "fill": "accent",
+        "fill": "blue",
         "strokeWidth": 0,
         "padding": 0,
-        "pos": { "x": 537.5, "y": 472, "w": 437.5, "h": 42 }
+        "pos": { "x": 537.5, "y": 499.5, "w": 437.5, "h": 46 }
       },
       {
         "id": "work-1-gate",
         "type": "text",
         "text": "{{first output}}",
-        "color": "ink",
+        "color": "paper",
         "padding": 0,
         "typography": { "size": 19, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 551.5, "y": 476, "w": 409.5, "h": 34 }
+        "pos": { "x": 551.5, "y": 509.5, "w": 409.5, "h": 28 }
       },
       {
         "id": "work-2-name",
@@ -297,16 +298,16 @@
         "text": "{{test}}",
         "color": "ink",
         "padding": 0,
-        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 80, "y": 542, "w": 340, "h": 62 }
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 604.5, "w": 340, "h": 40 }
       },
       {
         "id": "work-2-bar",
         "type": "box",
-        "fill": "ink",
+        "fill": "blue",
         "strokeWidth": 0,
         "padding": 0,
-        "pos": { "x": 975, "y": 546, "w": 262.5, "h": 42 }
+        "pos": { "x": 975, "y": 598.5, "w": 262.5, "h": 46 }
       },
       {
         "id": "work-2-gate",
@@ -315,7 +316,7 @@
         "color": "paper",
         "padding": 0,
         "typography": { "size": 19, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 989, "y": 550, "w": 234.5, "h": 34 }
+        "pos": { "x": 989, "y": 608.5, "w": 234.5, "h": 28 }
       },
       {
         "id": "work-3-name",
@@ -323,16 +324,16 @@
         "text": "{{decide}}",
         "color": "ink",
         "padding": 0,
-        "typography": { "size": 25, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 80, "y": 616, "w": 340, "h": 62 }
+        "typography": { "size": 27, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 703.5, "w": 340, "h": 40 }
       },
       {
         "id": "work-3-bar",
         "type": "box",
-        "fill": "ink",
+        "fill": "blue",
         "strokeWidth": 0,
         "padding": 0,
-        "pos": { "x": 1237.5, "y": 620, "w": 262.5, "h": 42 }
+        "pos": { "x": 1237.5, "y": 697.5, "w": 262.5, "h": 46 }
       },
       {
         "id": "work-3-gate",
@@ -341,7 +342,7 @@
         "color": "paper",
         "padding": 0,
         "typography": { "size": 19, "weight": 500, "leading": 1.25 },
-        "pos": { "x": 1251.5, "y": 624, "w": 234.5, "h": 34 }
+        "pos": { "x": 1251.5, "y": 707.5, "w": 234.5, "h": 28 }
       },
       {
         "id": "evidence-source",

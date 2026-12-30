@@ -1,0 +1,45 @@
+{
+  "id": "editorial-color-roadmap",
+  "family": "milestone-journey",
+  "name": "Color roadmap",
+  "description": "Show three phases with dates and exit gates on a full color field",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "phase-1-date", "slot": "main", "pointer": "/text", "text": "{{date 1}}" },
+    { "block": "phase-1-title", "slot": "main", "pointer": "/text", "text": "{{phase 1}}" },
+    {
+      "block": "phase-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{work in this phase}}"
+    },
+    { "block": "phase-1-gate", "slot": "main", "pointer": "/text", "text": "{{exit gate}}" },
+    { "block": "phase-2-date", "slot": "main", "pointer": "/text", "text": "{{date 2}}" },
+    { "block": "phase-2-title", "slot": "main", "pointer": "/text", "text": "{{phase 2}}" },
+    {
+      "block": "phase-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{work in this phase}}"
+    },
+    { "block": "phase-2-gate", "slot": "main", "pointer": "/text", "text": "{{exit gate}}" },
+    { "block": "phase-3-date", "slot": "main", "pointer": "/text", "text": "{{date 3}}" },
+    { "block": "phase-3-title", "slot": "main", "pointer": "/text", "text": "{{phase 3}}" },
+    {
+      "block": "phase-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{work in this phase}}"
+    },
+    { "block": "phase-3-gate", "slot": "main", "pointer": "/text", "text": "{{exit gate}}" }
+  ],
+  "dataEdits": "Dates are 72 px: use short forms such as Q1 or Day 30.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

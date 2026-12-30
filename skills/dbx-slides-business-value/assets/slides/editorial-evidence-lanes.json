@@ -29,7 +29,8 @@
         "color": "ink",
         "padding": 0,
         "typography": { "size": 54, "weight": 500, "tracking": -0.025, "leading": 1.08 },
-        "pos": { "x": 80, "y": 112, "w": 1440, "h": 120 }
+        "pos": { "x": 80, "y": 104, "w": 1440, "h": 124 },
+        "valign": "bottom"
       },
       {
         "id": "subtitle",
@@ -38,7 +39,7 @@
         "color": "ink-2",
         "padding": 0,
         "typography": { "size": 25, "weight": 400, "leading": 1.25 },
-        "pos": { "x": 80, "y": 242, "w": 1440, "h": 64 }
+        "pos": { "x": 80, "y": 240, "w": 1440, "h": 64 }
       },
       {
         "id": "input-heading",

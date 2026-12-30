@@ -385,6 +385,11 @@ export function withoutGeometry(action: ActionId, output: unknown): unknown {
 
 export type ToolImage = { data: string; mimeType: string };
 
+/** The type of a render's bytes. Models refuse an image whose stated type does not match them. */
+export function renderMimeType(bytes: Uint8Array): 'image/jpeg' | 'image/png' {
+  return bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg' : 'image/png';
+}
+
 /** structuredContent for an action output, by the tool's shape. */
 export function structuredContentOf(
   shape: ToolEntry['shape'],

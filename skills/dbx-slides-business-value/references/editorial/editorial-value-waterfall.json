@@ -1,0 +1,34 @@
+{
+  "id": "editorial-value-waterfall",
+  "family": "cost-bridge",
+  "name": "Value waterfall",
+  "description": "Explain how separate changes move a starting value to a result",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "step-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "step-1-label", "slot": "main", "pointer": "/text", "text": "{{starting value}}" },
+    { "block": "step-2-value", "slot": "main", "pointer": "/text", "text": "{{change}}" },
+    { "block": "step-2-label", "slot": "main", "pointer": "/text", "text": "{{change 1}}" },
+    { "block": "step-3-value", "slot": "main", "pointer": "/text", "text": "{{change}}" },
+    { "block": "step-3-label", "slot": "main", "pointer": "/text", "text": "{{change 2}}" },
+    { "block": "step-4-value", "slot": "main", "pointer": "/text", "text": "{{change}}" },
+    { "block": "step-4-label", "slot": "main", "pointer": "/text", "text": "{{change 3}}" },
+    { "block": "step-5-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "step-5-label", "slot": "main", "pointer": "/text", "text": "{{result}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "With scale = 350 / largest running total, a bar spans y = 730 - high * scale to 730 - low * scale. First and last bars start at zero. Each change starts at the previous running total. Column step is 1440 / bars, bar width step - 24.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

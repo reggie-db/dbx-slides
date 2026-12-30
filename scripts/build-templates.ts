@@ -3,7 +3,6 @@
 // use; prepare-runtime.test.ts checks the committed templates against this output.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import type { Block } from '@turboslide/schema/blocks';
 import { contentSlideSchema } from '@turboslide/schema/deck';
 
 import { readTemplate, writeTemplateIndex } from '../packages/store/src/templates.ts';
@@ -17,90 +16,45 @@ export const STARTER_TEMPLATES = [
     id: 'executive-brief',
     name: 'Executive brief',
     description:
-      'A six slide decision brief: cover, summary, value drivers, scorecard, delivery plan and decision.',
+      'A six slide decision brief: cover, main claim, current and proposed state, scorecard, roadmap and decision.',
     slides: [
-      ['cover', 'cover', 'Cover'],
-      ['summary', 'executive-summary', 'Executive summary'],
-      ['value', 'value-pillars', 'Value drivers'],
-      ['scorecard', 'proof-scorecard', 'Scorecard'],
-      ['plan', 'phased-plan', 'Delivery plan'],
-      ['decision', 'decision-close', 'Decision'],
+      ['cover', 'editorial-opening-cover', 'Cover'],
+      ['claim', 'editorial-color-statement', 'Main claim'],
+      ['change', 'editorial-focus-comparison', 'Current and proposed state'],
+      ['scorecard', 'editorial-metric-mosaic', 'Scorecard'],
+      ['roadmap', 'editorial-color-roadmap', 'Roadmap'],
+      ['decision', 'editorial-split-close', 'Decision'],
     ],
   },
   {
     id: 'project-proposal',
     name: 'Project proposal',
     description:
-      'A six slide proposal: cover, agenda, current and proposed state, value drivers, milestones and next step.',
+      'A six slide proposal: cover, the number that matters, picture story, budget, delivery timeline and next step.',
     slides: [
-      ['cover', 'cover', 'Cover'],
-      ['agenda', 'agenda', 'Agenda'],
-      ['change', 'before-after', 'Current and proposed state'],
-      ['value', 'value-pillars', 'Value drivers'],
-      ['milestones', 'milestone-journey', 'Milestones'],
-      ['decision', 'decision-close', 'Next step'],
+      ['cover', 'editorial-opening-cover', 'Cover'],
+      ['problem', 'editorial-hero-figure', 'The number that matters'],
+      ['proposal', 'editorial-picture-story', 'Proposal'],
+      ['budget', 'editorial-share-breakdown', 'Budget'],
+      ['timeline', 'editorial-delivery-timeline', 'Delivery timeline'],
+      ['decision', 'editorial-split-close', 'Next step'],
     ],
   },
   {
     id: 'business-review',
     name: 'Business review',
-    description: 'A six slide review: cover, agenda, outcomes, scorecard, ownership and next step.',
+    description:
+      'A six slide review: cover, main result, trend, value waterfall, priorities and next step.',
     slides: [
-      ['cover', 'cover', 'Cover'],
-      ['agenda', 'agenda', 'Agenda'],
-      ['outcomes', 'outcome-triptych', 'Outcomes'],
-      ['scorecard', 'proof-scorecard', 'Scorecard'],
-      ['ownership', 'ownership-matrix', 'Ownership'],
-      ['decision', 'decision-close', 'Next step'],
+      ['cover', 'editorial-opening-cover', 'Cover'],
+      ['result', 'editorial-color-statement', 'Main result'],
+      ['trend', 'editorial-chart-insight', 'Trend'],
+      ['value', 'editorial-value-waterfall', 'What changed'],
+      ['priorities', 'editorial-priority-map', 'Priorities'],
+      ['decision', 'editorial-split-close', 'Next step'],
     ],
   },
 ] as const;
-
-/** Component wording that names one use of the layout, restated for a general template. */
-const WORDING: Record<string, Record<string, string>> = {
-  'proof-scorecard': {
-    kicker: 'Scorecard',
-    'test-conditions': '{{what the results mean and what happens next}}',
-  },
-  'milestone-journey': { kicker: 'Milestones' },
-  'ownership-matrix': { kicker: 'Ownership' },
-};
-const OWNERSHIP_ROWS = [
-  ['Workstream', 'Owner', 'Deliverable', 'Due'],
-  ...[1, 2, 3, 4].map((n) => [`{{workstream ${n}}}`, '{{owner}}', '{{deliverable}}', '{{date}}']),
-];
-
-/** A solid area in the deck's primary colour, so a brand kit recolours it. No text sits on it. */
-const primary = (id: string, x: number, y: number, w: number, h: number) => ({
-  id,
-  type: 'box',
-  fill: 'blue',
-  strokeWidth: 0,
-  pos: { x, y, w, h },
-});
-
-/** One component as a template slide: general wording plus the shared primary colour motif. */
-function dress(component: string, blocks: Block[]) {
-  const wording = WORDING[component] ?? {};
-  const slots = blocks
-    // an agenda and a closing request cite no evidence
-    .filter(
-      ({ id }) => id !== 'evidence-source' || !['agenda', 'decision-close'].includes(component),
-    )
-    .map((block) => {
-      if (block.id in wording) return { ...block, text: wording[block.id] };
-      if (component === 'ownership-matrix' && block.type === 'table')
-        return {
-          ...block,
-          rows: block.rows.map((row, index) => ({ ...row, cells: OWNERSHIP_ROWS[index] })),
-        };
-      if (component === 'cover' && block.type === 'text')
-        return { ...block, pos: { ...block.pos, w: 850 } };
-      return block;
-    });
-  if (component === 'cover') return [primary('cover-panel', 1088, 0, 512, 900), ...slots];
-  return [primary('edge', 0, 0, 24, 900), ...slots];
-}
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -113,13 +67,11 @@ export function starterTemplateFiles(): Record<string, string> {
       const slide = contentSlideSchema.parse(
         JSON.parse(readFileSync(join(components, `${component}.json`), 'utf8')),
       );
-      if (!slide.slots.main) throw new Error(`${component} needs a main slot`);
       slideIds.push(id);
       files[`${template.id}/slides/${id}.json`] = json({
         ...slide,
         id,
         title,
-        slots: { main: dress(component, slide.slots.main) },
         notes: 'Replace every {{slot}} with approved content before presenting.',
       });
     }

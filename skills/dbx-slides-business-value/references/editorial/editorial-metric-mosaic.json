@@ -1,0 +1,60 @@
+{
+  "id": "editorial-metric-mosaic",
+  "family": "proof-scorecard",
+  "name": "Metric mosaic",
+  "description": "Show four measures with their baselines and emphasize one",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "metric-1-label", "slot": "main", "pointer": "/text", "text": "{{measure 1}}" },
+    { "block": "metric-1-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "metric-1-baseline", "slot": "main", "pointer": "/text", "text": "{{baseline}}" },
+    {
+      "block": "metric-1-method",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{how it is measured}}"
+    },
+    { "block": "metric-2-label", "slot": "main", "pointer": "/text", "text": "{{measure 2}}" },
+    { "block": "metric-2-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "metric-2-baseline", "slot": "main", "pointer": "/text", "text": "{{baseline}}" },
+    {
+      "block": "metric-2-method",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{how it is measured}}"
+    },
+    { "block": "metric-3-label", "slot": "main", "pointer": "/text", "text": "{{measure 3}}" },
+    { "block": "metric-3-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "metric-3-baseline", "slot": "main", "pointer": "/text", "text": "{{baseline}}" },
+    {
+      "block": "metric-3-method",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{how it is measured}}"
+    },
+    { "block": "metric-4-label", "slot": "main", "pointer": "/text", "text": "{{measure 4}}" },
+    { "block": "metric-4-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "metric-4-baseline", "slot": "main", "pointer": "/text", "text": "{{baseline}}" },
+    {
+      "block": "metric-4-method",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{how it is measured}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "metric-2 is the emphasized cell. Put the most important measure there or swap the fills and text colors of two cells.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

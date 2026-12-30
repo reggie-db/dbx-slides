@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "id": "trend",
+  "title": "Trend",
+  "notes": "Replace every {{slot}} with approved content before presenting.",
+  "kind": "content",
+  "layout": {
+    "type": "freeform"
+  },
+  "slots": {
+    "main": [
+      {
+        "id": "insight-field",
+        "pos": {
+          "x": 1080,
+          "y": 0,
+          "w": 520,
+          "h": 900
+        },
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0
+      },
+      {
+        "id": "section-rule",
+        "pos": {
+          "x": 80,
+          "y": 86,
+          "w": 34,
+          "h": 2
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "ink-2"
+      },
+      {
+        "id": "section",
+        "pos": {
+          "x": 130,
+          "y": 70,
+          "w": 870,
+          "h": 32
+        },
+        "type": "text",
+        "text": "{{section}}",
+        "typography": {
+          "size": 20,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "headline",
+        "pos": {
+          "x": 80,
+          "y": 120,
+          "w": 920,
+          "h": 126
+        },
+        "type": "text",
+        "text": "{{decision headline}}",
+        "typography": {
+          "size": 54,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "ink",
+        "valign": "bottom",
+        "padding": 0
+      },
+      {
+        "id": "subtitle",
+        "pos": {
+          "x": 80,
+          "y": 258,
+          "w": 920,
+          "h": 40
+        },
+        "type": "text",
+        "text": "{{scope and qualification}}",
+        "typography": {
+          "size": 25,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      },
+      {
+        "id": "chart",
+        "pos": {
+          "x": 80,
+          "y": 330,
+          "w": 920,
+          "h": 450
+        },
+        "type": "chart",
+        "kind": "column",
+        "categories": [
+          "Period 1",
+          "Period 2",
+          "Period 3",
+          "Period 4"
+        ],
+        "series": [
+          {
+            "name": "Measure",
+            "values": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "color": "blue"
+          }
+        ],
+        "legend": "none",
+        "numberFormat": "plain",
+        "labels": true
+      },
+      {
+        "id": "latest-label",
+        "pos": {
+          "x": 1140,
+          "y": 250,
+          "w": 400,
+          "h": 34
+        },
+        "type": "text",
+        "text": "{{latest measure}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "paper",
+        "padding": 0
+      },
+      {
+        "id": "latest-value",
+        "pos": {
+          "x": 1140,
+          "y": 290,
+          "w": 420,
+          "h": 120
+        },
+        "type": "text",
+        "text": "{{value}}",
+        "typography": {
+          "size": 100,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "paper",
+        "padding": 0
+      },
+      {
+        "id": "insight-rule",
+        "pos": {
+          "x": 1140,
+          "y": 440,
+          "w": 400,
+          "h": 1
+        },
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "paper"
+      },
+      {
+        "id": "change-label",
+        "pos": {
+          "x": 1140,
+          "y": 466,
+          "w": 400,
+          "h": 34
+        },
+        "type": "text",
+        "text": "{{change and period}}",
+        "typography": {
+          "size": 24,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "paper",
+        "padding": 0
+      },
+      {
+        "id": "change-value",
+        "pos": {
+          "x": 1140,
+          "y": 504,
+          "w": 400,
+          "h": 78
+        },
+        "type": "text",
+        "text": "{{change}}",
+        "typography": {
+          "size": 62,
+          "weight": 500,
+          "tracking": -0.03,
+          "leading": 1.08
+        },
+        "color": "paper",
+        "padding": 0
+      },
+      {
+        "id": "implication",
+        "pos": {
+          "x": 1140,
+          "y": 624,
+          "w": 400,
+          "h": 150
+        },
+        "type": "text",
+        "text": "{{what the change supports}}",
+        "typography": {
+          "size": 28,
+          "weight": 500,
+          "leading": 1.25
+        },
+        "color": "paper",
+        "padding": 0
+      },
+      {
+        "id": "evidence-source",
+        "pos": {
+          "x": 80,
+          "y": 820,
+          "w": 920,
+          "h": 34
+        },
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "typography": {
+          "size": 18,
+          "weight": 400,
+          "leading": 1.25
+        },
+        "color": "ink-2",
+        "padding": 0
+      }
+    ]
+  }
+}

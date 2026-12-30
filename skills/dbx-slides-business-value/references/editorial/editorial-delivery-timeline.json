@@ -2,6 +2,7 @@
   "id": "editorial-delivery-timeline",
   "family": "phased-plan",
   "name": "Delivery timeline",
+  "description": "Show overlapping workstreams and gates on one calendar",
   "requiredSlots": [
     { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
     { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
@@ -26,6 +27,6 @@
       "text": "{{source, period and evidence limits}}"
     }
   ],
-  "dataEdits": "Replace inclusive start/end periods and recompute bars. Source the plan horizon, milestones and gate labels.",
+  "dataEdits": "With step = 1050 / periods, each bar and gate starts at x = 450 + (start - 1) * step and spans (end - start + 1) * step. Space rows min(110, 396 / rows) apart and center each 46 px bar in its row. Rename the period headings for months or quarters.",
   "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
 }

@@ -1,0 +1,19 @@
+{
+  "id": "editorial-photo-cover",
+  "family": "cover",
+  "name": "Photo cover",
+  "description": "Open the deck on a full-bleed photograph with the title on a color field",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "date", "slot": "main", "pointer": "/text", "text": "{{date}}" }
+  ],
+  "dataEdits": "Replace image-panel with { id, type: \"picture\", asset: <asset id>, alt, mask: \"rect\", position: \"center\", pos } at the same pos, kept first in the blocks so it stays behind the text. Use a landscape photograph at least 900 px wide of the subject, never a screenshot, and set position so faces and lettering stay in view. With no such photograph use another layout. Its left 820 px are covered by text-panel.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

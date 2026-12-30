@@ -28,12 +28,12 @@ Five optional [narrative recipes](../../skills/dbx-slides-business-value/referen
 order component IDs for common objective, evidence, architecture, delivery and outcome reviews.
 They do not add slide assets or a new action surface.
 
-Four [editorial variants](../../skills/dbx-slides-business-value/references/editorial/index.json)
-extend the existing families: ranked values, same-scale route comparisons, evidence and build
-gates, and an inclusive-period delivery timeline. Their native slides and input cards ship in
-the same skill. `editorial.ts` owns geometry and `editorial-resources.ts` derives their discovery
-records. They use semantic colors and inherit the target deck's kit. They add no account facts
-or brand assets. The [roadmap procedure](../../skills/dbx-slides-business-value/references/editorial/roadmap.md)
+Twenty [editorial variants](../../skills/dbx-slides-business-value/references/editorial/index.json)
+extend the existing families with room-scale compositions: color fields, large figures, charts,
+waterfalls, maps, picture pages, comparisons and timelines. `editorial.ts` and
+`editorial-layouts.ts` own geometry and `editorial-resources.ts` derives their discovery records.
+They use semantic colors and inherit the target deck's kit. The three starter templates are built
+from them. The [roadmap procedure](../../skills/dbx-slides-business-value/references/editorial/roadmap.md)
 covers source estimates, overlapping totals, readiness evidence and pilot decisions.
 
 ## Choose by the decision

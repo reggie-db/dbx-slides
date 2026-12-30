@@ -12,10 +12,10 @@
       "name": "Deck",
       "slideIds": [
         "cover",
-        "summary",
-        "value",
+        "claim",
+        "change",
         "scorecard",
-        "plan",
+        "roadmap",
         "decision"
       ]
     }

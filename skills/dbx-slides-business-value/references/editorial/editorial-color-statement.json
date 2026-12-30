@@ -1,0 +1,33 @@
+{
+  "id": "editorial-color-statement",
+  "family": "power-statement",
+  "name": "Color statement",
+  "description": "Make the main claim on a full color field with three short supports",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    { "block": "support-1-label", "slot": "main", "pointer": "/text", "text": "{{support 1}}" },
+    {
+      "block": "support-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supporting fact}}"
+    },
+    { "block": "support-2-label", "slot": "main", "pointer": "/text", "text": "{{support 2}}" },
+    {
+      "block": "support-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supporting fact}}"
+    },
+    { "block": "support-3-label", "slot": "main", "pointer": "/text", "text": "{{support 3}}" },
+    {
+      "block": "support-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supporting fact}}"
+    }
+  ],
+  "dataEdits": "No data edits. Keep the claim under ten words.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

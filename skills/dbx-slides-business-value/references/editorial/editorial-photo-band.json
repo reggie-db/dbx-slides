@@ -1,0 +1,44 @@
+{
+  "id": "editorial-photo-band",
+  "family": "section-divider",
+  "name": "Photo band",
+  "description": "Open a part of the deck with a wide photograph above its claim and three supports",
+  "requiredSlots": [
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "support-1-label", "slot": "main", "pointer": "/text", "text": "{{support 1}}" },
+    {
+      "block": "support-1-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supporting fact}}"
+    },
+    { "block": "support-2-label", "slot": "main", "pointer": "/text", "text": "{{support 2}}" },
+    {
+      "block": "support-2-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supporting fact}}"
+    },
+    { "block": "support-3-label", "slot": "main", "pointer": "/text", "text": "{{support 3}}" },
+    {
+      "block": "support-3-detail",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{one supporting fact}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Replace image-panel with { id, type: \"picture\", asset: <asset id>, alt, mask: \"rect\", position: \"center\", pos } at the same pos, kept first in the blocks so it stays behind the text. Use a landscape photograph at least 900 px wide of the subject, never a screenshot, and set position so faces and lettering stay in view. With no such photograph use another layout.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

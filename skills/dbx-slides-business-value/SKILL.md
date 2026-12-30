@@ -10,8 +10,11 @@ All paths below are relative to this skill. No repository checkout is needed to 
 
 ## Select a component
 
-1. Read [references/catalog.json](references/catalog.json): names, descriptions and resource paths.
-2. Choose by the audience's decision, not rank alone. Read only that entry's `card` and `slide`.
+1. Start with [references/editorial/index.json](references/editorial/index.json): twenty room-scale
+   layouts with color fields, large figures, charts, a waterfall, a priority map, picture pages and
+   timelines. Use these for most slides. Read [references/catalog.json](references/catalog.json) for
+   subjects they do not cover, such as architecture, semantic models, query evidence and ownership.
+2. Choose by the audience's decision and the shape of the data. Read only that entry's `card` and `slide`.
 3. The card lists exact block pointers for required slots, data edits and constraints.
    A repeated prompt is a separate input at each block/pointer pair.
 4. Read [references/authoring.md](references/authoring.md) for native insertion and brand handling.
@@ -23,10 +26,7 @@ For a multi-slide narrative, read the compact [recipe index](references/recipes/
 and then one selected recipe. Each step names a component ID in the catalog; recipes are
 planning resources, not completed decks.
 
-For a modern editorial roadmap, read [the editorial variant index](references/editorial/index.json).
-It offers a ranked value exhibit, same-scale route comparison, evidence/build gates and a numbered
-delivery timeline. These are variants of existing families, not extra ranked families. Read the
-selected card and native slide only. Use [the roadmap procedure](references/editorial/roadmap.md)
+For a roadmap built from an existing plan, follow [the roadmap procedure](references/editorial/roadmap.md)
 to preserve estimate status, overlapping totals, readiness dates and experiment gates.
 
 ## Use the native tools

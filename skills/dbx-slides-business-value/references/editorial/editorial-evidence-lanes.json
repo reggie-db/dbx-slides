@@ -2,6 +2,7 @@
   "id": "editorial-evidence-lanes",
   "family": "readiness-gate",
   "name": "Evidence and build gates",
+  "description": "Show what is known and what is still missing for each input",
   "requiredSlots": [
     { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
     { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },

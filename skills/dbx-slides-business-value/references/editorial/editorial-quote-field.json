@@ -1,0 +1,21 @@
+{
+  "id": "editorial-quote-field",
+  "family": "attributed-quote",
+  "name": "Quote field",
+  "description": "Give one real quotation a page of its own in large type",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "fact-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    { "block": "fact-label", "slot": "main", "pointer": "/text", "text": "{{related fact}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{exact quotation}}" },
+    { "block": "speaker", "slot": "main", "pointer": "/text", "text": "{{name or role}}" },
+    {
+      "block": "speaker-context",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{organization, place and date}}"
+    }
+  ],
+  "dataEdits": "Copy the quotation exactly and keep it under 25 words. Name who said it and when. The fact beside it must relate to the quotation; remove both fact blocks when there is none.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

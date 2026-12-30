@@ -1,0 +1,34 @@
+{
+  "id": "editorial-share-breakdown",
+  "family": "capacity-allocation",
+  "name": "Share breakdown",
+  "description": "Divide a budget, capacity or total into two to four parts",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "total", "slot": "main", "pointer": "/text", "text": "{{total}}" },
+    { "block": "total-unit", "slot": "main", "pointer": "/text", "text": "{{unit and period}}" },
+    { "block": "share-1-label", "slot": "main", "pointer": "/text", "text": "{{part 1}}" },
+    { "block": "share-1-value", "slot": "main", "pointer": "/text", "text": "{{share}}" },
+    { "block": "share-2-label", "slot": "main", "pointer": "/text", "text": "{{part 2}}" },
+    { "block": "share-2-value", "slot": "main", "pointer": "/text", "text": "{{share}}" },
+    { "block": "share-3-label", "slot": "main", "pointer": "/text", "text": "{{part 3}}" },
+    { "block": "share-3-value", "slot": "main", "pointer": "/text", "text": "{{share}}" },
+    { "block": "share-4-label", "slot": "main", "pointer": "/text", "text": "{{part 4}}" },
+    { "block": "share-4-value", "slot": "main", "pointer": "/text", "text": "{{share}}" },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Parts must sum to the total. Bar widths are value / total * 1440, placed end to end from x = 80.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

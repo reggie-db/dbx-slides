@@ -10,13 +10,17 @@ description: Design and refine editable presentation slides with clear reading o
 1. Read the deck, its brand kit and adjacent slides. For new decks, call `deck_list_templates`.
    Start from a fitting template or explain why none fits. Use `dbx-slides-authoring` for targeting.
 2. Read [references/layouts.md](references/layouts.md) and the `dbx-slides-business-value`
-   `references/catalog.json` and recipe index. Use native components for most slides.
+   editorial index, catalog and recipe index. Use native components for most slides.
    Read each chosen input card and slide JSON. Use freeform geometry only where needed.
-3. Give each slide one message and a clear reading order. Cut repeated copy before shrinking type.
-   Align the grid, spacing and recurring metadata. Vary layouts with the information rather than
-   repeating a card grid. For redesigns pick three to five related families before writing.
-4. Use editorial variants for ranked value, comparisons, evidence gates and timelines. A reference
-   deck guides pacing and hierarchy; its identity and claims do not transfer.
+3. Sketch the sequence before writing. Pair each claim with a component, image or data exhibit and
+   record its visual focus. Use at least four relevant families, ten in a deck of fifteen slides, and
+   avoid adjacent layouts from the same family. Give a comparison, plan and proof different shapes.
+   Preserve one alignment and type system across them.
+4. Take most slides from the editorial layouts. Alternate full color fields with light evidence pages:
+   about one slide in three carries a color field, never two in a row except by intent. Give one slide
+   a figure of 200 px or more, one a native chart. Use real photographs in photo layouts, on two or three slides of a long deck.
+   Never run three white slides together. To invert a light layout set `background` to `blue`, text and
+   rules to `paper`, the key mark to `accent` and other marks to `paper`.
 5. Apply the saved kit with `deck_brand_set`. Import the real logo and relevant imagery with
    `deck_asset_add`, record source and license, and place them visibly. Never invent or redraw a logo.
 
@@ -37,7 +41,8 @@ description: Design and refine editable presentation slides with clear reading o
 - Inspect the actual `deck_render` images for every finished slide in batches of 2 to 4, one theme
   at a time. Check both appearances for overflow, collisions, alignment, contrast, fonts, image
   aspect ratios, consistency, copy and accuracy. Fix issues and inspect fresh renders.
-- Tie findings to slide and object ids. State any remaining limitations explicitly.
+- Check the contact sheet for a clear focal point, distinct silhouettes and an intentional rhythm.
+  Tie findings to slide and object ids. State any remaining limitations explicitly.
 
 ## Completion
 

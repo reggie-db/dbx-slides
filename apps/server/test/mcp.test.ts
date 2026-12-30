@@ -155,6 +155,14 @@ test('renders slides and contact sheets through the native MCP server', async ()
     expect.arrayContaining([expect.objectContaining({ mimeType: 'image/png' })]),
   );
 
+  const jpeg = await client.callTool({
+    name: 'deck_render',
+    arguments: { slideIds: ['title'], themes: ['light'], scale: 1, format: 'jpg' },
+  });
+  expect(jpeg.content).toEqual(
+    expect.arrayContaining([expect.objectContaining({ type: 'image', mimeType: 'image/jpeg' })]),
+  );
+
   const sheet = await client.callTool({
     name: 'deck_sheet',
     arguments: { slideIds: ['title'], themes: ['light'], cols: 1, thumb: 320 },

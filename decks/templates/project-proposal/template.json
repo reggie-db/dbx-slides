@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "project-proposal",
   "name": "Project proposal",
-  "description": "A six slide proposal: cover, agenda, current and proposed state, value drivers, milestones and next step.",
+  "description": "A six slide proposal: cover, the number that matters, picture story, budget, delivery timeline and next step.",
   "theme": "simple",
   "category": "work",
   "cover": "cover",

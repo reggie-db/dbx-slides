@@ -50,7 +50,14 @@ import {
   SKILLS_CAPABILITY,
   SKILL_TOOLS,
 } from './skill-protocol.ts';
-import { deriveTools, imagePathsOf, toolError, toolResult, withoutGeometry } from './tools.ts';
+import {
+  deriveTools,
+  imagePathsOf,
+  renderMimeType,
+  toolError,
+  toolResult,
+  withoutGeometry,
+} from './tools.ts';
 import type { ToolEntry, ToolImage } from './tools.ts';
 
 export const SERVER_NAME = 'turboslide';
@@ -123,7 +130,7 @@ async function loadImages(
   for (const path of paths.slice(0, maxImages)) {
     try {
       const bytes = await readImage(path);
-      images.push({ data: Buffer.from(bytes).toString('base64'), mimeType: 'image/png' });
+      images.push({ data: Buffer.from(bytes).toString('base64'), mimeType: renderMimeType(bytes) });
     } catch (error) {
       missing.push(path);
       log?.(

@@ -12,10 +12,10 @@
       "name": "Deck",
       "slideIds": [
         "cover",
-        "agenda",
-        "change",
-        "value",
-        "milestones",
+        "problem",
+        "proposal",
+        "budget",
+        "timeline",
         "decision"
       ]
     }

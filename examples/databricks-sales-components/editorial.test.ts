@@ -49,7 +49,7 @@ describe('Editorial business-value variants', () => {
   });
 
   it('keeps installed resources and required-slot cards synchronized', () => {
-    expect(editorialIndex()).toHaveLength(4);
+    expect(editorialIndex()).toHaveLength(20);
     expect(
       JSON.parse(
         readFileSync(new URL('references/editorial/index.json', COMPONENT_SKILL_URL), 'utf8'),
@@ -185,7 +185,7 @@ describe('Editorial business-value variants', () => {
     const accentLabel = slideBlocks(accentSlide).find(
       ({ block }) => block.id === 'work-1-gate',
     )?.block;
-    expect(accentLabel).toMatchObject({ type: 'text', color: 'ink' });
+    expect(accentLabel).toMatchObject({ type: 'text', color: 'paper' });
     for (const end of [1, 13, Infinity, 2.5]) {
       expect(() =>
         deliveryTimeline(heading, 12, [{ label: '', start: 2, end, gate: '' }]),

@@ -31,7 +31,10 @@ on every slide. On a primary or dark background all text is `paper` or white.
 
 ## Helper
 
-Copy this into the program that builds the deck. `fit` moves a filled catalog slide to these
+Use this for catalog components only. Editorial layouts (ids starting with `editorial-`) and starter
+templates already have room-scale geometry, so insert those without `fit` or the footer below.
+
+Copy it into the program that builds the deck. `fit` moves a filled catalog slide to these
 margins, spreads it over the content area, gives texts of the same rank the largest ladder size
 that fits all of them and turns a small native table into readable rows. It returns native, editable blocks.
 Fill the slide and recompute anything that shows data first, then call `fit`.

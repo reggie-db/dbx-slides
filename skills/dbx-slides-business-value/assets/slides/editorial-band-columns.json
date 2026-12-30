@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "id": "editorial-band-columns",
+  "title": "{{decision headline}}",
+  "kind": "content",
+  "layout": { "type": "freeform" },
+  "slots": {
+    "main": [
+      {
+        "id": "band",
+        "type": "box",
+        "fill": "blue",
+        "strokeWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "pos": { "x": 0, "y": 0, "w": 1600, "h": 340 }
+      },
+      {
+        "id": "section-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "color": "paper",
+        "pos": { "x": 80, "y": 86, "w": 34, "h": 2 }
+      },
+      {
+        "id": "section",
+        "type": "text",
+        "text": "{{section}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 130, "y": 70, "w": 1150, "h": 32 }
+      },
+      {
+        "id": "headline",
+        "type": "text",
+        "text": "{{decision headline}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 58, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 80, "y": 118, "w": 1440, "h": 126 },
+        "valign": "bottom"
+      },
+      {
+        "id": "subtitle",
+        "type": "text",
+        "text": "{{scope and qualification}}",
+        "color": "paper",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 258, "w": 1440, "h": 40 }
+      },
+      {
+        "id": "column-1-number",
+        "type": "text",
+        "text": "01",
+        "color": "blue",
+        "padding": 0,
+        "typography": { "size": 60, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": { "x": 80, "y": 384, "w": 458.6666666666667, "h": 70, "group": "column-1" }
+      },
+      {
+        "id": "column-1-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "ink",
+        "pos": { "x": 80, "y": 470, "w": 458.6666666666667, "h": 1 }
+      },
+      {
+        "id": "column-1-title",
+        "type": "text",
+        "text": "{{item 1}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 30, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 490, "w": 458.6666666666667, "h": 80, "group": "column-1" }
+      },
+      {
+        "id": "column-1-detail",
+        "type": "text",
+        "text": "{{action or response}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 582, "w": 458.6666666666667, "h": 130, "group": "column-1" }
+      },
+      {
+        "id": "column-1-owner-label",
+        "type": "text",
+        "text": "{{owner label}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 726, "w": 458.6666666666667, "h": 28, "group": "column-1" }
+      },
+      {
+        "id": "column-1-owner",
+        "type": "text",
+        "text": "{{owner}}",
+        "color": "blue",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": { "x": 80, "y": 754, "w": 458.6666666666667, "h": 40, "group": "column-1" }
+      },
+      {
+        "id": "column-2-number",
+        "type": "text",
+        "text": "02",
+        "color": "blue",
+        "padding": 0,
+        "typography": { "size": 60, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": {
+          "x": 570.6666666666667,
+          "y": 384,
+          "w": 458.6666666666667,
+          "h": 70,
+          "group": "column-2"
+        }
+      },
+      {
+        "id": "column-2-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "ink",
+        "pos": { "x": 570.6666666666667, "y": 470, "w": 458.6666666666667, "h": 1 }
+      },
+      {
+        "id": "column-2-title",
+        "type": "text",
+        "text": "{{item 2}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 30, "weight": 500, "leading": 1.25 },
+        "pos": {
+          "x": 570.6666666666667,
+          "y": 490,
+          "w": 458.6666666666667,
+          "h": 80,
+          "group": "column-2"
+        }
+      },
+      {
+        "id": "column-2-detail",
+        "type": "text",
+        "text": "{{action or response}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": {
+          "x": 570.6666666666667,
+          "y": 582,
+          "w": 458.6666666666667,
+          "h": 130,
+          "group": "column-2"
+        }
+      },
+      {
+        "id": "column-2-owner-label",
+        "type": "text",
+        "text": "{{owner label}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": {
+          "x": 570.6666666666667,
+          "y": 726,
+          "w": 458.6666666666667,
+          "h": 28,
+          "group": "column-2"
+        }
+      },
+      {
+        "id": "column-2-owner",
+        "type": "text",
+        "text": "{{owner}}",
+        "color": "blue",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": {
+          "x": 570.6666666666667,
+          "y": 754,
+          "w": 458.6666666666667,
+          "h": 40,
+          "group": "column-2"
+        }
+      },
+      {
+        "id": "column-3-number",
+        "type": "text",
+        "text": "03",
+        "color": "blue",
+        "padding": 0,
+        "typography": { "size": 60, "weight": 500, "tracking": -0.03, "leading": 1.08 },
+        "pos": {
+          "x": 1061.3333333333335,
+          "y": 384,
+          "w": 458.6666666666667,
+          "h": 70,
+          "group": "column-3"
+        }
+      },
+      {
+        "id": "column-3-rule",
+        "type": "rule",
+        "orientation": "horizontal",
+        "weight": 1,
+        "color": "ink",
+        "pos": { "x": 1061.3333333333335, "y": 470, "w": 458.6666666666667, "h": 1 }
+      },
+      {
+        "id": "column-3-title",
+        "type": "text",
+        "text": "{{item 3}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 30, "weight": 500, "leading": 1.25 },
+        "pos": {
+          "x": 1061.3333333333335,
+          "y": 490,
+          "w": 458.6666666666667,
+          "h": 80,
+          "group": "column-3"
+        }
+      },
+      {
+        "id": "column-3-detail",
+        "type": "text",
+        "text": "{{action or response}}",
+        "color": "ink",
+        "padding": 0,
+        "typography": { "size": 25, "weight": 400, "leading": 1.25 },
+        "pos": {
+          "x": 1061.3333333333335,
+          "y": 582,
+          "w": 458.6666666666667,
+          "h": 130,
+          "group": "column-3"
+        }
+      },
+      {
+        "id": "column-3-owner-label",
+        "type": "text",
+        "text": "{{owner label}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 20, "weight": 400, "leading": 1.25 },
+        "pos": {
+          "x": 1061.3333333333335,
+          "y": 726,
+          "w": 458.6666666666667,
+          "h": 28,
+          "group": "column-3"
+        }
+      },
+      {
+        "id": "column-3-owner",
+        "type": "text",
+        "text": "{{owner}}",
+        "color": "blue",
+        "padding": 0,
+        "typography": { "size": 26, "weight": 500, "leading": 1.25 },
+        "pos": {
+          "x": 1061.3333333333335,
+          "y": 754,
+          "w": 458.6666666666667,
+          "h": 40,
+          "group": "column-3"
+        }
+      },
+      {
+        "id": "evidence-source",
+        "type": "text",
+        "text": "{{source, period and evidence limits}}",
+        "color": "ink-2",
+        "padding": 0,
+        "typography": { "size": 18, "weight": 400, "leading": 1.25 },
+        "pos": { "x": 80, "y": 820, "w": 1320, "h": 34 }
+      }
+    ]
+  },
+  "notes": "{{source, period and evidence limits}}"
+}

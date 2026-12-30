@@ -1,0 +1,39 @@
+{
+  "id": "editorial-chart-insight",
+  "family": "benchmark-chart",
+  "name": "Chart and insight",
+  "description": "Show a trend or comparison in a native chart beside the figure that matters",
+  "requiredSlots": [
+    { "block": "section", "slot": "main", "pointer": "/text", "text": "{{section}}" },
+    { "block": "headline", "slot": "main", "pointer": "/text", "text": "{{decision headline}}" },
+    {
+      "block": "subtitle",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{scope and qualification}}"
+    },
+    { "block": "latest-label", "slot": "main", "pointer": "/text", "text": "{{latest measure}}" },
+    { "block": "latest-value", "slot": "main", "pointer": "/text", "text": "{{value}}" },
+    {
+      "block": "change-label",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{change and period}}"
+    },
+    { "block": "change-value", "slot": "main", "pointer": "/text", "text": "{{change}}" },
+    {
+      "block": "implication",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{what the change supports}}"
+    },
+    {
+      "block": "evidence-source",
+      "slot": "main",
+      "pointer": "/text",
+      "text": "{{source, period and evidence limits}}"
+    }
+  ],
+  "dataEdits": "Replace every category and value with chart.setData. The two figures must agree with the chart. Use kind line for a long series.",
+  "authoringNotes": "Native 1600 by 900 composition. Inherits the target theme and brand. Replace every slot, including repeated inputs. These are editorial variants of existing families, not additional ranked families."
+}

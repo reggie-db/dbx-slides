@@ -5,44 +5,46 @@ description: Build a complete new presentation in one pass, with every slide pla
 
 # Build a whole deck
 
-Plan everything, write every slide with one program, look once, fix once. Working slide by slide
-is slow and makes slides that do not belong together. Follow `dbx-slides-authoring` for targeting,
-brand assets and revisions, and `dbx-slides-presentation-design` for composition.
+Plan everything, write every slide with one program, look once, fix once.
+Follow `dbx-slides-authoring` and `dbx-slides-presentation-design`.
 
 ## Plan before the first write
 
 1. Write a fact list: every number, name, date and unit the deck uses, once. Derive totals from it.
    Every slide takes its figures from this list, so no two slides disagree.
-2. For each slide write the one thing the audience should remember, then choose the component in
-   the `dbx-slides-business-value` catalog that shows it. Use each component once where you can.
-3. Choose three or four slides to carry color: the cover, the main claim, a quote, the decision.
-   Give those a full background and very little text. Keep the evidence slides on the plain ground.
+2. Read the deck template descriptions and the `dbx-slides-business-value` editorial index, recipes and
+   catalog. List the exact source file for each slide. The three six-slide starters are built from
+   editorial layouts; use one when its story fits and add or replace slides from the index.
+3. Up to ten slides, include a color statement or roadmap, a hero figure or share breakdown, a native
+   chart or waterfall, and a comparison or map, as far as the facts support them. In longer decks open
+   each part with a color or picture slide and use ten or more layouts before repeating one.
 
 ## Write for people
 
 - Say what happens to a person or a store, with a time, an amount or a name. "My phone tells me
   which shelf to use" is better than "A clear pickup cue completes the handoff".
-- Headlines are short and plain, about 45 characters. Do not write slogans, jokes or contrast pairs.
-- Rewrite every fixed label of a component for the subject. Remove kickers and source lines that
-  add nothing. Never leave a sample label such as "Compute" or "Sources".
+- Headlines are plain, about 45 characters: no slogans, jokes or contrast pairs.
+- Rewrite each kept label for the subject. Preserve meaningful section labels and proof lines. Remove
+  only labels that duplicate the headline. Never leave a sample input in place.
 
 ## Size it for the room
 
-Read [references/build.md](references/build.md) for the type scale, margins and a helper that
-fits catalog components to them. Components are drawn small so they suit any theme; use the
-helper on each one. It sizes text to its box, so short copy gets large type: cut words until the
-body reads at 26 or more. The most important figure on a slide is at least twice the body size.
+Editorial layouts are already sized for a room. Fill them, recompute what shows data and keep the
+rest. Shorten copy that does not fit before you reduce type.
+Set the kit's `/footer/text` to an empty string: kit footer text is unreadable on color fields.
+Catalog components are drawn small: use the `fit` helper in [references/build.md](references/build.md).
 
 ## Build in one program
 
-Load the chosen native slide JSON, fill it, fit it, add the footer and insert every slide in one
-loop, carrying the returned revision into the next write as `baseRevision` and passing `targetDeck`.
-Catch each slide's error so the rest still land, then remove unused template slides.
+In the write program parse each selected resource's `contents[0].text` as native slide JSON. Fill its
+required pointers and recompute data geometry. Use the original section and brand kit; do not retype
+the layout from the card. Add one quiet recurring footer where useful. Edit starter slides in place,
+then insert missing skill layouts in the planned order. Carry `baseRevision` and `targetDeck` through
+every write. On validation failure, repair only that source object and continue. Remove unused starters.
 Everything stays native and editable: text, tables, charts and shapes, never a picture of a slide.
 
 ## Completion
 
 Render all slides once in the deck's appearance and look at them as a set. Fix clipped text,
-overlaps, wrong figures and empty areas in one more program, and render only the changed slides.
-Finish with `dbx-slides-verify`. A deck is done when it validates, no slide keeps a `{{slot}}`,
-and the figures agree on every slide.
+overlaps, wrong figures and empty areas in one more program, then render the changed slides.
+Finish with `dbx-slides-verify`: valid, no `{{slot}}` left, figures agree.
