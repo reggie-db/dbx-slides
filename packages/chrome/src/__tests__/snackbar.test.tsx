@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SNACKBAR_HOLD_MS, Snackbar, useSnackbar } from '../Snackbar';
@@ -152,5 +152,32 @@ describe('Snackbar', () => {
       vi.advanceTimersByTime(1000);
     });
     expect(region.classList.contains('is-on')).toBe(false);
+  });
+
+  it('keeps working until its task ends, across the messages that cover it', () => {
+    const { result } = renderHook(() => useSnackbar());
+    const wait = () => act(() => vi.advanceTimersByTime(SNACKBAR_HOLD_MS));
+    act(() => result.current.show('Preparing', undefined, { status: 'working', task: 'a' }));
+    wait();
+    expect(result.current.message?.text).toBe('Preparing');
+    act(() => result.current.show('Link copied'));
+    expect(result.current.message?.text).toBe('Link copied');
+    wait();
+    expect(result.current.message?.text).toBe('Preparing');
+    act(() => result.current.show('Saved', undefined, { status: 'success', task: 'a' }));
+    expect(result.current.message?.text).toBe('Saved');
+    wait();
+    expect(result.current.message).toBeNull();
+    act(() => result.current.show('Preparing', undefined, { status: 'working', task: 'b' }));
+    act(() => result.current.settle('b'));
+    expect(result.current.message).toBeNull();
+  });
+
+  it('hands every message to the host in place of the plate', () => {
+    const host = { show: vi.fn(), settle: vi.fn() };
+    const { result } = renderHook(() => useSnackbar(SNACKBAR_HOLD_MS, host));
+    act(() => result.current.show('Saved', undefined, { status: 'success', task: 'a' }));
+    expect(host.show).toHaveBeenCalledWith({ id: 1, text: 'Saved', status: 'success', task: 'a' });
+    expect(result.current.message).toBeNull();
   });
 });

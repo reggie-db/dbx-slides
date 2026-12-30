@@ -17,7 +17,10 @@ copying or replacing Turboslide's renderer or export algorithms.
 The server the embedding application runs also adjusts the upstream viewer and editor:
 
 - Slides keep the deck's own light or dark. The `dbx-slides:theme` message from the same origin
-  changes only the chrome around them, and the editor hides its appearance menu.
+  changes only the chrome around them, and the editor hides its appearance menu. The message can
+  also carry the host's fonts, corner radius and colors.
+- A host can draw the viewer's and editor's notifications itself
+  ([Editor host bridge](docs/editor-host-bridge.md)).
 - The served viewer leaves out the theme and keyboard shortcut buttons, fits one toolbar row on a
   phone, and offers PowerPoint and PDF export through `export.run`.
 - The `dbx-slides:present` message hides the viewer chrome while the host fills the screen.

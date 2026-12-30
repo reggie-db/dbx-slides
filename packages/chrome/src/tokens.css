@@ -513,11 +513,12 @@ body[data-shell] {
   font-size: 14px;
 }
 
-/* the one filled button: the Present call to action, Title Case label */
+/* the one filled button: the Present call to action, Title Case label; --pt-solid and
+   --pt-solid-text are set by an embedding page alone (docs/editor-host-bridge.md) */
 .pt-ib.is-solid {
-  background: var(--pt-ink);
-  color: var(--pt-paper);
-  border-color: var(--pt-ink);
+  background: var(--pt-solid, var(--pt-ink));
+  color: var(--pt-solid-text, var(--pt-paper));
+  border-color: var(--pt-solid, var(--pt-ink));
 }
 
 /* a button label; Toolbar.css collapses it when the bar runs short */

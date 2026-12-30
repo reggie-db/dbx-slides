@@ -23,40 +23,94 @@ export const SNACKBAR_HOLD_MS = 5000;
 
 export type SnackbarAction = { label: string; run: () => void };
 
-export type SnackbarMessage = { id: number; text: string; action?: SnackbarAction };
+export type SnackbarStatus = 'info' | 'working' | 'success' | 'error';
+
+export type SnackbarOptions = {
+  /** what the message reports; `working` draws the spinner */
+  status?: SnackbarStatus;
+  /** one piece of work: its `working` message stays until a later message of the task settles it */
+  task?: string;
+};
+
+export type SnackbarMessage = {
+  id: number;
+  text: string;
+  action?: SnackbarAction;
+} & SnackbarOptions;
+
+/** An embedding page that draws the messages in place of the plate. */
+export type SnackbarHost = {
+  show: (message: SnackbarMessage) => void;
+  /** the task ended with nothing to say */
+  settle: (task: string) => void;
+};
+
+let tasks = 0;
+/** A new id for `SnackbarOptions.task`. */
+export function snackbarTask(): string {
+  tasks += 1;
+  return `task-${tasks}`;
+}
 
 export type SnackbarState = {
   message: SnackbarMessage | null;
   /** shows the sentence for the hold, replacing the message on screen */
-  show: (text: string, action?: SnackbarAction) => void;
+  show: (text: string, action?: SnackbarAction, options?: SnackbarOptions) => void;
+  /** ends a task that has no closing message */
+  settle: (task: string) => void;
   dismiss: () => void;
 };
 
-export function useSnackbar(hold: number = SNACKBAR_HOLD_MS): SnackbarState {
+export function useSnackbar(hold: number = SNACKBAR_HOLD_MS, host?: SnackbarHost): SnackbarState {
   const [message, setMessage] = useState<SnackbarMessage | null>(null);
   const timer = useRef(0);
   const count = useRef(0);
+  /* the work in progress, shown again when a message that covered it ends */
+  const working = useRef<SnackbarMessage | null>(null);
+  const hostRef = useRef(host);
+  hostRef.current = host;
 
   useMountEffect(() => () => window.clearTimeout(timer.current));
 
   const dismiss = useCallback(() => {
     window.clearTimeout(timer.current);
+    working.current = null;
     setMessage(null);
   }, []);
 
+  const settle = useCallback((task: string) => {
+    hostRef.current?.settle(task);
+    if (working.current?.task === task) working.current = null;
+    setMessage((shown) => (shown?.task === task ? working.current : shown));
+  }, []);
+
   const show = useCallback(
-    (text: string, action?: SnackbarAction) => {
-      window.clearTimeout(timer.current);
+    (text: string, action?: SnackbarAction, options: SnackbarOptions = {}) => {
       count.current += 1;
-      setMessage(
-        action === undefined ? { id: count.current, text } : { id: count.current, text, action },
-      );
-      timer.current = window.setTimeout(() => setMessage(null), hold);
+      const next: SnackbarMessage = {
+        id: count.current,
+        text,
+        ...(action === undefined ? {} : { action }),
+        ...options,
+      };
+      if (hostRef.current) {
+        dismiss();
+        hostRef.current.show(next);
+        return;
+      }
+      window.clearTimeout(timer.current);
+      setMessage(next);
+      if (next.status === 'working' && next.task !== undefined) {
+        working.current = next;
+        return;
+      }
+      if (next.task !== undefined && working.current?.task === next.task) working.current = null;
+      timer.current = window.setTimeout(() => setMessage(working.current), hold);
     },
-    [hold],
+    [hold, dismiss],
   );
 
-  return { message, show, dismiss };
+  return { message, show, settle, dismiss };
 }
 
 export type SnackbarProps = {
@@ -66,7 +120,12 @@ export type SnackbarProps = {
   tone?: 'neutral' | 'error';
 };
 
-export function Snackbar({ message, onDismiss, busy = false, tone = 'neutral' }: SnackbarProps) {
+export function Snackbar({
+  message,
+  onDismiss,
+  busy = message?.status === 'working',
+  tone = message?.status === 'error' ? 'error' : 'neutral',
+}: SnackbarProps) {
   /* the toast layer of the stacking scale while a message shows: in the browser's top layer, over
      an open dialog, so Share's Copy Link confirmation reads and takes the pointer over the Share
      dialog (docs/DESIGN.md 2.2, 2.3; chrome.layers.toast-over-dialog) */

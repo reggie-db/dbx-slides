@@ -19,6 +19,7 @@
   "exports": {
     ".": "./src/slides.ts",
     "./options": "./src/options.ts",
+    "./embed": "./src/embed.ts",
     "./cli": "./src/cli.ts",
     "./protocol": "./src/protocol.ts",
     "./package.json": "./package.json",

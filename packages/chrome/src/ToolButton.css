@@ -51,12 +51,12 @@
 .pt-ib.is-solid:hover {
   background: transparent;
   color: var(--pt-ink);
-  border-color: var(--pt-ink);
+  border-color: var(--pt-solid, var(--pt-ink));
 }
 
 /* the filled button would draw its focus ring ink on ink */
 .pt-ib.is-solid:focus-visible {
-  outline-color: var(--pt-paper);
+  outline-color: var(--pt-solid-text, var(--pt-paper));
 }
 
 /* .hide-sm leaves at the narrow breakpoint, wherever the button sits */

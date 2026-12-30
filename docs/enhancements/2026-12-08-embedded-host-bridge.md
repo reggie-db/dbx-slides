@@ -15,6 +15,7 @@ without reading or modifying the editor DOM.
 Implemented: the same-origin versioned state/request bridge described in
 [Editor host bridge](../editor-host-bridge.md), including save-state events and correlated,
 deduplicated, cancellable navigation preparation. Parent-managed file UI is also implemented.
+Theme commands with host tokens and host-drawn notifications are implemented as well.
 The remaining host commands below are not implemented.
 
 - Publish a small, versioned `postMessage` contract for ready, deck selection,

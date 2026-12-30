@@ -64,6 +64,10 @@ environment names. `optionsJsonSchema()` supports configuration generation; cust
 and normalization remain in the executable Zod schema. `@dbx-tools/slides/command` exposes the
 same Fireargs command factory for a native source runner.
 
+`@dbx-tools/slides/embed` exports the browser-safe schemas of the messages an embedding page
+exchanges with the frame: appearance tokens and host-drawn notifications. See
+[Editor host bridge](https://github.com/reggie-db/dbx-slides/blob/main/docs/editor-host-bridge.md).
+
 The server workspace declares `@dbx-tools/slides: workspace:*` and imports these contracts
 directly. The release build compiles that workspace dependency into the heavy artifact.
 There are no separately maintained copies of options, validation rules or CLI parsing.

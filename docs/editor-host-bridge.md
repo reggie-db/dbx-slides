@@ -99,6 +99,123 @@ Cancellation sends a correlated `cancelled` response and suppresses the later fl
 It does not undo or cancel writes already submitted. Destroying the iframe disposes its bridge.
 The parent should apply its own request timeout and ignore replies after its timeout or teardown.
 
+## Appearance
+
+These messages are separate from the versioned channel above and carry no scope. The parent posts
+them to the frame after it loads, and again whenever the frame is replaced or the theme changes.
+The viewer and the editor both accept them. `@dbx-tools/slides/embed` exports their Zod schemas
+and types; it imports only Zod, so a browser bundle can use it.
+
+```js
+iframe.contentWindow.postMessage(
+  {
+    type: 'dbx-slides:theme',
+    theme: 'light',
+    tokens: {
+      fontFamily: '"DM Sans", sans-serif',
+      fontStylesheets: ['/fonts/dm-sans.css'],
+      radius: '8px',
+      primary: '#ff3621',
+      primaryForeground: '#ffffff',
+      notificationBackground: '#1b3139',
+      notificationForeground: '#ffffff',
+      errorBackground: '#98102a',
+      errorForeground: '#ffffff',
+    },
+  },
+  location.origin,
+);
+```
+
+`tokens` is optional, and so is each of its fields:
+
+| Field                                                                    | Applies to                                                                    |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `fontFamily`, `headingFontFamily`, `monoFontFamily`                      | Text and controls, titles, code                                               |
+| `fontStylesheets`                                                        | Stylesheets that declare those faces; the frame does not inherit the parent's |
+| `radius`                                                                 | Buttons, fields, menus, dialogs and notifications                             |
+| `background`, `foreground`, `muted`, `mutedForeground`, `border`         | The surfaces around the slides                                                |
+| `primary`, `primaryForeground`                                           | Filled buttons                                                                |
+| `notificationBackground`, `notificationForeground`, `notificationBorder` | Notifications                                                                 |
+| `errorBackground`, `errorForeground`                                     | Error notifications                                                           |
+
+Send resolved values. A `var()` of the parent does not exist inside the frame and is ignored, as is
+any value the browser rejects. Each message replaces the previous tokens, so send the full set for
+light and again for dark; a message without `tokens` restores the built-in look. Slides always keep
+the deck's own colors and typefaces. The viewer has no filled buttons, code text or error plate, so
+it ignores `primary`, `muted`, `monoFontFamily` and the error fields. For rules the tokens do not
+cover, use the server's `headerStyle` option.
+
+## Notifications
+
+The frame draws its own notifications by default. To draw them in the parent, for example as
+toasts, send:
+
+```js
+iframe.contentWindow.postMessage(
+  { type: 'dbx-slides:notifications', mode: 'host' },
+  location.origin,
+);
+```
+
+`mode: 'native'` switches back. In host mode the frame draws no notification and posts these
+instead:
+
+```json
+{
+  "type": "dbx-slides:notification",
+  "id": "<unique per notification>",
+  "status": "working",
+  "text": "Preparing your PowerPoint file",
+  "persistent": true
+}
+```
+
+- `status` is `info`, `working`, `success` or `error`.
+- A repeated `id` updates the same notification. An export sends `working`, then `success` or
+  `error`, under one id.
+- `persistent` means keep it until it is updated or dismissed. Otherwise close it after a few
+  seconds.
+- `actionLabel`, when present, names one button such as Undo or Retry.
+- `{ "type": "dbx-slides:notification-dismiss", "id": "..." }` closes a notification that no longer
+  applies.
+
+Report what the person did with
+`{ type: 'dbx-slides:notification-response', id, response: 'action' | 'dismiss' }`. The parent does
+not need to report a notification that timed out. As with the bridge, check `event.origin` and
+`event.source` before handling a message.
+
+With a toast library that updates by id, such as Sonner:
+
+```ts
+import { SlidesNotificationEventSchema } from '@dbx-tools/slides/embed';
+
+window.addEventListener('message', (event) => {
+  if (event.source !== iframe.contentWindow || event.origin !== location.origin) return;
+  const message = SlidesNotificationEventSchema.safeParse(event.data).data;
+  if (!message) return;
+  if (message.type === 'dbx-slides:notification-dismiss') {
+    toast.dismiss(message.id);
+    return;
+  }
+  const { id, status, text, actionLabel, persistent } = message;
+  const respond = (response: 'action' | 'dismiss') =>
+    iframe.contentWindow?.postMessage(
+      { type: 'dbx-slides:notification-response', id, response },
+      location.origin,
+    );
+  const show = status === 'working' ? toast.loading : toast[status];
+  show(text, {
+    id,
+    duration: persistent ? Infinity : 5000,
+    action: actionLabel ? { label: actionLabel, onClick: () => respond('action') } : undefined,
+    onDismiss: () => respond('dismiss'),
+  });
+});
+```
+
+Messages shown inside a dialog or panel, such as the progress line of Download options, stay there.
+
 ## Navigation and reload warnings
 
 Before changing the selected presentation, replacing the iframe or leaving a parent-controlled

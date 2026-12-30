@@ -74,7 +74,7 @@ import type { TailKind } from './menus/toolbar-tails';
 import { freeBlockId } from './palette-data';
 import type { PaletteEntry } from './palette-data';
 import type { SaveState } from './StatusChip';
-import type { SnackbarProps } from './Snackbar';
+import type { SnackbarHost, SnackbarProps } from './Snackbar';
 import {
   cellsInRange,
   cellsWithAlign,
@@ -843,6 +843,8 @@ export type EditorShellInput = {
   onNotice?: (message: string) => void;
   /** a persistent transport notice, shown in the same plate as transient shell messages */
   notice?: SnackbarProps;
+  /** the embedding page draws the shell's messages in place of the snackbar */
+  notifications?: SnackbarHost;
   /** the notes pane (B4's NotesPane), drawn under the canvas while View > Show speaker notes is on */
   notes?: ReactNode;
   /** the source drawer, over the stage, while Tools > Advanced > Show source is on */

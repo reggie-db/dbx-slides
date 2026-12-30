@@ -121,8 +121,8 @@ import { displayNameFor, meOf, viewerFactsOf } from './presence/presence-model';
 import { usePtShell } from './shell-context';
 import type { ShellState } from './shell-context';
 import type { FilmstripHandle } from './Sidebar';
-import { Snackbar } from './Snackbar';
-import type { SnackbarAction, SnackbarState } from './Snackbar';
+import { Snackbar, snackbarTask } from './Snackbar';
+import type { SnackbarAction, SnackbarOptions, SnackbarState } from './Snackbar';
 import { ThemesPanel } from './ThemesPanel';
 import { TitleRow } from './TitleRow';
 import { ToolbarHead } from './ToolbarHead';
@@ -436,6 +436,8 @@ const TEXT_LINK_TYPES: ReadonlySet<string> = new Set([
   'say',
   'table',
 ]);
+
+const FAILED: SnackbarOptions = { status: 'error' };
 
 /** The snackbar's text for a refused write (docs/archive/rounds/POLISH.md item 59; error-text.ts): a sentence, never a pointer. */
 function errorText(error: unknown): string {
@@ -752,9 +754,9 @@ export function EditorShell({
   /* an editor whose presentation lives in the tab alone (docs/SITE.md D10): a snackbar that
      carries the tab's sentence carries its button too, whichever path said it */
   const say = useCallback(
-    (text: string, action?: SnackbarAction) => {
+    (text: string, action?: SnackbarAction, options?: SnackbarOptions) => {
       const snack = tabSnack(inputRef.current.tabOnly, text, action);
-      snackbar.show(snack.text, snack.action);
+      snackbar.show(snack.text, snack.action, options);
     },
     [snackbar],
   );
@@ -881,7 +883,7 @@ export function EditorShell({
       }
       current.dispatch(plan.action, plan.input).catch((error: unknown) => {
         if (remembered !== null) setRegroup(null);
-        say(errorText(error));
+        say(errorText(error), undefined, FAILED);
       });
     },
     [say],
@@ -966,8 +968,19 @@ export function EditorShell({
       }
       /* the picture's progress reads at once (item 87): a JPEG or PNG took 5 to 14 s with
          nothing on screen */
-      if (plan.action === 'render.slide')
-        say(DOWNLOAD_WORDS.preparing(pictureKindOf(plan.input as { format?: string })));
+      const task = snackbarTask();
+      const saved = (name: string) =>
+        say(DOWNLOAD_WORDS.saved(name), undefined, { status: 'success', task });
+      const preparing =
+        plan.action === 'render.slide'
+          ? pictureKindOf(plan.input)
+          : plan.action === 'deck.pack'
+            ? 'zip'
+            : plan.action === 'build.run'
+              ? 'html'
+              : null;
+      if (preparing !== null)
+        say(DOWNLOAD_WORDS.preparing(preparing), undefined, { status: 'working', task });
       dispatchAll()
         .then(async (result) => {
           if (plan.action === 'view.zoom') {
@@ -985,7 +998,7 @@ export function EditorShell({
             a.download = name;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            say(DOWNLOAD_WORDS.saved(name));
+            saved(name);
             return;
           }
           if (plan.action === 'render.slide') {
@@ -1007,10 +1020,16 @@ export function EditorShell({
               if (sameOrigin) {
                 const kind = pictureKindOf(plan.input as { format?: string });
                 const name = fileNameOf(current.document.deck.title, current.deckId, kind);
-                const saved = await downloadFromPage(first, { name });
-                say(DOWNLOAD_WORDS.saved(saved?.name ?? name));
-              } else window.open(first, '_blank', 'noopener');
-            } else say(`Rendered ${images.length} image${images.length === 1 ? '' : 's'}`);
+                const file = await downloadFromPage(first, { name });
+                saved(file?.name ?? name);
+              } else {
+                window.open(first, '_blank', 'noopener');
+                snackbar.settle(task);
+              }
+            } else
+              say(`Rendered ${images.length} image${images.length === 1 ? '' : 's'}`, undefined, {
+                task,
+              });
             return;
           }
           if (plan.action === 'deck.pack') {
@@ -1019,41 +1038,29 @@ export function EditorShell({
             const name =
               (result as { name?: string }).name ??
               fileNameOf(current.document.deck.title, current.deckId, 'zip');
-            say(DOWNLOAD_WORDS.saved(name));
+            saved(name);
             return;
           }
           if (plan.action === 'build.run') {
             const name =
               (result as { name?: string }).name ??
               fileNameOf(current.document.deck.title, current.deckId, 'html');
-            say(DOWNLOAD_WORDS.saved(name));
+            saved(name);
             return;
           }
           if (plan.snackbar !== undefined) say(plan.snackbar, undoAction);
         })
         .catch((error: unknown) => {
           /* a refused download is one sentence (item 82): the cause stays in the console */
-          if (
-            plan.action === 'render.slide' ||
-            plan.action === 'deck.pack' ||
-            plan.action === 'build.run'
-          ) {
+          if (preparing !== null) {
             console.error(`turboslide download: ${plan.action} was refused`, error);
-            say(
-              DOWNLOAD_WORDS.notMade(
-                plan.action === 'render.slide'
-                  ? pictureKindOf(plan.input as { format?: string })
-                  : plan.action === 'deck.pack'
-                    ? 'zip'
-                    : 'html',
-              ),
-            );
+            say(DOWNLOAD_WORDS.notMade(preparing), undefined, { status: 'error', task });
             return;
           }
-          say(errorText(error));
+          say(errorText(error), undefined, FAILED);
         });
     },
-    [facts, navigate, openDialog, runBuilt, say, setSetting],
+    [facts, navigate, openDialog, runBuilt, say, setSetting, snackbar],
   );
 
   /** Zoom in and Zoom out step the ladder of SPEC-2 0.81 from the effective zoom. */
@@ -1082,7 +1089,7 @@ export function EditorShell({
       current
         .dispatch('view.zoom', { zoom: next / 100 })
         .then(() => setSetting('zoom', String(next)))
-        .catch((error: unknown) => say(errorText(error)));
+        .catch((error: unknown) => say(errorText(error), undefined, FAILED));
     },
     [effectiveSettings.zoom, say, setSetting],
   );
@@ -1189,7 +1196,7 @@ export function EditorShell({
                 undo === undefined ? undefined : { label: SNACKBARS.undo, run: () => undo() },
               ),
             )
-            .catch((error: unknown) => say(errorText(error)));
+            .catch((error: unknown) => say(errorText(error), undefined, FAILED));
           return;
         }
         case 'fontPicker': {
@@ -1356,7 +1363,7 @@ export function EditorShell({
                 start: 'click',
               },
             })
-            .catch((error: unknown) => say(errorText(error)));
+            .catch((error: unknown) => say(errorText(error), undefined, FAILED));
           return;
         }
         default:
@@ -1524,7 +1531,7 @@ export function EditorShell({
         }) as Promise<VersionDiffView>)
       );
     },
-    (error) => say(errorText(error)),
+    (error) => say(errorText(error), undefined, FAILED),
   );
 
   /* the second step of Cmd+Ctrl+N then C and P then C (section 14) */
@@ -1644,7 +1651,7 @@ export function EditorShell({
             ...(section === undefined ? {} : { sectionId: section.id }),
             baseRevision: current.revision,
           })
-          .catch((error: unknown) => say(errorText(error)));
+          .catch((error: unknown) => say(errorText(error), undefined, FAILED));
         return;
       }
       current
@@ -1666,7 +1673,7 @@ export function EditorShell({
             );
           }
         })
-        .catch((error: unknown) => say(errorText(error)));
+        .catch((error: unknown) => say(errorText(error), undefined, FAILED));
     },
     [say],
   );
@@ -1966,7 +1973,7 @@ export function EditorShell({
             : {}),
           baseRevision: current.revision,
         })
-        .catch((error: unknown) => say(errorText(error)));
+        .catch((error: unknown) => say(errorText(error), undefined, FAILED));
       return true;
     },
     [say],

@@ -14,6 +14,7 @@ import { DOWNLOAD_WORDS } from '../download';
 import { useMountEffect } from '../lib/useMountEffect';
 import { isParked } from '../parked-controls';
 import { Select } from '../Select';
+import { snackbarTask } from '../Snackbar';
 import { tipProps } from '../Tooltip';
 
 /**
@@ -261,6 +262,8 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
   const [state, setState] = useState<'idle' | 'running' | 'done' | 'failed'>('idle');
   const [error, setError] = useState<string | null>(null);
   const started = useRef<number | null>(null);
+  /* one id from Preparing to Saved, so the closing message replaces the working one */
+  const [task] = useState(snackbarTask);
   const slides = skipped
     ? Object.keys(input.document.slides).length
     : unskippedSlideOrder(input.document).length;
@@ -278,6 +281,7 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
     shell.say(
       `Saved ${name}`,
       show === undefined ? undefined : { label: DIALOGS.download.details, run: show },
+      { status: 'success', task },
     );
   };
 
@@ -334,7 +338,7 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
         setState('failed');
         setError(sentence);
         if (direct) {
-          shell.say(sentence);
+          shell.say(sentence, undefined, { status: 'error', task });
           shell.closeDialog();
         }
       });
@@ -343,7 +347,7 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
   /* the direct path starts at once and speaks through the snackbar alone */
   useMountEffect(() => {
     if (!direct) return;
-    shell.say(DOWNLOAD_WORDS.preparing(format));
+    shell.say(DOWNLOAD_WORDS.preparing(format), undefined, { status: 'working', task });
     run({
       mode: defaultMode,
       theme: deckAppearance(input.document.deck),
@@ -368,8 +372,8 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
   useEffect(() => {
     if (progressSentenceNow === null || progressSentenceNow === lastSaid.current) return;
     lastSaid.current = progressSentenceNow;
-    sayRef.current(progressSentenceNow);
-  }, [progressSentenceNow]);
+    sayRef.current(progressSentenceNow, undefined, { status: 'working', task });
+  }, [progressSentenceNow, task]);
 
   /* the report rows of an export in flight (the features round, ship two, docs/archive/rounds/FEATURES.md 5.5;
      build/b1.md R6): the route's `progress.rows` name what the export waited for ("2 shaders had
@@ -559,6 +563,7 @@ export function DownloadDialog({ format: rowFormat, options = false }: DownloadD
       ) : null}
       {running ? (
         <p className="ts-dialog-progress" role="status" data-control="dialog.download.progress">
+          <span className="ts-snackbar-spinner" aria-hidden="true" />
           {progressSentence(format, progress, slides)}
         </p>
       ) : null}

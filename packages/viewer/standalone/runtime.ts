@@ -158,7 +158,25 @@
     return embedded ? deckDark : isDark();
   }
   let toastTimer = 0;
+  /* a host that asked for the messages draws them itself; its schema is packages/slides/src/embed.ts */
+  let hostNotes = false;
+  let noteCount = 0;
+  const frameId = Math.random().toString(36).slice(2);
+  function noteId(): string {
+    noteCount += 1;
+    return `${frameId}:${noteCount}`;
+  }
+  function notify(id: string, status: string, text: string): void {
+    window.parent.postMessage(
+      { type: 'dbx-slides:notification', id, status, text, persistent: status === 'working' },
+      location.origin,
+    );
+  }
   function say(msg: string): void {
+    if (hostNotes) {
+      notify(noteId(), 'info', msg);
+      return;
+    }
     toast.textContent = msg;
     toast.classList.add('is-on');
     window.clearTimeout(toastTimer);
@@ -628,7 +646,23 @@
     buttons.forEach((b) => {
       b.disabled = true;
     });
-    status.textContent = 'Preparing the file…';
+    const note = noteId();
+    const report = (state: 'working' | 'success' | 'error', text: string): void => {
+      status.textContent = '';
+      if (hostNotes) {
+        notify(note, state, text);
+        return;
+      }
+      if (state === 'success') return;
+      if (state === 'working') {
+        const spinner = document.createElement('span');
+        spinner.className = 'spin';
+        spinner.setAttribute('aria-hidden', 'true');
+        status.appendChild(spinner);
+      }
+      status.appendChild(document.createTextNode(text));
+    };
+    report('working', 'Preparing the file…');
     try {
       const response = await fetch(`api/actions/${ACTION}?deck=${encodeURIComponent(deck)}`, {
         method: 'POST',
@@ -639,23 +673,23 @@
             : { format, theme: [theme] },
         ),
       });
-      const report = (await response.json().catch(() => ({}))) as {
+      const result = (await response.json().catch(() => ({}))) as {
         files?: { path: string }[];
         error?: { message?: string };
       };
-      const file = (report.files || []).find((f) => f.path.endsWith(`.${format}`));
+      const file = (result.files || []).find((f) => f.path.endsWith(`.${format}`));
       if (!response.ok || !file) {
-        throw new Error((report.error && report.error.message) || 'The download failed');
+        throw new Error((result.error && result.error.message) || 'The download failed');
       }
       const link = document.createElement('a');
       link.href = `api/${FILE_ROUTE}?${new URLSearchParams({ deck, file: file.path })}`;
       link.download = file.path.split(/[\\/]/).pop() || `deck.${format}`;
       link.textContent = 'Save the file';
-      status.textContent = '';
+      report('success', `Saved ${link.download}`);
       status.appendChild(link);
       link.click();
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : 'The download failed';
+      report('error', error instanceof Error ? error.message : 'The download failed');
     } finally {
       buttons.forEach((b) => {
         b.disabled = false;
@@ -699,12 +733,87 @@
   /* the page around the frame also posts { type: 'gt-theme', theme } on every toggle and once on load
      (Prototemplate ThemeButton.tsx, DeckFrame.tsx); it arrives where the storage event does not,
      in a private window, and lands the same way. Same origin only. */
+  /* the host's look for the chrome; the slides redeclare their own values on .ts-sheet */
+  const TOKENS: [string, string, (v: string) => Record<string, string>][] = [
+    ['fontFamily', 'font-family', (v) => ({ '--text': v, '--display': v })],
+    ['headingFontFamily', 'font-family', (v) => ({ '--display': v })],
+    [
+      'radius',
+      'border-top-left-radius',
+      (v) => ({
+        '--radius-sm': `calc(${v} * 2 / 3)`,
+        '--radius': v,
+        '--radius-lg': `calc(${v} * 4 / 3)`,
+      }),
+    ],
+    ['background', 'color', (v) => ({ '--paper': v })],
+    ['foreground', 'color', (v) => ({ '--ink': v })],
+    ['mutedForeground', 'color', (v) => ({ '--ink-2': v, '--titanium': v })],
+    [
+      'border',
+      'color',
+      (v) => ({ '--hair': v, '--hair-soft': `color-mix(in srgb, ${v} 50%, transparent)` }),
+    ],
+    ['notificationBackground', 'color', (v) => ({ '--note': v })],
+    ['notificationForeground', 'color', (v) => ({ '--note-text': v })],
+    ['notificationBorder', 'color', (v) => ({ '--note-border': v })],
+  ];
+  let hostVars: string[] = [];
+  function applyTokens(value: unknown): void {
+    const tokens = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+    const style = document.documentElement.style;
+    hostVars.forEach((name) => style.removeProperty(name));
+    hostVars = [];
+    for (const [key, property, assign] of TOKENS) {
+      const v = tokens[key];
+      if (typeof v !== 'string' || /\b(?:var|env|attr)\(/i.test(v) || !CSS.supports(property, v))
+        continue;
+      for (const [name, set] of Object.entries(assign(v))) {
+        style.setProperty(name, set);
+        hostVars.push(name);
+      }
+    }
+    const sheets = Array.isArray(tokens.fontStylesheets) ? tokens.fontStylesheets : [];
+    const wanted = new Set<string>();
+    for (const href of sheets) {
+      if (typeof href !== 'string') continue;
+      try {
+        const url = new URL(href, location.origin);
+        if (/^https?:$/.test(url.protocol)) wanted.add(url.href);
+      } catch {
+        /* not an address */
+      }
+    }
+    document.querySelectorAll<HTMLLinkElement>('link[data-host-fonts]').forEach((link) => {
+      if (!wanted.delete(link.href)) link.remove();
+    });
+    wanted.forEach((href) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute('data-host-fonts', '');
+      document.head.appendChild(link);
+    });
+  }
   window.addEventListener('message', (e: MessageEvent) => {
-    const d = e.data as { type?: unknown; theme?: unknown; on?: unknown } | null;
+    const d = e.data as {
+      type?: unknown;
+      theme?: unknown;
+      tokens?: unknown;
+      mode?: unknown;
+      on?: unknown;
+    } | null;
+    if (d?.type === 'dbx-slides:notifications') {
+      if (e.origin !== location.origin || e.source !== window.parent || window.parent === window)
+        return;
+      if (d.mode === 'host' || d.mode === 'native') hostNotes = d.mode === 'host';
+      return;
+    }
     /* a host that fills its own viewport with the frame asks for the chrome to go */
     if (d?.type === 'dbx-slides:theme' && e.origin === location.origin) {
       if (d.theme !== 'dark' && d.theme !== 'light') return;
       document.documentElement.setAttribute('data-theme', d.theme);
+      applyTokens(d.tokens);
       applyTheme();
       return;
     }
@@ -792,7 +901,9 @@
   wrap.addEventListener('click', (e) => {
     if (mode !== 'slide') return;
     if ((e.target as Element).closest('a, button, input')) return;
-    if (viewer.classList.contains('is-present') && !embedded) {
+    /* the editor's Slideshow window is served embedded too, but has no host around it */
+    const framed = embedded && window.parent !== window;
+    if (viewer.classList.contains('is-present') && !framed) {
       show(i + 1);
       return;
     }

@@ -29,8 +29,9 @@
 }
 
 .pt-toast.pt-float {
-  background: var(--pt-ink);
-  color: var(--pt-paper);
+  background: var(--pt-note, var(--pt-ink));
+  color: var(--pt-note-text, var(--pt-paper));
+  border-color: var(--pt-note-border, var(--pt-edge));
 }
 
 .pt-toast.is-on {

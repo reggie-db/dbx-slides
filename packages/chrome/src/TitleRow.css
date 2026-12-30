@@ -235,10 +235,10 @@
   display: inline-flex;
   align-items: stretch;
   height: var(--pt-ctl-h, 32px);
-  border: 1px solid var(--pt-ink);
+  border: 1px solid var(--pt-solid, var(--pt-ink));
   border-radius: var(--pt-radius);
-  background: var(--pt-ink);
-  color: var(--pt-paper);
+  background: var(--pt-solid, var(--pt-ink));
+  color: var(--pt-solid-text, var(--pt-paper));
   overflow: hidden;
 }
 
@@ -285,7 +285,7 @@
 }
 
 .ts-title-slideshow > .pt-ib.is-solid:focus-visible {
-  outline: 1px solid var(--pt-paper);
+  outline: 1px solid var(--pt-solid-text, var(--pt-paper));
   outline-offset: -3px;
 }
 

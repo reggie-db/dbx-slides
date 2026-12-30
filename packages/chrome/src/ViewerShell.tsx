@@ -29,7 +29,7 @@ import type {
 } from './shell-data';
 import { Sidebar } from './Sidebar';
 import type { SidebarEdit, SidebarFilter } from './Sidebar';
-import { useSnackbar } from './Snackbar';
+import { SNACKBAR_HOLD_MS, useSnackbar } from './Snackbar';
 import { Toast, useToast } from './Toast';
 import { Toolbar } from './Toolbar';
 import { useShellKeys } from './useShellKeys';
@@ -263,7 +263,7 @@ export function ViewerShell({
   const touchX = useRef<number | null>(null);
   const filter = useRef<SidebarFilter>({ active: false, clear: () => undefined });
   const toast = useToast();
-  const snackbar = useSnackbar();
+  const snackbar = useSnackbar(SNACKBAR_HOLD_MS, editor?.notifications);
   const editorInput = editor;
   const isEditor = editorInput !== undefined;
   /* the editor's messages go to the snackbar (SPEC 1.1), the tab's sentence with its button

@@ -104,6 +104,7 @@ export async function buildSlidesPackage(out: string, version: string, revision:
   // Preserve module boundaries so importing options cannot load the installer or native runtime.
   for (const entry of [
     'options',
+    'embed',
     'protocol',
     'command',
     'cli',

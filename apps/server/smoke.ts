@@ -103,7 +103,7 @@ try {
   await page.setViewportSize({ width: 296, height: 540 });
   const toolbar = page.locator('.toolbar');
   await expect(toolbar).toBeVisible();
-  for (const control of ['book', 'theme', 'full', 'help']) {
+  for (const control of ['book', 'full', 'download']) {
     const box = await page
       .locator(`[data-mode="${control}"], [data-act="${control}"]`)
       .boundingBox();
@@ -132,6 +132,50 @@ try {
   });
   const embeddedViewer = page.frameLocator('iframe');
   await embeddedViewer.getByRole('button', { name: 'Fullscreen', exact: true }).waitFor();
+  await page.evaluate(() => {
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'dbx-slides:notification')
+        document.body.dataset.notes = `${document.body.dataset.notes ?? ''}${event.data.status} `;
+    });
+    const target = document.querySelector('iframe')!.contentWindow!;
+    const tokens = { fontFamily: 'Georgia, serif', radius: '10px', background: 'rgb(9, 8, 7)' };
+    target.postMessage({ type: 'dbx-slides:theme', theme: 'dark', tokens }, location.origin);
+  });
+  await expect(embeddedViewer.locator('.toolbar .ib').first()).toHaveCSS(
+    'border-top-left-radius',
+    '10px',
+  );
+  await expect(embeddedViewer.locator('body')).toHaveCSS('font-family', 'Georgia, serif');
+  await expect(embeddedViewer.locator('body')).toHaveCSS('background-color', 'rgb(9, 8, 7)');
+  await expect(embeddedViewer.locator('#stage')).not.toHaveCSS('background-color', 'rgb(9, 8, 7)');
+  let finishExport: () => void = () => undefined;
+  const viewerExport = `**${VIEWER_PATHS.actions}export.run?**`;
+  await page.route(viewerExport, async (route) => {
+    await new Promise<void>((resolve) => {
+      finishExport = resolve;
+    });
+    await route.fulfill({ json: { files: [] } });
+  });
+  await embeddedViewer.getByRole('button', { name: 'Export', exact: true }).click();
+  await embeddedViewer.getByRole('button', { name: 'PDF', exact: true }).click();
+  await embeddedViewer.locator('#download-status .spin').waitFor();
+  finishExport();
+  await expect(embeddedViewer.locator('#download-status')).toHaveText('The download failed');
+  await expect(page.locator('body')).not.toHaveAttribute('data-notes', /./);
+  await page.evaluate(() =>
+    document
+      .querySelector('iframe')!
+      .contentWindow!.postMessage(
+        { type: 'dbx-slides:notifications', mode: 'host' },
+        location.origin,
+      ),
+  );
+  await embeddedViewer.getByRole('button', { name: 'PDF', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-notes', 'working ');
+  await expect(embeddedViewer.locator('#download-status')).toBeEmpty();
+  finishExport();
+  await expect(page.locator('body')).toHaveAttribute('data-notes', 'working error ');
+  await page.unroute(viewerExport);
   const viewerFrame = page.frames().find((candidate) => candidate.parentFrame() !== null)!;
   await viewerFrame.evaluate(() => {
     Object.defineProperty(document.documentElement, 'requestFullscreen', {
@@ -419,6 +463,123 @@ try {
       },
       { type: 'response', status: 'ok' },
     );
+
+    // Appearance and notifications the parent hands to the frame.
+    await parent.evaluate(() => {
+      const received: unknown[] = [];
+      Object.assign(window, { notifications: received });
+      window.addEventListener('message', (event) => {
+        if (String(event.data?.type).startsWith('dbx-slides:notification'))
+          received.push(event.data);
+      });
+      const target = document.querySelector('iframe')!.contentWindow!;
+      target.postMessage(
+        {
+          type: 'dbx-slides:theme',
+          theme: 'light',
+          tokens: {
+            fontFamily: 'Georgia, serif',
+            radius: '10px',
+            primary: 'rgb(255, 54, 33)',
+            primaryForeground: 'rgb(255, 255, 254)',
+            notificationBackground: 'rgb(1, 2, 3)',
+            foreground: 'var(--host-only)',
+          },
+        },
+        location.origin,
+      );
+    });
+    const presentButton = frame.locator('.ts-title-slideshow');
+    await expect(presentButton).toHaveCSS('background-color', 'rgb(255, 54, 33)');
+    await expect(presentButton).toHaveCSS('border-top-left-radius', '10px');
+    await expect(frame.locator('[data-control="menubar.file"]')).toHaveCSS(
+      'font-family',
+      'Georgia, serif',
+    );
+    await expect(frame.locator('body')).toHaveCSS('color', 'rgb(7, 7, 7)');
+    assert(
+      !(
+        await frame
+          .locator('.pt-slide [data-run="heading/text"]')
+          .first()
+          .evaluate((element) => getComputedStyle(element).fontFamily)
+      ).includes('Georgia'),
+      'the slides must keep their own typeface',
+    );
+
+    const downloadPdf = async () => {
+      await frame.locator('[data-control="menubar.file"]').click();
+      await frame.getByRole('menuitem', { name: 'Download', exact: true }).hover();
+      await frame.getByRole('menuitem', { name: 'PDF Document (.pdf)', exact: true }).click();
+    };
+    const plate = frame.locator('[data-control="snackbar"]');
+    let respond: () => void = () => undefined;
+    const exportPattern = `**${VIEWER_PATHS.actions}export.run?**`;
+    await parent.route(exportPattern, async (route) => {
+      await new Promise<void>((resolve) => {
+        respond = resolve;
+      });
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { message: 'The renderer stopped' } }),
+      });
+    });
+    await downloadPdf();
+    await expect(plate).toContainText('Preparing your PDF');
+    await plate.locator('.ts-snackbar-spinner').waitFor();
+    await expect(plate).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+    // Longer than the hold of an ordinary message.
+    await parent.waitForTimeout(5_500);
+    await expect(plate).toContainText('Preparing your PDF');
+    if (process.env.SMOKE_SCREENSHOT)
+      await parent.screenshot({ path: process.env.SMOKE_SCREENSHOT });
+    respond();
+    await expect(frame.getByRole('alert')).toContainText('The renderer stopped');
+    await plate.getByRole('button', { name: 'Dismiss' }).click();
+
+    const notifications = () =>
+      parent.evaluate(
+        () =>
+          (
+            window as typeof window & {
+              notifications: { type: string; id: string; status?: string; text?: string }[];
+            }
+          ).notifications,
+      );
+    assert.deepEqual(await notifications(), [], 'the default mode sends nothing');
+    await parent.evaluate(() =>
+      document
+        .querySelector('iframe')!
+        .contentWindow!.postMessage(
+          { type: 'dbx-slides:notifications', mode: 'host' },
+          location.origin,
+        ),
+    );
+    await downloadPdf();
+    await expect.poll(async () => (await notifications()).at(-1)?.status).toBe('working');
+    await expect(frame.locator('.ts-snackbar.is-on')).toHaveCount(0);
+    respond();
+    await expect
+      .poll(async () => (await notifications()).filter((event) => event.status === 'error').length)
+      .toBe(1);
+    await parent.unroute(exportPattern);
+    await Promise.all([parent.waitForEvent('download', { timeout: 240_000 }), downloadPdf()]);
+    await expect
+      .poll(async () => (await notifications()).some((event) => event.status === 'success'))
+      .toBe(true);
+    const events = await notifications();
+    const saved = events.find((event) => event.status === 'success');
+    const working = events.find((event) => event.id === saved?.id);
+    // The success also clears the failure the earlier export left standing.
+    const failure = events.find((event) => event.status === 'error');
+    assert(
+      events.some(
+        (event) => event.type === 'dbx-slides:notification-dismiss' && event.id === failure?.id,
+      ),
+    );
+    assert.equal(working?.status, 'working');
+    assert.match(saved?.text ?? '', /^Saved .*\.pdf$/);
     await parent.close();
   } finally {
     await embedded.stop(true);

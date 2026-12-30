@@ -470,6 +470,9 @@
 }
 
 .ts-dialog-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--pt-ink-2);
 }
 

@@ -27,9 +27,16 @@
   pointer-events: none;
 }
 
+/* --pt-note-* are set by an embedding page (docs/editor-host-bridge.md); the ink plate otherwise */
 .ts-snackbar.pt-float {
-  background: var(--pt-ink);
-  color: var(--pt-paper);
+  background: var(--pt-note, var(--pt-ink));
+  color: var(--pt-note-text, var(--pt-paper));
+  border-color: var(--pt-note-border, var(--pt-edge));
+}
+
+.ts-snackbar.pt-float:where([data-tone='error']) {
+  background: var(--pt-note-error, var(--pt-note, var(--pt-ink)));
+  color: var(--pt-note-error-text, var(--pt-note-text, var(--pt-paper)));
 }
 
 .ts-snackbar.is-on {
@@ -95,7 +102,7 @@
   border: 1px solid transparent;
   /* a button inside the 6 px plate takes the chip corner */
   border-radius: var(--pt-radius-sm);
-  color: var(--pt-paper);
+  color: inherit;
   cursor: pointer;
   min-height: 40px;
   flex-shrink: 0;
@@ -123,12 +130,12 @@
 
 .ts-snackbar-action:hover,
 .ts-snackbar-x:hover {
-  border-color: var(--pt-paper);
+  border-color: currentColor;
 }
 
 .ts-snackbar-action:focus-visible,
 .ts-snackbar-x:focus-visible {
-  outline: 1px solid var(--pt-paper);
+  outline: 1px solid currentColor;
   outline-offset: -1px;
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Overlay } from '@turboslide/chrome/Overlay';
@@ -44,6 +44,13 @@ import {
 import '@turboslide/viewer/Stage.css';
 import './editor.css';
 import { createHostBridge } from './host-bridge.ts';
+import { createHostNotifications } from './host-notifications.ts';
+import type { HostNotice } from './host-notifications.ts';
+import { applyHostTokens } from './host-theme.ts';
+import {
+  SlidesNotificationModeMessageSchema,
+  SlidesThemeTokensSchema,
+} from '@dbx-tools/slides/embed';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('The editor root is missing');
@@ -147,16 +154,35 @@ function Stage(props: Omit<EditorProps, 'stageSize' | 'narrow' | 'theme'>) {
   );
 }
 
-// The embedding application's light or dark drives the editor chrome.
+// The embedding application's theme drives the editor chrome.
 window.addEventListener('message', (event: MessageEvent) => {
   if (event.source !== window.parent || event.origin !== window.location.origin) return;
-  const data = event.data as { type?: unknown; theme?: unknown } | null;
+  const data = event.data as { type?: unknown; theme?: unknown; tokens?: unknown } | null;
   if (data?.type !== 'dbx-slides:theme') return;
   if (data.theme !== 'dark' && data.theme !== 'light') return;
   localStorage.removeItem(APPEARANCE_STORAGE);
   // Only the editor around the slides: applyTheme would also swap the slides' own pictures.
   setDocumentTheme(data.theme);
+  applyHostTokens(SlidesThemeTokensSchema.safeParse(data.tokens).data);
 });
+
+// A host may choose before React mounts, so the page listens from the start.
+let hostNotifications = false;
+let onNotificationMode = () => {};
+window.addEventListener('message', (event: MessageEvent<unknown>) => {
+  if (window.parent === window) return;
+  if (event.source !== window.parent || event.origin !== location.origin) return;
+  const message = SlidesNotificationModeMessageSchema.safeParse(event.data);
+  if (!message.success) return;
+  hostNotifications = message.data.mode === 'host';
+  onNotificationMode();
+});
+function subscribeNotificationMode(listener: () => void): () => void {
+  onNotificationMode = listener;
+  return () => {
+    onNotificationMode = () => {};
+  };
+}
 
 type HistoryAction = { id: ActionId; input: Record<string, unknown> };
 
@@ -228,6 +254,9 @@ function App() {
   const [selectionTick, updateSelection] = useState(0);
   const [failure, setFailure] = useState('');
   const failed = useRef('');
+  // Set while a failed action rejects, so its caller does not report the same failure again.
+  const rejecting = useRef(false);
+  const notifyHost = useSyncExternalStore(subscribeNotificationMode, () => hostNotifications);
   const pending = useRef(0);
   const tail = useRef<Promise<unknown>>(Promise.resolve());
   const history = useRef(createEditHistory());
@@ -241,6 +270,25 @@ function App() {
     setFailure(failed.current);
     bridge.current?.publish();
   }, []);
+
+  const [notifications] = useState(() =>
+    createHostNotifications({
+      instanceId: crypto.randomUUID(),
+      send: (message) => window.parent.postMessage(message, location.origin),
+      isRepeatedFailure: (text, status) =>
+        rejecting.current && (status === 'error' || text === failed.current),
+    }),
+  );
+
+  useEffect(() => {
+    if (window.parent === window) return;
+    const receive = (event: MessageEvent<unknown>) => {
+      if (event.source !== window.parent || event.origin !== location.origin) return;
+      notifications.receive(event.data);
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [notifications]);
 
   const refresh = useCallback(async () => {
     const response = await fetch(`${routePath(VIEWER_PATHS.document)}?${query}`, {
@@ -387,6 +435,11 @@ function App() {
           history.current.clear();
           updateHistory((tick) => tick + 1);
         }
+        // Callers hear the rejection in microtasks, before this timer.
+        rejecting.current = true;
+        setTimeout(() => {
+          rejecting.current = false;
+        });
         throw error;
       }
     },
@@ -582,42 +635,45 @@ function App() {
     }
   }, [index]);
 
-  if (failure && !document)
-    return (
-      <Snackbar
-        message={{
-          id: 0,
-          text: failure,
-          action: {
-            label: 'Retry',
-            run: () => {
-              setFailure('');
-              void refresh()
-                .then(() => {
-                  failed.current = '';
-                  bridge.current?.publish();
-                })
-                .catch(reportFailure);
-            },
-          },
-        }}
-        tone="error"
-      />
-    );
+  const opened = document !== null && activeId !== '';
+  const notice = useMemo<HostNotice | null>(() => {
+    if (failure === '') return opened ? null : { text: 'Opening presentation…', status: 'working' };
+    if (opened) return { text: failure, status: 'error', onDismiss: () => setFailure('') };
+    return {
+      text: failure,
+      status: 'error',
+      action: {
+        label: 'Retry',
+        run: () => {
+          setFailure('');
+          void refresh()
+            .then(() => {
+              failed.current = '';
+              bridge.current?.publish();
+            })
+            .catch(reportFailure);
+        },
+      },
+    };
+  }, [failure, opened, refresh, reportFailure]);
+
+  useEffect(() => {
+    if (notifyHost) notifications.notice(notice);
+  }, [notifyHost, notice, notifications]);
+
+  const nativeNotice =
+    notifyHost || notice === null
+      ? undefined
+      : { message: { id: 0, ...notice }, onDismiss: notice.onDismiss };
   if (!document || !activeId)
-    return <Snackbar message={{ id: 0, text: 'Opening presentation…' }} busy />;
+    return nativeNotice === undefined ? null : <Snackbar {...nativeNotice} />;
 
   const editor: EditorShellInput = {
     disableFileActions,
     unavailableActions,
     export: { defaultPptxMode: 'native' },
-    notice: failure
-      ? {
-          message: { id: 0, text: failure },
-          tone: 'error',
-          onDismiss: () => setFailure(''),
-        }
-      : undefined,
+    notice: nativeNotice,
+    notifications: notifyHost ? notifications.snackbar : undefined,
     deckId,
     document,
     slideId: activeId,
