@@ -460,6 +460,12 @@ function pictureKindOf(input: { format?: string }): 'jpg' | 'png' {
 const TRASH_REFUSED_EVENT = 'turboslide:trash-refused';
 
 const EMBEDDED_HIDDEN_ITEMS = [
+  // The host application owns light and dark.
+  'tools.preferences.appearance',
+  'tools.preferences.appearance.light',
+  'tools.preferences.appearance.dark',
+  'tools.preferences.appearance.match',
+  'tools.preferences.appearance.system',
   'title.appIcon',
   'title.assist',
   'title.comments',

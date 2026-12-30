@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { z } from 'zod';
 import {
   ChildMessageSchema,
@@ -18,8 +20,26 @@ import type { SlidesOptions, ServerCliOptions } from './options.ts';
 import type { InitOptions, Installation } from './install.ts';
 import pinned from '../runtime.json';
 
-/** Checking, downloading and preparation begin only when this function is called. */
+/**
+ * The server entrypoint of the source checkout this module runs from, such as a package linked
+ * for development. A published package runs compiled output and never matches.
+ */
+function checkoutEntrypoint(): string | undefined {
+  if (!import.meta.url.endsWith('/packages/slides/src/slides.ts')) return undefined;
+  const entrypoint = fileURLToPath(new URL('../../../apps/server/src/child.ts', import.meta.url));
+  return existsSync(entrypoint) ? entrypoint : undefined;
+}
+
+/**
+ * Checking, downloading and preparation begin only when this function is called. A source
+ * checkout runs its own server source instead, unless the caller names a release.
+ */
 export async function init(options: InitOptions = {}): Promise<Installation> {
+  const entrypoint = options.release ? undefined : checkoutEntrypoint();
+  if (entrypoint) {
+    const root = fileURLToPath(new URL('../../../', import.meta.url));
+    return { root, entrypoint, release: RuntimeReleaseSchema.parse(pinned) };
+  }
   const { installRuntime } = await import('./install.ts');
   return installRuntime(options, RuntimeReleaseSchema.parse(pinned));
 }

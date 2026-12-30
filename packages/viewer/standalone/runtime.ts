@@ -62,6 +62,9 @@
   const sheet =
     $('sheet') ?? wrap.querySelector<HTMLElement>('.ts-sheet.sheet, .sheet') ?? need('sheet');
   if (!sheet.id) sheet.id = 'sheet';
+  /* inside a host application the slides keep the theme the deck was rendered in */
+  const embedded = viewer.hasAttribute('data-embedded');
+  const deckDark = sheet.getAttribute('data-theme') === 'dark';
   const stage =
     $('stage') ?? sheet.querySelector<HTMLElement>('.ts-stage, .stage') ?? need('stage');
   const grid = need('grid');
@@ -151,6 +154,9 @@
   function isDark(): boolean {
     return document.documentElement.getAttribute('data-theme') === 'dark';
   }
+  function slidesDark(): boolean {
+    return embedded ? deckDark : isDark();
+  }
   let toastTimer = 0;
   function say(msg: string): void {
     toast.textContent = msg;
@@ -189,7 +195,7 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const dark = isDark();
+    const dark = slidesDark();
     ctx.fillStyle = dark ? '#070707' : '#ffffff';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = dark ? '#f2f2f0' : '#070707';
@@ -218,7 +224,7 @@
   function cloneSlide(k: number): HTMLElement {
     const mini = document.createElement('div');
     mini.className = 'mini ts-sheet';
-    mini.setAttribute('data-theme', isDark() ? 'dark' : 'light');
+    mini.setAttribute('data-theme', slidesDark() ? 'dark' : 'light');
     const frame = stage.querySelector('.frame');
     if (frame) mini.appendChild(frame.cloneNode(true));
     const clone = slides[k]!.cloneNode(true) as HTMLElement;
@@ -403,9 +409,9 @@
     stage.style.transform = `scale(${W / 1600})`;
   }
   function applyTheme(): void {
-    const dark = isDark();
     const glyph = document.querySelector('[data-act="theme"] .theme-glyph');
-    if (glyph) glyph.textContent = dark ? '◑' : '◐';
+    if (glyph) glyph.textContent = isDark() ? '◑' : '◐';
+    const dark = slidesDark();
     /* the sheet's tokens follow the sheet's own attribute (SPEC 5.1), stamped on the stage and every clone */
     document.querySelectorAll<HTMLElement>('.ts-sheet').forEach((el) => {
       el.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -602,6 +608,60 @@
     void document.documentElement.requestFullscreen().catch(fallback);
   }
   document.addEventListener('fullscreenchange', () => present(Boolean(document.fullscreenElement)));
+  /* embedded only: the server renders the file, then the browser downloads it */
+  function toggleDownload(on?: boolean): void {
+    const menu = $('download');
+    if (!menu) return;
+    menu.hidden = on === undefined ? !menu.hidden : !on;
+    document
+      .querySelector('[data-act="download"]')
+      ?.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+  }
+  /* named from parts: the inlined script may not contain the module words */
+  const ACTION = ['ex', 'port.run'].join('');
+  const FILE_ROUTE = ['ex', 'port-file'].join('');
+  async function downloadDeck(format: string): Promise<void> {
+    const status = need('download-status');
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-format]');
+    const deck = new URLSearchParams(location.search).get('deck') || '';
+    const theme: Theme = deckDark ? 'dark' : 'light';
+    buttons.forEach((b) => {
+      b.disabled = true;
+    });
+    status.textContent = 'Preparing the file…';
+    try {
+      const response = await fetch(`api/actions/${ACTION}?deck=${encodeURIComponent(deck)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          format === 'pptx'
+            ? { format, mode: 'native', embedFonts: true, theme: [theme] }
+            : { format, theme: [theme] },
+        ),
+      });
+      const report = (await response.json().catch(() => ({}))) as {
+        files?: { path: string }[];
+        error?: { message?: string };
+      };
+      const file = (report.files || []).find((f) => f.path.endsWith(`.${format}`));
+      if (!response.ok || !file) {
+        throw new Error((report.error && report.error.message) || 'The download failed');
+      }
+      const link = document.createElement('a');
+      link.href = `api/${FILE_ROUTE}?${new URLSearchParams({ deck, file: file.path })}`;
+      link.download = file.path.split(/[\\/]/).pop() || `deck.${format}`;
+      link.textContent = 'Save the file';
+      status.textContent = '';
+      status.appendChild(link);
+      link.click();
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'The download failed';
+    } finally {
+      buttons.forEach((b) => {
+        b.disabled = false;
+      });
+    }
+  }
   function copyLink(): void {
     const url = location.href;
     try {
@@ -624,6 +684,7 @@
     return 'dark';
   }
   function toggleTheme(): void {
+    if (embedded) return;
     const next: Theme = isDark() ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     store('gt-theme', next);
@@ -639,7 +700,18 @@
      (Prototemplate ThemeButton.tsx, DeckFrame.tsx); it arrives where the storage event does not,
      in a private window, and lands the same way. Same origin only. */
   window.addEventListener('message', (e: MessageEvent) => {
-    const d = e.data as { type?: unknown; theme?: unknown } | null;
+    const d = e.data as { type?: unknown; theme?: unknown; on?: unknown } | null;
+    /* a host that fills its own viewport with the frame asks for the chrome to go */
+    if (d?.type === 'dbx-slides:theme' && e.origin === location.origin) {
+      if (d.theme !== 'dark' && d.theme !== 'light') return;
+      document.documentElement.setAttribute('data-theme', d.theme);
+      applyTheme();
+      return;
+    }
+    if (d?.type === 'dbx-slides:present' && e.origin === location.origin) {
+      present(d.on === true);
+      return;
+    }
     if (
       !d ||
       d.type !== 'gt-theme' ||
@@ -688,7 +760,14 @@
   if (filter) filter.addEventListener('input', filterSurfaces);
 
   document.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-act], [data-mode]');
+    const target = e.target as Element;
+    const format = target.closest<HTMLElement>('[data-format]')?.dataset.format;
+    if (format) {
+      void downloadDeck(format);
+      return;
+    }
+    if (!target.closest('[data-act="download"], #download')) toggleDownload(false);
+    const b = target.closest<HTMLElement>('[data-act], [data-mode]');
     if (!b) return;
     if (b.dataset.mode) {
       const m = b.dataset.mode as Mode;
@@ -703,6 +782,7 @@
     else if (act === 'present') present(true);
     else if (act === 'full') fullscreen();
     else if (act === 'link') copyLink();
+    else if (act === 'download') toggleDownload();
     else if (act === 'surfaces') togglePanel();
     else if (act === 'help') help.hidden = !help.hidden;
   });
@@ -712,7 +792,7 @@
   wrap.addEventListener('click', (e) => {
     if (mode !== 'slide') return;
     if ((e.target as Element).closest('a, button, input')) return;
-    if (viewer.classList.contains('is-present')) {
+    if (viewer.classList.contains('is-present') && !embedded) {
       show(i + 1);
       return;
     }

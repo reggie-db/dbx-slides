@@ -14,7 +14,9 @@ import { flushHeldBursts, heldBursts, subscribeHeldBursts } from '@turboslide/vi
 import { measureForCanvas } from '@turboslide/viewer/canvas-measure';
 import { cellPointer } from '@turboslide/viewer/Selection';
 import type { Selection } from '@turboslide/viewer/Selection';
-import { readTheme, useTheme } from '@turboslide/viewer/theme';
+import { setDocumentTheme } from '@turboslide/viewer/theme';
+import { APPEARANCE_STORAGE } from '@turboslide/chrome/editor-shell';
+import { deckAppearance } from '@turboslide/schema/deck';
 import { ACTIONS, buildRunOutputSchema, isActionId } from '@turboslide/schema/actions';
 import type { ActionId } from '@turboslide/schema/actions';
 import { CONVERSION_IDS, toCanvas } from '@turboslide/schema/canvas';
@@ -63,7 +65,7 @@ const identityHeaders = { [VIEWER_USER_HEADER]: user };
 
 async function measuredCanvasSlide(document: DeckDocument, slide: Slide): Promise<Slide | null> {
   if (isCanvasSlide(slide)) return slide;
-  const boxes = await measureForCanvas(document, slide, readTheme(), {
+  const boxes = await measureForCanvas(document, slide, deckAppearance(document.deck), {
     assetBase: assetBase(deckId, user, basePath),
   });
   return toCanvas(slide, boxes)?.slide ?? null;
@@ -134,9 +136,27 @@ function actionSlideId(input: object, error: unknown): string | null {
 function Stage(props: Omit<EditorProps, 'stageSize' | 'narrow' | 'theme'>) {
   const { stageSize } = usePtStage();
   const { narrow } = usePtShell();
-  const theme = useTheme();
-  return <Editor {...props} stageSize={stageSize} narrow={narrow} theme={theme} />;
+  // The slides keep the deck's own colors, whatever theme the editor around them has.
+  return (
+    <Editor
+      {...props}
+      stageSize={stageSize}
+      narrow={narrow}
+      theme={deckAppearance(props.document.deck)}
+    />
+  );
 }
+
+// The embedding application's light or dark drives the editor chrome.
+window.addEventListener('message', (event: MessageEvent) => {
+  if (event.source !== window.parent || event.origin !== window.location.origin) return;
+  const data = event.data as { type?: unknown; theme?: unknown } | null;
+  if (data?.type !== 'dbx-slides:theme') return;
+  if (data.theme !== 'dark' && data.theme !== 'light') return;
+  localStorage.removeItem(APPEARANCE_STORAGE);
+  // Only the editor around the slides: applyTheme would also swap the slides' own pictures.
+  setDocumentTheme(data.theme);
+});
 
 type HistoryAction = { id: ActionId; input: Record<string, unknown> };
 

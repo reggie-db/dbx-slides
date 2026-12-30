@@ -34,6 +34,8 @@ const P = {
     'M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z',
   link2:
     'M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z',
+  download:
+    'M10 2a.75.75 0 0 1 .75.75v8.69l2.72-2.72a.75.75 0 1 1 1.06 1.06l-4 4a.75.75 0 0 1-1.06 0l-4-4a.75.75 0 0 1 1.06-1.06l2.72 2.72V2.75A.75.75 0 0 1 10 2ZM3.5 13.25a.75.75 0 0 1 .75.75v1.75c0 .41.34.75.75.75h10c.41 0 .75-.34.75-.75V14a.75.75 0 0 1 1.5 0v1.75A2.25 2.25 0 0 1 15 18H5a2.25 2.25 0 0 1-2.25-2.25V14a.75.75 0 0 1 .75-.75Z',
   help: 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8.94 6.94a.75.75 0 1 1-1.061-1.061 3 3 0 1 1 2.871 5.026v.345a.75.75 0 0 1-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 1 0 8.94 6.94ZM10 15a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
 };
 
@@ -160,6 +162,13 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .viewer.is-present .stagewrap { background: var(--paper); }
 .viewer.is-present .ts-sheet.sheet { border-color: transparent; box-shadow: none; }
 
+.dl { position: absolute; top: calc(var(--bar-h) + 6px); right: 8px; z-index: 12; display: flex; flex-direction: column; gap: 4px; min-width: 190px; padding: 6px; background: var(--paper); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--radius-lg); }
+.dl[hidden] { display: none; }
+.dl .ib { height: 40px; justify-content: flex-start; font-size: 14px; }
+.dl .ib:disabled { opacity: 0.5; }
+.dl p { margin: 0; padding: 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--titanium); }
+.dl p:empty { display: none; }
+.dl a { color: var(--ink); }
 .help { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7, 7, 7, 0.28); z-index: 20; }
 .help-card { background: var(--paper); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--paper), 0 0 0 2px var(--hair-soft); padding: 26px 30px 22px; min-width: 400px; max-width: 92vw; }
 .help-card h3 { font-family: var(--display); font-weight: 500; font-size: 18px; margin: 0 0 14px; }
@@ -188,13 +197,26 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
   .page .pn b { font-size: 16px; margin: 0; }
 }
 @media (max-width: 480px) {
-  .viewer { --bar-h: 84px; }
-  .toolbar { flex-direction: column; justify-content: center; align-items: stretch; gap: 2px; }
-  .bar-l, .bar-r { justify-content: center; min-height: 36px; }
+  .viewer { --bar-h: 48px; }
+  .toolbar { gap: 4px; padding: 0 6px; }
+  .bar-l, .bar-r { gap: 2px; }
   .bar-l > *, .bar-r > * { flex-shrink: 0; }
+  .toolbar .seg .ib { padding: 0 8px; }
+  .viewer:not([data-embedded]) { --bar-h: 84px; }
+  .viewer:not([data-embedded]) .toolbar { flex-direction: column; justify-content: center; align-items: stretch; gap: 2px; }
+  .viewer:not([data-embedded]) .bar-l, .viewer:not([data-embedded]) .bar-r { justify-content: center; min-height: 36px; }
   .help-card { min-width: 0; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px; }
 }
 `;
+
+export type ChromeOptions = {
+  /**
+   * The viewer is served into another application. The slides keep the deck's own light or dark,
+   * the chrome follows the theme the host posts, the theme and keyboard shortcut buttons are left
+   * out, and an export button asks the server for the file.
+   */
+  embedded?: boolean;
+};
 
 /**
  * The chrome markup (tail.html lines 1 to 60 without the surfaces panel). The
@@ -202,12 +224,12 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
  * `#stagewrap`. The mark in the sidebar head and the toolbar brand is the
  * sprite's #gt-mark, which the stage carries.
  */
-export function standaloneChromeHtml(title: string): string {
+export function standaloneChromeHtml(title: string, options: ChromeOptions = {}): string {
   const t = title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const mark = '<svg fill="currentColor" aria-hidden="true"><use href="#gt-mark"/></svg>';
   return (
     `<style>${STANDALONE_CHROME_CSS}</style>` +
-    `<div class="viewer" id="viewer">` +
+    `<div class="viewer" id="viewer"${options.embedded ? ' data-embedded' : ''}>` +
     `<aside class="sb" id="sb" aria-label="Slides"><div class="sb-head">${mark}<b id="sb-title">${t}</b><span id="sb-count"></span></div><div class="thumbs scroll" id="thumbs"></div></aside>` +
     `<section class="main" id="main">` +
     `<div class="toolbar" role="toolbar" aria-label="Deck controls">` +
@@ -226,12 +248,26 @@ export function standaloneChromeHtml(title: string): string {
     `<button type="button" class="ib" data-mode="book" title="Read the deck as a book (B)" aria-pressed="false">${icon(P.book, false)}<span class="lb">Book</span></button>` +
     `</div>` +
     `<span class="sep"></span>` +
-    `<button type="button" class="ib icon" data-act="theme" title="Dark or light (D)" aria-label="Dark or light"><span class="theme-glyph" aria-hidden="true">◑</span></button>` +
+    (options.embedded
+      ? ''
+      : `<button type="button" class="ib icon" data-act="theme" title="Dark or light (D)" aria-label="Dark or light"><span class="theme-glyph" aria-hidden="true">◑</span></button>`) +
     `<button type="button" class="ib icon hide-sm" data-act="present" title="Presentation mode, chrome hidden (P)" aria-label="Presentation mode">${icon(P.present, false)}</button>` +
     `<button type="button" class="ib icon" data-act="full" title="Fullscreen (F)" aria-label="Fullscreen">${icon(P.full, false)}</button>` +
     `<button type="button" class="ib icon hide-sm" data-act="link" title="Copy a link to this slide" aria-label="Copy a link to this slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${P.link1}"/><path d="${P.link2}"/></svg></button>` +
-    `<button type="button" class="ib icon" data-act="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">${icon(P.help)}</button>` +
+    (options.embedded
+      ? `<button type="button" class="ib icon" data-act="download" title="Export" aria-label="Export" aria-haspopup="true" aria-expanded="false">${icon(P.download, false)}</button>`
+      : '') +
+    (options.embedded
+      ? ''
+      : `<button type="button" class="ib icon" data-act="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">${icon(P.help)}</button>`) +
     `</div></div>` +
+    (options.embedded
+      ? `<div class="dl" id="download" role="group" aria-label="Export" hidden>` +
+        `<button type="button" class="ib" data-format="pptx">PowerPoint</button>` +
+        `<button type="button" class="ib" data-format="pdf">PDF</button>` +
+        `<p id="download-status" role="status"></p>` +
+        `</div>`
+      : '') +
     `<div class="stagewrap" id="stagewrap"><div class="backdrop" id="backdrop" aria-hidden="true"><img alt=""></div><div class="grid scroll" id="grid" hidden></div><div class="book scroll" id="book" hidden><div class="book-in" id="book-in"></div></div></div>` +
     `<div class="progress" aria-hidden="true"><i id="progress"></i></div>` +
     `</section></div>` +

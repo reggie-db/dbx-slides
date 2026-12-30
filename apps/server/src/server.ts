@@ -140,7 +140,7 @@ export async function renderViewer(directory: string, basePath = '/'): Promise<s
     bundle,
     assetUris: assets.uris,
     runtime,
-    chromeHtml: standaloneChromeHtml(loaded.deck.title),
+    chromeHtml: standaloneChromeHtml(loaded.deck.title, { embedded: true }),
     fontSrc: (id, file) => serverPath(fontFilePath(id, file.file), basePath),
   });
   if (rendered.missing.length > 0) {

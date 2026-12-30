@@ -14,6 +14,16 @@ The fork keeps one narrow integration seam in the native export package:
 The customization lets an embedding application supply its own licensed brand resources without
 copying or replacing Turboslide's renderer or export algorithms.
 
+The server the embedding application runs also adjusts the upstream viewer and editor:
+
+- Slides keep the deck's own light or dark. The `dbx-slides:theme` message from the same origin
+  changes only the chrome around them, and the editor hides its appearance menu.
+- The served viewer leaves out the theme and keyboard shortcut buttons, fits one toolbar row on a
+  phone, and offers PowerPoint and PDF export through `export.run`.
+- The `dbx-slides:present` message hides the viewer chrome while the host fills the screen.
+
+The standalone deck file keeps upstream behavior.
+
 The fork also maintains the repository's public Agent Skills. Reusable presentation guidance lives
 under `skills/`. The `dbx-slides-presentation-design` skill is the canonical public layout and visual-review
 skill and excludes Databricks customer material and private Databricks instructions.

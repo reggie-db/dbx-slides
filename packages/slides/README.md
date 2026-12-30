@@ -31,6 +31,10 @@ without starting it. It returns `root`, `entrypoint` and `release`. The default 
 cache root. The hash includes the pinned release descriptor, platform, architecture and
 Bun version, so incompatible installations never share a dependency tree.
 
+When the package runs from a dbx-slides source checkout, for example one linked for
+development, `init()` and `start()` run that checkout's server source instead of downloading a
+release. Restart the host to pick up server or viewer changes.
+
 Installation checks the cache, acquires a location-keyed loqkit portable file lock, checks again,
 downloads the GitHub Release asset, verifies SHA-256, rejects unsafe archive entries, prepares
 the frozen runtime dependencies, then atomically publishes the staged directory. Incomplete
